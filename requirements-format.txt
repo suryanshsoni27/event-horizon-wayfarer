@@ -1,0 +1,4 @@
+# Optional developer tools; separate from game/runtime dependencies.
+black==26.10.1
+clang-format==23.1.5
+cmakelang==0.6.13

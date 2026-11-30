@@ -46,6 +46,7 @@ service-account*.json
 
 # Python caches and OS files.
 .venv/
+.venv-format/
 venv/
 __pycache__/
 *.py[cod]

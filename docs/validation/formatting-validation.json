@@ -1,0 +1,57 @@
+{
+  "checked_utc": "2026-11-30T19:41:23.754507+00:00",
+  "baseline_commit": "6ab6d14f4cb74974523ba5407da859fed32376e3",
+  "scope": "Readability and repeatable formatting; gameplay code unchanged.",
+  "original_source_files_formatted": 136,
+  "csharp_files": 68,
+  "native_files": 5,
+  "shader_files": 19,
+  "original_python_files": 42,
+  "cmake_files": 1,
+  "zsh_files": 1,
+  "csharp_equivalence": {
+    "files": 68,
+    "configurations": 3,
+    "failures": []
+  },
+  "native_shader_token_streams_unchanged": 24,
+  "python_ast_equivalence": {
+    "files": 42,
+    "failures": 0,
+    "allowed_changes": "11 whitespace-tolerant source-check regex literals in 8 test tools; original expected keys retained."
+  },
+  "native_planner_baseline": {
+    "planner_results_match_original": true,
+    "warnings_match_original": true,
+    "existing_warnings": [
+      "divide by zero encountered in matmul",
+      "overflow encountered in matmul",
+      "invalid value encountered in matmul"
+    ]
+  },
+  "cmake_token_equivalence": "PASS",
+  "native_build": "PASS",
+  "unity_player_build": "PASS",
+  "formatter_check": "PASS",
+  "packaged_runtime_checks": 642,
+  "failures": 0,
+  "suites": {
+    "animation": 29,
+    "inhabited_worlds": 50,
+    "cinematic_art": 42,
+    "ecology": 49,
+    "head_pilot": 50,
+    "production": 33,
+    "voyager": 87,
+    "civilization": 64,
+    "game": 29,
+    "planet": 20,
+    "expanse": 33,
+    "surface": 33,
+    "cosmos": 28,
+    "controller": 51,
+    "controller_campaign": 44
+  },
+  "physical_controller_testing": "Not part of the formatting validation; gamepad checks use synthetic devices.",
+  "generated_unity_data_imported_art_model_weights_and_saved_games": "Excluded from formatting."
+}

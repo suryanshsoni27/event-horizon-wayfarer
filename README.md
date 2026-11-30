@@ -93,6 +93,8 @@ The NPC architecture combines learned motion prediction with programmed planning
 
 ## Build on macOS / Apple Silicon
 
+Source code uses consistent formatting across C#, native code, shaders and development tools. See the [code style guide and formatter commands](docs/CODE_STYLE.md).
+
 Verified editor: **Unity 6000.6.10f1**. The native photo chooser uses macOS frameworks; other desktop platforms have not been validated.
 
 Requirements: Unity with macOS build support, Apple Command Line Tools, CMake, and Python 3 with the packages in `requirements.txt`. FFmpeg is optional for recording tools. No API keys or `.env` file are needed.
