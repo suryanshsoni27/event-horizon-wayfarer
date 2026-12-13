@@ -23,14 +23,16 @@ public sealed class Dawnport : IDisposable
     public PlanetExpedition.Planet Planet { get; }
     public DawnportArchitecture Architecture { get; }
     public DawnportCrowd Crowd { get; }
+    public FirstLightCivic Civic { get; }
     public int YieldingHaulers { get; private set; }
     public float TrafficTravel { get; private set; }
 
-    public Dawnport(PlanetExpedition.Planet planet)
+    public Dawnport(PlanetExpedition.Planet planet, FirstLightCivicState waterfront = null)
     {
         Planet = planet;
         Architecture = new DawnportArchitecture(planet);
-        Crowd = new DawnportCrowd(Architecture);
+        Civic = new FirstLightCivic(Architecture, waterfront);
+        Crowd = new DawnportCrowd(Architecture, Civic);
         for (int i = 0; i < haulers.Length; i++)
             haulers[i] = new Vehicle
             {
@@ -58,7 +60,8 @@ public sealed class Dawnport : IDisposable
         Vector3 velocity,
         bool rover,
         int quality,
-        float weather = 0
+        float weather = 0,
+        float localMinutes = -1
     )
     {
         float distance = Vector3.Distance(world, World(new Vector2(0, 40)));
@@ -68,6 +71,11 @@ public sealed class Dawnport : IDisposable
             Vector3.Dot(velocity, DawnportLayout.Right),
             Vector3.Dot(velocity, DawnportLayout.Forward)
         );
+        bool pedestrianOnDeck =
+            !rover
+            && Civic.Active
+            && Mathf.Abs(Vector3.Dot(world - Civic.CrossingWorld(), Architecture.Root.up)) < 3.3f;
+        Civic.Tick(dt, focus, pedestrianOnDeck, quality, weather, localMinutes);
         if (distance < 180)
             Crowd.Tick(dt, focus, movement, rover, quality, weather);
         Traffic(dt, focus, distance, weather);
@@ -146,6 +154,7 @@ public sealed class Dawnport : IDisposable
     public void Dispose()
     {
         Crowd.Dispose();
+        Civic.Dispose();
         Architecture.Dispose();
     }
 }

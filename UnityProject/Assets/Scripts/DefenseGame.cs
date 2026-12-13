@@ -102,6 +102,33 @@ public sealed partial class DefenseGame : MonoBehaviour
         };
     }
 
+    readonly Vector3[] orbitTrailBuffer = new Vector3[180];
+    readonly Vector3[] shotTrailBuffer = new Vector3[24];
+    readonly List<Light> landingLamps = new List<Light>();
+    Transform landingGear;
+
+    static void UpdateTrail(
+        LineRenderer line,
+        List<Vector3> samples,
+        Vector3[] buffer,
+        bool shifted = false
+    )
+    {
+        int previous = line.positionCount;
+        line.positionCount = samples.Count;
+        if (samples.Count == buffer.Length)
+        {
+            samples.CopyTo(buffer);
+            line.SetPositions(buffer);
+        }
+        else
+        {
+            // Before the history fills, only newly appended points need uploading. A rebase changes all of them.
+            for (int i = shifted ? 0 : previous; i < samples.Count; i++)
+                line.SetPosition(i, samples[i]);
+        }
+    }
+
     class Opponent
     {
         public string name;
@@ -115,7 +142,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             fireTime;
         public bool attacker;
         public LineRenderer trail;
-        public List<Vector3> history = new List<Vector3>();
+        public List<Vector3> history = new List<Vector3>(181);
     }
 
     class Shot
@@ -127,7 +154,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             damage = 1,
             life = 6;
         public Vector3 previous;
-        public List<Vector3> points = new List<Vector3>();
+        public List<Vector3> points = new List<Vector3>(25);
         public bool dead,
             enemy;
         public int owner;
@@ -833,7 +860,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             a.root.position -= shift;
             for (int i = 0; i < a.history.Count; i++)
                 a.history[i] -= shift;
-            a.trail.SetPositions(a.history.ToArray());
+            UpdateTrail(a.trail, a.history, orbitTrailBuffer, true);
         }
         sim.state = agents[0].state;
         foreach (var shot in shots)
@@ -843,7 +870,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             for (int i = 0; i < shot.points.Count; i++)
                 shot.points[i] -= shift;
             shot.root.transform.position -= shift;
-            shot.trail.SetPositions(shot.points.ToArray());
+            UpdateTrail(shot.trail, shot.points, shotTrailBuffer, true);
         }
         foreach (var part in salvage)
         {
@@ -1004,6 +1031,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearFirstLight();
         ClearCoast();
         observatoryDebrief = 0;
         ClearFlightPresentation();
@@ -1285,6 +1313,8 @@ public sealed partial class DefenseGame : MonoBehaviour
             return;
         if (Controls != null && ControllerMenu())
             return;
+        if (FirstLightInteriorTick(delta))
+            return;
         if (CivilMenuInput())
             return;
         ManualFlightTakeover();
@@ -1419,7 +1449,10 @@ public sealed partial class DefenseGame : MonoBehaviour
         if (
             !paused
             && outcome == ""
-            && (GameKeyDown(KeyCode.Alpha6) || PadDown(PilotInput.Button.Down))
+            && (
+                GameKeyDown(KeyCode.Alpha6)
+                || (Passage?.beat != FirstLightBeat.Approach && PadDown(PilotInput.Button.Down))
+            )
         )
             ToggleWheels();
         if (GameKeyDown(KeyCode.Y))
@@ -1489,7 +1522,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         {
             if (voyager != null)
             {
-                preferences.quality = (preferences.quality + 1) % 3;
+                preferences.CyclePresentation(1);
                 ApplyPreferences();
             }
             else
@@ -1756,8 +1789,7 @@ public sealed partial class DefenseGame : MonoBehaviour
                 a.history.Add(Pos(a.state));
                 if (a.history.Count > 180)
                     a.history.RemoveAt(0);
-                a.trail.positionCount = a.history.Count;
-                a.trail.SetPositions(a.history.ToArray());
+                UpdateTrail(a.trail, a.history, orbitTrailBuffer);
             }
         }
         sim.state = agents[0].state;
@@ -1770,8 +1802,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             s.points.Add(Pos(s.state));
             if (s.points.Count > 24)
                 s.points.RemoveAt(0);
-            s.trail.positionCount = s.points.Count;
-            s.trail.SetPositions(s.points.ToArray());
+            UpdateTrail(s.trail, s.points, shotTrailBuffer);
         }
         for (int i = shots.Count - 1; i >= 0; i--)
             if (shots[i].dead)
@@ -1788,21 +1819,21 @@ public sealed partial class DefenseGame : MonoBehaviour
             );
         CivilTick(delta);
         expedition.Status(player);
-        rocket
-            .Find("Landing gear")
-            .gameObject.SetActive(expedition.Altitude < 12 && !inTidal && !RoverDeployed);
-        foreach (var light in rocket.GetComponentsInChildren<Light>())
-            light.enabled =
-                expedition.Altitude < 50
-                && !inTidal
-                && Vector3.Dot(
-                    (Pos(player) - expedition.Nearest(Pos(player)).body.P).normalized,
-                    new Vector3(-.25f, .2f, -.94f).normalized
-                ) < .2f;
+        landingGear.gameObject.SetActive(expedition.Altitude < 12 && !inTidal && !RoverDeployed);
+        foreach (var light in landingLamps)
+            if (light && light.gameObject.activeInHierarchy)
+                light.enabled =
+                    expedition.Altitude < 50
+                    && !inTidal
+                    && Vector3.Dot(
+                        (Pos(player) - expedition.Nearest(Pos(player)).body.P).normalized,
+                        new Vector3(-.25f, .2f, -.94f).normalized
+                    ) < .2f;
         RoverPose(Mathf.Min(delta, .1f));
         CameraTick(shipRotation, delta);
         CivilCamera(delta);
         StepFlightPresentation(delta);
+        FirstLightExteriorTick(delta);
         CoastTick(delta);
         VoyagerTick(delta);
         if (surface != null)
@@ -1826,7 +1857,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         if (RoverDeployed)
             RoverStep(dt);
         else
-            Step(ref player, playerAction + StormbreakFlightAssist(), dt);
+            Step(ref player, FirstLightThrust(playerAction + StormbreakFlightAssist()), dt);
         if (player.captured == 1)
         {
             BeginTidal();
@@ -1863,6 +1894,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         CivilContacts();
         DawnportContacts();
         StoryContacts(dt);
+        FirstLightPhysics(shipBefore);
         SurveyTick(dt);
         StormbreakTick(dt);
         RallyPhysicsTick(dt, shipBefore);
@@ -2232,6 +2264,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     void BuildModules()
     {
+        landingGear = rocket.Find("Landing gear");
+        rocket.GetComponentsInChildren(true, landingLamps);
         if (modules != null)
             Destroy(modules.gameObject);
         modules = new GameObject("Fitted modules / capped at 12").transform;

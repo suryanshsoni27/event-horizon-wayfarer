@@ -6,8 +6,10 @@ public sealed partial class DefenseGame
     float observatoryDebrief;
     static readonly string[] plateNames = { "Shadow centre", "Approaching limb", "Receding limb" };
 
-    void EnterUmbraOrbit()
+    void EnterUmbraOrbit(bool voyageTransfer = false)
     {
+        if (!voyageTransfer && FirstLightOperationsBusy())
+            return;
         if (voyagerPanel == VoyagerPanel.Home)
         {
             if (!slotsCached)

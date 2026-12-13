@@ -384,7 +384,9 @@ public sealed partial class DefenseGame
         preferences.quality = 2;
         ApplyPreferences();
         bool home = voyagerPanel == VoyagerPanel.Home;
-        RescueButton(pad, GamepadButton.DpadDown);
+        int rallyRow = Array.IndexOf(HomeRows(), HomeAction.Rally);
+        for (int i = 0; i < rallyRow; i++)
+            RescueButton(pad, GamepadButton.DpadDown);
         RescueButton(pad, GamepadButton.South);
         c["championship_entry_accessible_from_a_fresh_title"] =
             home && voyagerPanel == VoyagerPanel.Rally && !campaignStarted;

@@ -122,3 +122,12 @@ Dario Barresi photographed the rock, and Rico Cilliers processed the scan.
 The material combines the original albedo, tangent normal and displacement maps.
 https://polyhaven.com/a/rock_face_03
 https://polyhaven.com/license
+
+First Light / Saltglass House material atlas
+Poly Haven licensed the following photographic surface scans under CC0.
+Oak Wood Planks by Dimitrios Savva: https://polyhaven.com/a/oak_wood_planks
+White Plaster 02 by Rob Tuytel: https://polyhaven.com/a/white_plaster_02
+Rough Linen by colormass and Rico Cilliers: https://polyhaven.com/a/rough_linen
+Terrazzo Tiles by Amal Kumar: https://polyhaven.com/a/terrazzo_tiles
+License: https://polyhaven.com/license
+Wayfarer's print atlas uses images from this project's own rendered locations.

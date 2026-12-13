@@ -132,6 +132,8 @@ public sealed partial class DefenseGame
 
     void OpenRallyEntry()
     {
+        if (FirstLightOperationsBusy())
+            return;
         rallyFromHome = voyagerPanel == VoyagerPanel.Home;
         OpenVoyager(VoyagerPanel.Rally);
     }

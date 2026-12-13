@@ -7,6 +7,7 @@ Shader "Orbit/AlienFlora"
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "FieldWeather.hlsl"
+    #include "FirstLightWash.hlsl"
     TEXTURE2D(_LeafMap);
     SAMPLER(sampler_LeafMap);
 
@@ -32,7 +33,16 @@ Shader "Orbit/AlienFlora"
         float3 gust = TransformWorldToObjectDir(_WayfarerWind.xyz, false);
         float wave = .60 + .25 * sin(_WayfarerWeather.z * 1.9 + dot(p, float3(.11, .07, .16))) +
                      .15 * sin(_WayfarerWeather.z * 3.4 + dot(p, float3(.07, .12, .15)));
-        return p + (tangent * sin(_Time.y * 1.6 + dot(p, float3(.12, .06, .18))) * .055 +
+        float3 jet = 0;
+    #if defined(WAYFARER_CUTTER_WASH)
+        float3 outward;
+        float metres, pressure;
+        CutterWashAt(world, outward, metres, pressure);
+        float pulse = .78 + .22 * sin(metres * 1.4 - _CutterWashTime * 7.1);
+        jet = TransformWorldToObjectDir(
+            outward * (.77 * pulse * pressure) - _CutterWashAxis.xyz * (.16 * pressure), false);
+    #endif
+        return p + (jet + tangent * sin(_Time.y * 1.6 + dot(p, float3(.12, .06, .18))) * .055 +
                     gust * wave * strength * (.19 + .15 * _WayfarerWeather.w)) *
                        weight;
     }
@@ -56,6 +66,7 @@ Shader "Orbit/AlienFlora"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_local _ _CANOPY_SPRIG
+            #pragma multi_compile _ WAYFARER_CUTTER_WASH
             #pragma target 3.5
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -137,6 +148,7 @@ Shader "Orbit/AlienFlora"
             #pragma vertex dv
             #pragma fragment FrondDepthFragment
             #pragma multi_compile_local _ _CANOPY_SPRIG
+            #pragma multi_compile _ WAYFARER_CUTTER_WASH
             struct A
             {
                 float4 p : POSITION;
@@ -165,6 +177,7 @@ Shader "Orbit/AlienFlora"
             #pragma vertex sv
             #pragma fragment FrondDepthFragment
             #pragma multi_compile_local _ _CANOPY_SPRIG
+            #pragma multi_compile _ WAYFARER_CUTTER_WASH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             struct A

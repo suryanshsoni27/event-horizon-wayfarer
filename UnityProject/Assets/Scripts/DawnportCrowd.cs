@@ -273,7 +273,9 @@ public sealed class DawnportCrowd : IDisposable
             float phase,
             bool talking,
             float dt,
-            float distance
+            float distance,
+            FirstLightCivic civic = null,
+            int slot = -1
         )
         {
             bool visible = distance < 130;
@@ -317,7 +319,7 @@ public sealed class DawnportCrowd : IDisposable
             mixer.SetInputWeight(2, talkWeight);
             walk.SetTime(Mathf.Repeat(phase, 1) * walkLength);
             graph.Evaluate(elapsed);
-            workwear.Pose(elapsed, speed, talking, distance);
+            workwear.Pose(elapsed, speed, talking, distance, civic, slot);
             Poses++;
         }
 
@@ -333,6 +335,7 @@ public sealed class DawnportCrowd : IDisposable
 
     public const int MaxResidents = 48;
     readonly DawnportArchitecture city;
+    readonly FirstLightCivic civic;
     readonly List<Resident> residents = new List<Resident>(MaxResidents);
     readonly Vector2[] previous = new Vector2[MaxResidents];
     readonly Material[] uniforms = new Material[Fabrics.Length];
@@ -372,9 +375,10 @@ public sealed class DawnportCrowd : IDisposable
         return material;
     }
 
-    public DawnportCrowd(DawnportArchitecture city)
+    public DawnportCrowd(DawnportArchitecture city, FirstLightCivic civic = null)
     {
         this.city = city;
+        this.civic = civic;
         for (int i = 0; i < uniforms.Length; i++)
             uniforms[i] = Textile(
                 Fabrics[i],
@@ -486,6 +490,41 @@ public sealed class DawnportCrowd : IDisposable
         for (int i = 0; i < activeCount; i++)
         {
             var resident = residents[i];
+            if (civic != null && civic.Active && FirstLightCivic.InRoster(i))
+            {
+                int slot = i - FirstLightCivic.FirstId;
+                var worker = civic.Person(slot);
+                Travel += worker.velocity.magnitude * dt;
+                resident.Position = worker.position;
+                resident.Velocity = worker.velocity;
+                resident.Phase = worker.gait;
+                resident.Sheltering = worker.shelter;
+                resident.Conversation = Mathf.Max(0, resident.Conversation - dt);
+                if (worker.shelter)
+                    ShelteringCount++;
+                var quayHeading =
+                    resident.Conversation > 0 ? focus - worker.position : worker.heading;
+                resident.View.Render(
+                    city.Root.InverseTransformPoint(civic.CitizenWorld(slot)),
+                    quayHeading,
+                    worker.velocity.magnitude,
+                    worker.gait,
+                    resident.Conversation > 0,
+                    dt,
+                    Vector2.Distance(focus, worker.position),
+                    civic,
+                    slot
+                );
+                if (resident.View.Root.gameObject.activeSelf)
+                {
+                    occupationMask |= 1 << resident.Route;
+                    if (resident.View.HasHandContact)
+                        EquipmentInHandCount++;
+                    if (resident.View.Working)
+                        WorkingCount++;
+                }
+                continue;
+            }
             var route = Routes[resident.Route];
             Vector2 targetPoint = route[resident.Next] + resident.Lane;
             Vector2 difference = targetPoint - resident.Position;
@@ -759,11 +798,15 @@ public sealed class DawnportCrowd : IDisposable
     }
 
     public string Name(int id) =>
-        Names[(id + id / Roles.Length) % Names.Length] + " · " + Roles[residents[id].Route];
+        civic != null && civic.Active && FirstLightCivic.InRoster(id)
+            ? civic.CitizenName(id - FirstLightCivic.FirstId)
+            : Names[(id + id / Roles.Length) % Names.Length] + " · " + Roles[residents[id].Route];
 
     public string Talk(int id, bool reliefCrewHome = false)
     {
         residents[id].Conversation = 5;
+        if (civic != null && civic.Active && FirstLightCivic.InRoster(id))
+            return civic.Talk(id - FirstLightCivic.FirstId);
         var lines = reliefCrewHome && id % 3 != 1 ? ReliefLines : Lines;
         return Name(id) + "  /  " + lines[residents[id].Route];
     }

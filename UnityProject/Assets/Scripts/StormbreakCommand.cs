@@ -17,20 +17,20 @@ public sealed partial class DefenseGame
 
     static readonly HomeAction[] FreshFlightRows =
     {
+        HomeAction.NewCampaign,
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
-        HomeAction.NewCampaign,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
     };
     static readonly HomeAction[] ImportFlightRows =
     {
+        HomeAction.NewCampaign,
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
-        HomeAction.NewCampaign,
         HomeAction.Import,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -39,10 +39,10 @@ public sealed partial class DefenseGame
     static readonly HomeAction[] SavedFlightRows =
     {
         HomeAction.Continue,
+        HomeAction.NewCampaign,
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
-        HomeAction.NewCampaign,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -101,11 +101,16 @@ public sealed partial class DefenseGame
                 {
                     overwriteSlot = slotSelection;
                     Toast(
-                        "Select New campaign again to replace flight record " + slotSelection + "."
+                        "Select Begin First Light again to replace flight record "
+                            + slotSelection
+                            + "."
                     );
                 }
                 else
+                {
                     NewCampaign(slotSelection, newCampaignScenario);
+                    BeginFirstLight();
+                }
                 break;
             case HomeAction.Settings:
                 OpenVoyager(VoyagerPanel.Settings);
@@ -121,6 +126,8 @@ public sealed partial class DefenseGame
 
     void OpenOperation()
     {
+        if (FirstLightOperationsBusy())
+            return;
         operationFromHome = voyagerPanel == VoyagerPanel.Home;
         OpenVoyager(VoyagerPanel.Stormbreak);
     }
@@ -290,7 +297,7 @@ public sealed partial class DefenseGame
         return pressed;
     }
 
-    void FlightBackdrop(bool coast = false, bool umbra = false)
+    void FlightBackdrop(bool coast = false, bool umbra = false, bool morning = false)
     {
         if (flightKeyArt == null)
             flightKeyArt = Resources.Load<Texture2D>("WayfarerUI/Stormbreak");
@@ -298,8 +305,11 @@ public sealed partial class DefenseGame
             rallyKeyArt = Resources.Load<Texture2D>("WayfarerUI/CoastCup");
         if (umbra && umbraKeyArt == null)
             umbraKeyArt = Resources.Load<Texture2D>("WayfarerUI/Umbra");
+        if (morning && firstLightKeyArt == null)
+            firstLightKeyArt = Resources.Load<Texture2D>("WayfarerUI/FirstLight");
         var art =
-            umbra && umbraKeyArt != null ? umbraKeyArt
+            morning && firstLightKeyArt != null ? firstLightKeyArt
+            : umbra && umbraKeyArt != null ? umbraKeyArt
             : coast && rallyKeyArt != null ? rallyKeyArt
             : flightKeyArt;
         if (flightShade == null)
@@ -359,7 +369,7 @@ public sealed partial class DefenseGame
             case HomeAction.NewCampaign:
                 return overwriteSlot == slotSelection
                     ? "Confirm replacement of record " + slotSelection
-                    : "New campaign";
+                    : "Begin First Light";
             case HomeAction.Import:
                 return "Import earlier civilization";
             case HomeAction.Settings:
@@ -381,7 +391,8 @@ public sealed partial class DefenseGame
             coast,
             home
                 && HomeRows()[Mathf.Clamp(voyagerSelection, 0, HomeRows().Length - 1)]
-                    == HomeAction.Umbra
+                    == HomeAction.Umbra,
+            home && HomeRows()[voyagerSelection] == HomeAction.NewCampaign
         );
         if (home)
             DrawFlightHome();
@@ -423,11 +434,14 @@ public sealed partial class DefenseGame
         var saved = slotCache[slotSelection - 1];
         bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
         bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
+        bool morning =
+            rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.NewCampaign;
         FlightKicker("EVENT HORIZON");
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            umbra ? "Umbra    /    Orbital survey"
+            morning ? "First Light    /    The tide ledger"
+                : umbra ? "Umbra    /    Orbital survey"
                 : coast ? "Coast Cup    /    Pelagos"
                 : saved == null ? "Pelagos coastal rescue"
                 : "Flight record "
@@ -502,7 +516,8 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            umbra ? "UMBRA OBSERVATORY"
+            morning ? "SALTGLASS HOUSE    /    06:12"
+                : umbra ? "UMBRA OBSERVATORY"
                 : coast ? "SOUTH COAST CIRCUIT"
                 : saved == null ? "DAWNPORT DISPATCH"
                 : "LAST CHECKPOINT",
@@ -512,7 +527,8 @@ public sealed partial class DefenseGame
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            umbra
+            morning ? "Wake above the harbor. Someone aboard the next tide has sent a message home."
+                : umbra
                     ? "Take three telescope exposures from close orbit. The observatory awards 35 science for the first complete set."
                 : coast
                     ? "Race three local crews through the salt bends and turbine works. The grid is open."

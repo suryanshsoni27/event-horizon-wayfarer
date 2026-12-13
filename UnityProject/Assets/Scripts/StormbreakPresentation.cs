@@ -78,7 +78,9 @@ public sealed partial class DefenseGame
             preferences,
             simSeconds,
             dt,
-            storm
+            storm,
+            FirstLightHere ? FirstLightFront : -1,
+            FirstLightSheltered
         );
         weatherReadoutDelay -= dt;
         if (!flightWeather.Active)
@@ -99,7 +101,7 @@ public sealed partial class DefenseGame
         }
         voyagerAudio?.FieldMix(
             running && !VoyagerMenuOpen,
-            flightWeather.Intensity,
+            FirstLightSheltered ? flightWeather.Intensity * .14f : flightWeather.Intensity,
             flightWeather.Climate,
             flightFrameVisible ? flightFrame.phase : StormbreakRun.Phase.Idle,
             storm,

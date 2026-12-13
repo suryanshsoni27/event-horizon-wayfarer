@@ -688,7 +688,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             NativeFallback = false;
             return;
         }
-        float centerAltitude = Alt(p);
+        float centerAltitude = game.VehicleGroundClearance(a, p);
         Altitude =
             centerAltitude
             - (
@@ -732,7 +732,8 @@ public sealed class PlanetExpedition : MonoBehaviour
         var a = Nearest(DefenseGame.Pos(ship));
         if (
             a == null
-            || Alt(DefenseGame.Pos(ship)) > (game.RoverDeployed ? 1.35f : .95f)
+            || game.VehicleGroundClearance(a, DefenseGame.Pos(ship))
+                > (game.RoverDeployed ? 1.35f : .95f)
             || DefenseGame.Vel(ship).magnitude > 1.5f
         )
             return "Land and settle below 1.5u/s before disembarking (hold Space to brake).";
@@ -743,7 +744,7 @@ public sealed class PlanetExpedition : MonoBehaviour
         Vector3 p = DefenseGame.Pos(ship) + side * (game.RoverDeployed ? 3.4f : 2.5f) + up * .65f;
         if (game.RoverDeployed)
         {
-            p -= up * (Alt(p) - 1.15f);
+            p -= up * (game.VehicleGroundClearance(a, p) - 1.15f);
             if (SurfaceScatter.Current != null)
                 p = SurfaceScatter.Current.Clearance(p, 1.15f);
         }

@@ -213,9 +213,7 @@ public sealed partial class DefenseGame
         Vector3 radial = (p - body.body.P).normalized;
         Vector3 roadPoint = default,
             roadNormal = default;
-        roverOnRoad =
-            voyager != null
-            && DawnportRallyCourse.SampleRoad(body, p, out roadPoint, out roadNormal);
+        roverOnRoad = voyager != null && SampleDrivenRoad(body, p, out roadPoint, out roadNormal);
         Vector3 up = roverOnRoad ? roadNormal : TerrainNormal(p);
         float altitude = roverOnRoad ? Vector3.Dot(p - roadPoint, radial) : expedition.Alt(p);
         bool contact = altitude < 1.45f;
@@ -334,12 +332,38 @@ public sealed partial class DefenseGame
         }
     }
 
+    public float VehicleGroundClearance(PlanetExpedition.Planet body, Vector3 point)
+    {
+        if (
+            FirstLightQuayAvailable
+            && (GroundActive || RoverDeployed)
+            && FirstLightQuay.SampleQuayRoad(body, point, out var surface, out _)
+        )
+            return Vector3.Dot(point - surface, (point - body.body.P).normalized);
+        return expedition.Alt(point);
+    }
+
+    bool SampleDrivenRoad(
+        PlanetExpedition.Planet planet,
+        Vector3 at,
+        out Vector3 road,
+        out Vector3 normal
+    )
+    {
+        if (
+            FirstLightQuayAvailable
+            && FirstLightQuay.SampleQuayRoad(planet, at, out road, out normal)
+        )
+            return true;
+        return DawnportRallyCourse.SampleRoad(planet, at, out road, out normal);
+    }
+
     void SupportRoverOnRoad(PlanetExpedition.Planet planet)
     {
         if (!roverOnRoad)
             return;
         Vector3 point = Pos(player);
-        if (!DawnportRallyCourse.SampleRoad(planet, point, out var surfacePoint, out var normal))
+        if (!SampleDrivenRoad(planet, point, out var surfacePoint, out var normal))
             return;
         Vector3 radial = (point - planet.body.P).normalized;
         float height = Vector3.Dot(point - surfacePoint, radial);

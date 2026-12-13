@@ -9,7 +9,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-CSHARP_ROOTS = ("UnityProject/Assets/Scripts/", "UnityProject/Assets/Editor/")
+CSHARP_ROOTS = (
+    "UnityProject/Assets/Scripts/",
+    "UnityProject/Assets/Editor/",
+    "UnityProject/Assets/FirstLight/",
+)
 NATIVE_EXTENSIONS = {".cpp", ".h", ".mm", ".inc"}
 PROGRAM_STARTS = {"HLSLPROGRAM", "HLSLINCLUDE", "CGPROGRAM", "CGINCLUDE"}
 PROGRAM_ENDS = {"ENDHLSL", "ENDCG"}

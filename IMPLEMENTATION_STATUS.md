@@ -1,0 +1,11 @@
+# Implementation status
+
+First Light begins from the title screen or through the pause menu of an existing campaign. It adds a furnished walkable apartment, opening shutters, recoverable lift ride, café, signalled harbor crossing, six-wheel rover approach, cutter boarding, two named crew, a native-physics climb and a guided or manually piloted relay approach. At Umbra, the receiver compares the ship's local clock with the harbor carrier. The public warning changes garage prices and faction reputation. Keeping the recording changes the science reward.
+
+The project includes a configurable route asset, two Unity test assemblies, isolated packaged controller acceptance, frame capture with the game mix and an Editor location panel. Saved journeys preserve the bridge, lift, approach and ending. The cutter becomes a selectable free-flight hull after either ending. Returning to the café changes Senn’s response. The quay’s wake, ferry, fabric and shader response share the port setting with the original expedition and colony campaign.
+
+The downloadable v0.14.0 player passed 900 packaged checks on an Apple M4. These included 36 checks for the new journey and 864 for the established game. The Unity Test Framework passed five Edit Mode tests and one Play Mode test. Controller coverage used synthetic gamepad input. The final archive's gameplay assembly matches the tested player. The 31-second gameplay tour contains 743 frames across 15 route and story beats, with stereo game audio. [Validation report](docs/validation/firstlight-validation.json) · [Route checks](docs/validation/firstlight-playthrough.json)
+
+At 1080p, the apartment averaged 52.7 FPS on Low and 43.9 on Ultra. The café averaged 59.7 and 46.0. The comparative coast race averaged 51.1 on Ultra in both releases. [Frame-time distributions and sampling limits](PERFORMANCE_BUDGET.md) · [Known issues](KNOWN_ISSUES.md)
+
+The change spans the [route and test assemblies](UnityProject/Assets/FirstLight), [gameplay and city scripts](UnityProject/Assets/Scripts), [materials, audio and route configuration](UnityProject/Assets/Resources/FirstLight), the [Editor panel](UnityProject/Assets/Editor/FirstLightWorkshop.cs) and the [packaged route checker](tools/check_first_light.py). The [architecture notes](ARCHITECTURE.md) describe how the new code connects to physics, rendering and saves.

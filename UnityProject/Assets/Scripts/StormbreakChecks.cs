@@ -304,7 +304,9 @@ public sealed partial class DefenseGame
         float began = Time.realtimeSinceStartup;
         Time.captureDeltaTime = 1f / RescueCaptureFps;
         RescueFilm film = filming ? new RescueFilm(EvidenceDir()) : null;
-        checks["empty_record_opens_on_fly_stormbreak"] =
+        // Select the rescue departure beside the story opening using the title controls.
+        RescueButton(pad, GamepadButton.DpadDown);
+        checks["empty_record_selects_fly_stormbreak"] =
             voyagerPanel == VoyagerPanel.Home
             && ReadCampaign(slotSelection) == null
             && HomeRows()[voyagerSelection] == HomeAction.Operation;

@@ -50,7 +50,8 @@ public static class DawnportLayout
         if (planet.key != "HOME" || Vector3.Dot(local, Up) < planet.body.radius * .99)
             return false;
         Vector2 p = Coordinates(planet, local);
-        return DawnportRallyCourse.Reserved(p, radius)
+        return FirstLightQuay.Reserved(p, radius)
+            || DawnportRallyCourse.Reserved(p, radius)
             || InDistrict(p, radius + 4)
             || (p - LandingPad).sqrMagnitude < (20 + radius) * (20 + radius)
             || Mathf.Abs(p.x) < 9 + radius && p.y > 94 && p.y < 145 + radius;

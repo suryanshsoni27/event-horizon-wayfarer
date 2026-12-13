@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 // Wardrobe and occupation props for Dawnport's human performers. Clothing retains the
 // imported skeleton, facial texture coordinates and skin weights as the performer moves.
-internal sealed class DawnportWorkwear
+internal sealed partial class DawnportWorkwear
 {
     static readonly Dictionary<(Mesh, int, int), Mesh> tailoring =
         new Dictionary<(Mesh, int, int), Mesh>();
@@ -583,7 +583,14 @@ internal sealed class DawnportWorkwear
         }
     }
 
-    public void Pose(float dt, float speed, bool speaking, float distance)
+    public void Pose(
+        float dt,
+        float speed,
+        bool speaking,
+        float distance,
+        FirstLightCivic civic = null,
+        int slot = -1
+    )
     {
         for (int i = 0; i < attachments.Length; i++)
             if (attachments[i] != null)
@@ -594,6 +601,8 @@ internal sealed class DawnportWorkwear
                         : i == 1 ? 41
                         : 36
                     );
+        if (QuayHands(civic, slot, dt, distance))
+            return;
         if (distance > 36 || prop == null || right.upper == null || left.upper == null)
         {
             HasHandContact = false;

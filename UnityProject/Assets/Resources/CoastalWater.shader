@@ -25,6 +25,7 @@ Shader "Orbit/CoastalWater"
             Cull Back
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ WAYFARER_CUTTER_WASH
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -33,6 +34,7 @@ Shader "Orbit/CoastalWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "FieldWeather.hlsl"
+            #include "FirstLightWash.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Shallow, _Deep;
             CBUFFER_END
@@ -114,6 +116,19 @@ Shader "Orbit/CoastalWater"
                     perturb.xy += weight.z * slope;
                     crestPair += weight.z * crests;
                 }
+                float jetFoam = 0;
+            #if defined(WAYFARER_CUTTER_WASH)
+                float3 outward;
+                float metres, pressure;
+                CutterWashAt(i.world, outward, metres, pressure);
+                float phase = metres * 1.97 - _CutterWashTime * 7.2;
+                float resolved = 1 - smoothstep(.35, 1.40, fwidth(metres));
+                float forwardCrest = sin(phase + .24 * sin(metres * .47)) * resolved;
+                float broad = sin(phase * .49 + .8);
+                perturb += outward * pressure * (.24 * forwardCrest + .085 * broad);
+                jetFoam = pressure * (.085 + .27 * smoothstep(.50, .985, forwardCrest)) *
+                          (.64 + .36 * crestPair.y) * resolved;
+            #endif
                 float3 n = normalize(radial + perturb - radial * dot(perturb, radial));
                 float crest = smoothstep(.68, .87, crestPair.x) * smoothstep(.59, .78, crestPair.y);
                 float cap = crest * smoothstep(.28, .91, storm) * .34 * midField;
@@ -124,7 +139,7 @@ Shader "Orbit/CoastalWater"
                 float shore = 1 - smoothstep(.07, .59, depth);
                 float foam =
                     shore * (.065 + .22 * smoothstep(.36, .83, crestPair.y)) * (.62 + .38 * crestPair.x);
-                foam = saturate(foam * (1 + storm * .41) + cap);
+                foam = saturate(foam * (1 + storm * .41) + cap + jetFoam);
                 float fresnel = pow(1 - saturate(dot(n, view)), 5);
                 float3 tint = lerp(_Shallow.rgb, _Deep.rgb, saturate(depth / 1.3));
                 SurfaceData surface = (SurfaceData)0;

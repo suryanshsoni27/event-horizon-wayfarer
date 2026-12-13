@@ -8,7 +8,8 @@ public sealed partial class DefenseGame
     bool dawnportLatched;
     string dawnportPrompt = "";
 
-    int DawnportServicePrice => (voyager?.stormbreak.victories ?? 0) > 0 ? 6 : 12;
+    int DawnportServicePrice =>
+        (voyager?.stormbreak.victories ?? 0) > 0 || Passage?.disposition == 1 ? 6 : 12;
 
     public bool DawnportEnabled => voyager != null;
     public bool InDawnportSafety =>
@@ -19,6 +20,7 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        ClearFirstLight();
         ClearCoast();
         if (rallyMap != null)
             Destroy(rallyMap);
@@ -48,6 +50,12 @@ public sealed partial class DefenseGame
 
     void ClearDawnport()
     {
+        if (firstQuay != null)
+        {
+            dawnport?.Civic.Attach(null);
+            firstQuay.Dispose();
+            firstQuay = null;
+        }
         dawnport?.Dispose();
         dawnport = null;
         dawnportHold = 0;
@@ -77,10 +85,14 @@ public sealed partial class DefenseGame
         if (dawnport == null || dawnport.Planet != planet)
         {
             ClearDawnport();
-            dawnport = new Dawnport(planet);
+            dawnport = new Dawnport(
+                planet,
+                FirstLightQuayAvailable ? voyager.firstLight.civic : null
+            );
+            AttachFirstLightQuay();
             SurfaceScatter.Current?.Refresh();
         }
-        if (voyager.stormbreak.victories > 0)
+        if (voyager.stormbreak.victories > 0 || Passage?.disposition == 1)
             dawnport.Architecture.WelcomeLantern();
         if (!active)
             return;
@@ -90,9 +102,35 @@ public sealed partial class DefenseGame
             GroundActive ? expedition.FootVelocity : Vel(player),
             RoverReady && !GroundActive,
             quality,
-            flightWeather == null ? 0 : flightWeather.Intensity
+            flightWeather == null ? 0 : flightWeather.Intensity,
+            FirstLightQuayAvailable ? voyager.firstLight.LocalMinutes : -1
         );
-        DawnportInteraction(focus, CrewInteract, dt);
+        if (Passage?.beat == FirstLightBeat.Complete && firstQuay != null)
+        {
+            float weather = flightWeather?.Intensity ?? 0;
+            firstQuay.Tick(dt, 1, 1, 1, weather);
+            firstSun?.Tick(Passage.LocalMinutes, weather);
+            if (
+                GroundActive
+                && Vector3.Distance(focus, firstQuay.World(FirstLightQuay.Spot.Counter, 1.15f)) < 3
+            )
+            {
+                dawnportPrompt = PadMode
+                    ? ControlHints("R1   Speak with Senn")
+                    : preferences.Key(KeyCode.E) + "   Speak with Senn";
+                if (FirstLightUse)
+                {
+                    Toast(
+                        Passage.disposition == 1
+                            ? "Senn · We heard you on the public band. Everyone on the pier got home."
+                            : "Senn · That wasn't the tide. Come back when Mara finds out what it was."
+                    );
+                }
+                return;
+            }
+        }
+        if (!FirstLightHere)
+            DawnportInteraction(focus, CrewInteract, dt);
     }
 
     void DawnportInteraction(Vector3 focus, bool held, float dt)
@@ -243,11 +281,38 @@ public sealed partial class DefenseGame
         if (dawnport == null)
             return;
         if (GroundActive)
-            expedition.ResolveStructure(dawnport.Architecture.Resolve(expedition.Focus, .46f));
+        {
+            var clear = dawnport.Architecture.Resolve(expedition.Focus, .46f);
+            if (
+                FirstLightQuayAvailable
+                && FirstLightQuay.SampleQuayRoad(
+                    dawnport.Planet,
+                    clear,
+                    out var surfacePoint,
+                    out var roadNormal
+                )
+            )
+                clear +=
+                    roadNormal
+                    * Mathf.Max(0, 1.15f - Vector3.Dot(clear - surfacePoint, roadNormal));
+            if (
+                Passage?.beat == FirstLightBeat.Complete
+                && firstQuay != null
+                && firstQuay.TryFloor(clear, out var deck, out var deckUp)
+            )
+            {
+                float above = Vector3.Dot(clear - deck, deckUp);
+                if (above > -.42f && above < 1.15f)
+                    clear += deckUp * (1.15f - above);
+            }
+            expedition.ResolveStructure(clear);
+        }
         Vector3 start = Pos(player);
         if (!PortAirspace)
             return;
         Vector3 resolved = dawnport.Architecture.Resolve(start, RoverDeployed ? 1.30f : 1.06f);
+        if (FirstLightHere && dawnport.Civic != null)
+            resolved = dawnport.Civic.ClearCart(resolved, RoverDeployed ? 1.3f : 1.06f);
         if ((resolved - start).sqrMagnitude < .000001f)
             return;
         Vector3 n = (resolved - start).normalized;

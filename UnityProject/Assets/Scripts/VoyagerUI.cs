@@ -309,6 +309,10 @@ public sealed partial class DefenseGame
             "FLIGHT OPERATIONS / STORMBREAK",
             "COAST CUP / ROVER RACING",
             "UMBRA / ORBITAL SURVEY",
+            FirstLightActive ? "LEAVE FIRST LIGHT / FREE FLIGHT"
+            : Passage?.beat == FirstLightBeat.Complete
+                ? (Passage.hangared ? "EQUIP SURVEY CUTTER" : "STORE CUTTER / EQUIP LANDER")
+            : "FIRST LIGHT / STORY DEPARTURE",
         };
         for (int i = 0; i < choices.Length; i++)
             if (VButton(new Rect(78, 192 + i * 53, 610, 48), choices[i], voyagerSelection == i))
@@ -380,8 +384,7 @@ public sealed partial class DefenseGame
         if (settingsPage == 3)
             return new[]
             {
-                "Graphics preset / "
-                    + new[] { "Performance", "Balanced", "Ultra" }[preferences.quality],
+                "Graphics preset / " + preferences.PresentationName,
                 "Frame rate target / " + preferences.targetFps,
                 "Anti-aliasing / " + new[] { "Off", "FXAA", "SMAA" }[preferences.antialiasing],
                 "Bloom / " + preferences.bloom.ToString("F2"),
@@ -403,7 +406,7 @@ public sealed partial class DefenseGame
             "Toggle interaction / " + OnOff(preferences.toggleInteract),
             "Toggle aim / " + OnOff(preferences.toggleAim),
             "Difficulty / " + new[] { "Explorer", "Wayfarer", "Veteran" }[preferences.difficulty],
-            "Graphics / " + new[] { "Performance", "Balanced", "Ultra" }[preferences.quality],
+            "Graphics / " + preferences.PresentationName,
             "Master volume / " + Mathf.RoundToInt(preferences.master * 100) + "%",
             "Music volume / " + Mathf.RoundToInt(preferences.music * 100) + "%",
             "Effects volume / " + Mathf.RoundToInt(preferences.effects * 100) + "%",
@@ -425,14 +428,14 @@ public sealed partial class DefenseGame
         {
             rebindKey = row;
             rebindOptionsAt = -1;
-            rebindReadyAt = Time.unscaledTime + .25f;
+            rebindReadyAt = Time.unscaledTime + 0.25f;
             return;
         }
         if (settingsPage == 2)
         {
             rebindAction = row;
             rebindOptionsAt = -1;
-            rebindReadyAt = Time.unscaledTime + .25f;
+            rebindReadyAt = Time.unscaledTime + 0.25f;
             return;
         }
         if (settingsPage == 3)
@@ -440,7 +443,7 @@ public sealed partial class DefenseGame
             switch (row)
             {
                 case 0:
-                    preferences.quality = (preferences.quality + delta + 3) % 3;
+                    preferences.CyclePresentation(delta);
                     break;
                 case 1:
                     preferences.targetFps =
@@ -515,7 +518,7 @@ public sealed partial class DefenseGame
                 preferences.difficulty = (preferences.difficulty + delta + 3) % 3;
                 break;
             case 11:
-                preferences.quality = (preferences.quality + delta + 3) % 3;
+                preferences.CyclePresentation(delta);
                 break;
             case 12:
                 preferences.master = Mathf.Clamp01(preferences.master + delta * .05f);
@@ -1051,6 +1054,8 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (DrawFirstLight())
+            return true;
         if (DrawSurveyInstruments())
             return true;
         if (DrawCoastDrivingHUD())

@@ -107,6 +107,45 @@ public sealed class VoyagerSettings
         return Validate();
     }
 
+    // An absent extended preset maps to the exact performance, balanced or ultra profile of an older save.
+    public int presentationPreset;
+    public int DisplayPreset =>
+        presentationPreset > 0 ? presentationPreset - 1
+        : quality == 0 ? 0
+        : quality == 1 ? 1
+        : 3;
+    static readonly string[] PresentationNames =
+    {
+        "Low / Performance",
+        "Medium / Balanced",
+        "High",
+        "Ultra",
+        "Cinematic",
+    };
+    public string PresentationName => PresentationNames[DisplayPreset];
+    public float PresentationScale =>
+        presentationPreset == 0
+            ? (
+                quality == 0 ? .75f
+                : quality == 1 ? .9f
+                : 1
+            )
+        : DisplayPreset == 0 ? .75f
+        : DisplayPreset == 1 ? .9f
+        : DisplayPreset == 2 ? 1
+        : DisplayPreset == 3 ? 1
+        : 1.15f;
+
+    public void CyclePresentation(int direction)
+    {
+        int next = (DisplayPreset + direction + 5) % 5;
+        presentationPreset = next + 1;
+        quality =
+            next == 0 ? 0
+            : next < 3 ? 1
+            : 2;
+    }
+
     public bool Validate()
     {
         if (
@@ -126,6 +165,8 @@ public sealed class VoyagerSettings
             version != 2
             || quality < 0
             || quality > 2
+            || presentationPreset < 0
+            || presentationPreset > 5
             || difficulty < 0
             || difficulty > 2
             || buttons == null

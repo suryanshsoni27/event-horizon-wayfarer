@@ -8,12 +8,29 @@ public sealed class VoyagerVfx : MonoBehaviour
     ParticleSystem dust,
         aircraftWake;
     uint wakeSeed = 4171;
+    const string WashKeyword = "WAYFARER_CUTTER_WASH";
+    const uint WashParticle = 0xD07577A1u;
+    static readonly int WashOrigin = Shader.PropertyToID("_CutterWashOrigin"),
+        WashAxis = Shader.PropertyToID("_CutterWashAxis"),
+        WashTime = Shader.PropertyToID("_CutterWashTime"),
+        WindId = Shader.PropertyToID("_WayfarerWind");
+    PlanetExpedition expedition;
+    Vector3 washCentre;
+    float washRadius,
+        washPhase,
+        washCarry;
+    bool washActive,
+        washParticles;
+    public float FirstLightWashStrength { get; private set; }
+    public Vector3 FirstLightWashCentre => washCentre;
     Material material;
     int next;
 
     public void Initialize()
     {
         Current = this;
+        expedition = GetComponent<PlanetExpedition>();
+        Shader.DisableKeyword(WashKeyword);
         material = new Material(Shader.Find("Orbit/VoyagerParticle"));
         for (int i = 0; i < impacts.Length; i++)
             impacts[i] = System("Pooled impact " + i, 96);
@@ -95,6 +112,150 @@ public sealed class VoyagerVfx : MonoBehaviour
         return (wakeSeed >> 8) / 16777216f;
     }
 
+    public void FirstLightDownwash(
+        Vector3 ship,
+        Vector3 ground,
+        Vector3 up,
+        float thrust,
+        float delta,
+        int quality,
+        bool fullMotion
+    )
+    {
+        if (!fullMotion || aircraftWake == null || thrust <= .015f || up.sqrMagnitude < .81f)
+        {
+            ClearFirstLightDownwash();
+            return;
+        }
+        up.Normalize();
+        float height = Mathf.Max(0, Vector3.Dot(ship - ground, up));
+        float target =
+            Mathf.Clamp01(thrust) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2, 34, height)));
+        if (target < .009f)
+        {
+            StopWashField();
+            return;
+        }
+        if (delta <= 0)
+            return;
+        float dt = Mathf.Min(delta, .12f);
+        washCentre = ground + Vector3.ProjectOnPlane(ship - ground, up);
+        washRadius = Mathf.Min(33, 17.2f + height * .51f + 5.3f * target);
+        FirstLightWashStrength = Mathf.MoveTowards(FirstLightWashStrength, target, dt * 4.5f);
+        washPhase = Mathf.Repeat(washPhase + dt, 512);
+        if (!washActive)
+        {
+            Shader.EnableKeyword(WashKeyword);
+            washActive = true;
+        }
+        PushWashCentre();
+        Shader.SetGlobalVector(WashAxis, new Vector4(up.x, up.y, up.z, FirstLightWashStrength));
+        Shader.SetGlobalFloat(WashTime, washPhase);
+
+        float rate =
+            quality <= 0 ? 23
+            : quality == 1 ? 45
+            : 72;
+        washCarry += dt * rate * FirstLightWashStrength;
+        int emit = Mathf.FloorToInt(washCarry);
+        if (emit <= 0)
+            return;
+        washCarry -= emit;
+        var planet = expedition == null ? null : expedition.Nearest(ground);
+        bool coastal =
+            planet != null && SurfaceEcology.Climate(planet.key) == SurfaceEcology.Biome.Temperate;
+        bool nearSea =
+            coastal
+            && Mathf.Abs(
+                (ground - planet.body.P).magnitude
+                    - (float)planet.body.radius
+                    - PlanetWater.SeaLevel
+            ) < 6;
+        Vector3 tangent = Vector3
+            .Cross(up, Mathf.Abs(up.y) < .85f ? Vector3.up : Vector3.right)
+            .normalized;
+        Vector3 side = Vector3.Cross(up, tangent),
+            wind = Shader.GetGlobalVector(WindId);
+        for (int i = 0; i < emit; i++)
+        {
+            float angle = WakeVariation() * Mathf.PI * 2,
+                fraction = WakeVariation();
+            var ray = tangent * Mathf.Cos(angle) + side * Mathf.Sin(angle);
+            var at = washCentre + ray * (1.9f + fraction * (4.2f + .14f * height));
+            bool wet = false;
+            if (nearSea)
+            {
+                var local = at - planet.body.P;
+                var radial = local.normalized;
+                wet =
+                    PlanetExpedition.Height(radial, planet.body.seed, planet.body.radius)
+                    < PlanetWater.SeaLevel + .055f;
+                if (wet)
+                    at =
+                        planet.body.P + radial * ((float)planet.body.radius + PlanetWater.SeaLevel);
+            }
+            float speed = 3.4f + FirstLightWashStrength * (4.8f + 5.1f * WakeVariation());
+            var colour = wet
+                ? new Color(.76f, .84f, .83f, .34f)
+                : new Color(.55f, .49f, .38f, .30f);
+            if (fraction > .68f && wet)
+                colour = new Color(.87f, .90f, .86f, .45f);
+            aircraftWake.Emit(
+                new ParticleSystem.EmitParams
+                {
+                    position = at + up * (.15f + .21f * WakeVariation()),
+                    velocity =
+                        ray * speed
+                        + up
+                            * (wet ? 1.5f + 2.75f * WakeVariation() : .8f + 1.55f * WakeVariation())
+                        + wind * .19f,
+                    startSize = (wet ? .27f : .53f) + fraction * (wet ? .85f : 1.25f),
+                    startLifetime = .63f + .76f * fraction,
+                    startColor = colour,
+                    randomSeed = WashParticle,
+                    rotation = angle * Mathf.Rad2Deg,
+                    applyShapeToPosition = false,
+                },
+                1
+            );
+        }
+        washParticles = true;
+    }
+
+    void PushWashCentre() =>
+        Shader.SetGlobalVector(
+            WashOrigin,
+            new Vector4(washCentre.x, washCentre.y, washCentre.z, washRadius)
+        );
+
+    void StopWashField()
+    {
+        if (!washActive)
+            return;
+        Shader.DisableKeyword(WashKeyword);
+        Shader.SetGlobalVector(WashAxis, Vector4.zero);
+        Shader.SetGlobalVector(WashOrigin, Vector4.zero);
+        Shader.SetGlobalFloat(WashTime, 0);
+        washCentre = Vector3.zero;
+        FirstLightWashStrength = washRadius = washCarry = washPhase = 0;
+        washActive = false;
+    }
+
+    public void ClearFirstLightDownwash()
+    {
+        StopWashField();
+        if (!washParticles || aircraftWake == null)
+            return;
+        int count = aircraftWake.GetParticles(buffer),
+            keep = 0;
+        for (int i = 0; i < count; i++)
+            if (buffer[i].randomSeed != WashParticle)
+                buffer[keep++] = buffer[i];
+        if (keep < count)
+            aircraftWake.SetParticles(buffer, keep);
+        washParticles = false;
+    }
+
     public void FlightWake(
         Transform ship,
         Vector3 position,
@@ -109,6 +270,8 @@ public sealed class VoyagerVfx : MonoBehaviour
         int quality
     )
     {
+        if (washActive)
+            return;
         Vector3 forward = PlanetExpedition.SurfaceTangent(up, ship.forward);
         Vector3 right = Vector3.Cross(up, forward);
         if (clearance >= 0 && clearance < 13 && power > 0.07f)
@@ -168,6 +331,11 @@ public sealed class VoyagerVfx : MonoBehaviour
 
     public void Shift(Vector3 shift)
     {
+        if (washActive)
+        {
+            washCentre -= shift;
+            PushWashCentre();
+        }
         ShiftSystem(dust, shift);
         ShiftSystem(aircraftWake, shift);
         foreach (var ps in impacts)
@@ -188,7 +356,10 @@ public sealed class VoyagerVfx : MonoBehaviour
     void OnDestroy()
     {
         if (Current == this)
+        {
+            ClearFirstLightDownwash();
             Current = null;
+        }
         if (material != null)
             Destroy(material);
     }

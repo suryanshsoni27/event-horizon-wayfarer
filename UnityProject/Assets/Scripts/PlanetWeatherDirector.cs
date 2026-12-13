@@ -98,7 +98,9 @@ public sealed class PlanetWeatherDirector : IDisposable
         VoyagerSettings settings,
         float campaignSeconds,
         float dt,
-        float rescueStorm = 0
+        float rescueStorm = 0,
+        float localForecast = -1,
+        bool sheltered = false
     )
     {
         if (planet == null || camera == null || settings == null || planet.body.radius <= 100)
@@ -152,7 +154,7 @@ public sealed class PlanetWeatherDirector : IDisposable
         if (advance > 0 || changed)
         {
             float requested = Mathf.Max(
-                Forecast(seed, campaignSeconds),
+                localForecast >= 0 ? Mathf.Clamp01(localForecast) : Forecast(seed, campaignSeconds),
                 Mathf.Clamp01(rescueStorm)
             );
             front = changed
@@ -225,7 +227,9 @@ public sealed class PlanetWeatherDirector : IDisposable
                 0
             )
         );
-        int count = ParticleBudget(climate, settings.quality, settings.motion, Intensity);
+        int count = sheltered
+            ? 0
+            : ParticleBudget(climate, settings.quality, settings.motion, Intensity);
         if (changed || count != VisibleParticles)
         {
             VisibleParticles = count;

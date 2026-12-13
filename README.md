@@ -2,9 +2,35 @@
 
 An offline Unity space adventure with a native C++ flight and surface simulation. Race the Pelagos coast, fly a survey around a black hole, and take a colony from its first landing to its first rocket launch. The campaign spans twelve chapters and 96 named worlds.
 
-**[Download Frontier v0.13.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.13.0)** · **[Watch the in-game tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.13.0/frontier-tour.mp4)** · **[Frontier guide and captures](docs/FRONTIER.md)**
+**[Download First Light v0.14.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.14.0)** · **[Watch the gameplay tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.14.0/first-light-tour.mp4)** · **[Playing and controls](#first-light)**
 
-[![Light from Umbra’s accretion disk bends over the black-hole shadow in the running game](docs/media/frontier-umbra.jpg)](docs/FRONTIER.md)
+[Earlier Frontier v0.13.0 release](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.13.0) · [Frontier gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.13.0/frontier-tour.mp4) · [Frontier guide and captures](docs/FRONTIER.md)
+
+[![The crew’s cutter faces Umbra and its lensed accretion disk during First Light](docs/media/firstlight-umbra.jpg)](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.14.0/first-light-tour.mp4)
+
+## First Light
+
+Choose **Begin First Light** on an empty flight record, or select **First Light / Story departure** from Pause in an existing campaign. Wake at Saltglass House on Pelagos, collect a tide recording, drive the waterfront to the silver cutter and meet Iri and Mara. Fly through the cloud line to Spindle Relay. At Umbra, decide who receives a warning sent from nine minutes in the future.
+
+| Action | Keyboard and mouse | DualSense |
+|---|---|---|
+| Walk, look, run | WASD, mouse, Shift | Left stick, right stick, click left stick |
+| Pick up the ledger, call the lift, talk, board the cutter | E | R1 |
+| Drive, steer, reverse and brake | W, A/D, S, Space | R2, left stick, L2, Cross |
+| Park at the berth, step outside | Stop and press E or J | Stop and press R1 or Triangle |
+| Engage or release flight guidance | E | R1 |
+| Look back at Pelagos on approach | F3 | D-pad down |
+| Walk the cutter at the relay | B | L1 |
+| Tune the carrier or send the public warning | Aim toward Umbra, then E at the choice | Aim, then R1 |
+| Keep the recording with Mara | B at the choice | L1 |
+| Pause, save and resume | Esc, F5 for a quick save | Options, then Save |
+
+Both endings unlock the cutter for free flight. The pause menu switches between cutter and lander, and deploying tires uses the existing rover. A return visit to the quay remembers which message Senn heard.
+
+![Saltglass House overlooking Needle Gate](docs/media/firstlight-apartment.jpg)
+![Spindle approach above Pelagos](docs/media/firstlight-pelagos.jpg)
+
+[Story and engineering status](IMPLEMENTATION_STATUS.md) · [Measured frame times](PERFORMANCE_BUDGET.md) · [Production gaps](KNOWN_ISSUES.md)
 
 ## v0.13.0 · Frontier
 

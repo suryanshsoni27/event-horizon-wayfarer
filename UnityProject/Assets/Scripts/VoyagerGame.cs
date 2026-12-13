@@ -122,6 +122,13 @@ public sealed partial class DefenseGame
 
     string CampaignPath(int slot)
     {
+#if UNITY_EDITOR
+        if (firstLightPreview)
+            return Path.Combine(
+                Application.temporaryCachePath,
+                "wayfarer-firstlight-preview-" + slot + ".json"
+            );
+#endif
         return Path.Combine(
             voyagerQA || voyagerBenchmark || voyagerRecord
                 ? EvidenceDir()
@@ -172,7 +179,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
+                Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
+                : Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
                 : Array.IndexOf(args, "--rally-film") >= 0 ? CoastCupCapture(false)
                 : Array.IndexOf(args, "--rally-qa") >= 0 ? RallyChecks()
                 : Array.IndexOf(args, "--stormbreak-qa") >= 0 ? StormbreakChecks()
@@ -417,6 +425,7 @@ public sealed partial class DefenseGame
         slotSelection = slot;
         chapterBanner = 5;
         ResumeFlight();
+        RestoreFirstLight();
         Toast("Checkpoint restored / Chapter " + (voyager.chapter + 1));
         return true;
     }
@@ -503,12 +512,11 @@ public sealed partial class DefenseGame
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (pipeline != null)
         {
-            pipeline.renderScale =
-                quality == 0 ? .75f
-                : quality == 1 ? .9f
-                : 1;
+            pipeline.renderScale = preferences.PresentationScale;
             pipeline.shadowDistance =
-                quality == 0 ? 140
+                preferences.DisplayPreset == 4 ? 430
+                : preferences.DisplayPreset == 2 ? 305
+                : quality == 0 ? 140
                 : quality == 1 ? 240
                 : 360;
         }
@@ -631,7 +639,11 @@ public sealed partial class DefenseGame
             OpenVoyager(VoyagerPanel.Defeat);
         if (voyagerPanel == VoyagerPanel.None)
         {
-            if (AtCoastGrid() && (GameKeyDown(KeyCode.E) || PadDown(PilotInput.Button.R1)))
+            if (
+                !FirstLightActive
+                && AtCoastGrid()
+                && (GameKeyDown(KeyCode.E) || PadDown(PilotInput.Button.R1))
+            )
             {
                 OpenRallyEntry();
                 return true;
@@ -701,7 +713,7 @@ public sealed partial class DefenseGame
                 HeadPilotAction(voyagerSelection, direction);
         }
         if (voyagerPanel == VoyagerPanel.Pause)
-            voyagerSelection = (voyagerSelection + 13) % 13;
+            voyagerSelection = (voyagerSelection + 14) % 14;
         if (voyagerPanel == VoyagerPanel.Rally)
         {
             int count = RallyEntryRows();
@@ -830,6 +842,9 @@ public sealed partial class DefenseGame
                 case 8:
                     OpenVoyager(VoyagerPanel.HeadPilot);
                     break;
+                case 13:
+                    FirstLightMenu();
+                    break;
                 case 12:
                     EnterUmbraOrbit();
                     break;
@@ -940,6 +955,7 @@ public sealed partial class DefenseGame
                 preferences.fieldOfView = 65;
                 preferences.shadowQuality = 2;
                 preferences.quality = 1;
+                preferences.presentationPreset = 0;
                 preferences.targetFps = 60;
             }
             else if (settingsPage == 1)

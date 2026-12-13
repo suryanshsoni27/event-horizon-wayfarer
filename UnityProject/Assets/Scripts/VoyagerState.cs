@@ -54,6 +54,7 @@ public sealed class VoyagerState
     public List<SupplyRoute> routes = new List<SupplyRoute>();
     public Crisis crisis = new Crisis();
     public DawnportJobs.Progress dawnport;
+    public FirstLightCampaign firstLight;
     public StormbreakRun stormbreak;
     public RallyRecord rally;
     public bool umbraSurvey,
@@ -627,6 +628,7 @@ public sealed class VoyagerState
             || umbraExposure < 0
             || umbraExposure > 1.8f
             || (stormbreak.IsLive && rally.IsLive)
+            || !FirstLightCampaign.Valid(firstLight)
             || !PlanetStory.ValidVisits(chronicles)
         )
             return false;
