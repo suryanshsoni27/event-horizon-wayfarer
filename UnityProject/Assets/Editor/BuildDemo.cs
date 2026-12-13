@@ -205,7 +205,7 @@ public static class BuildDemo
             if (changed)
                 importer.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion = "0.11.0";
+        PlayerSettings.bundleVersion = "0.12.0";
         PlayerSettings.enableFrameTimingStats = true;
         PlayerSettings.companyName = "Orbital Field Lab";
         PlayerSettings.productName = "Event Horizon";

@@ -1,0 +1,56 @@
+{
+  "version": "0.12.0",
+  "platform": "Apple Silicon macOS / Unity 6000.6.10f1",
+  "finishedUtc": "2026-12-13T03:18:42.808104+00:00",
+  "totalChecks": 823,
+  "suites": {
+    "animation": 29,
+    "inhabited-worlds": 50,
+    "cinematic-art": 42,
+    "ecology": 49,
+    "head-pilot": 50,
+    "production": 33,
+    "voyager": 87,
+    "civilization": 64,
+    "game": 29,
+    "planet": 20,
+    "expanse": 33,
+    "surface": 33,
+    "cosmos": 28,
+    "input-controller": 51,
+    "input-campaign": 44,
+    "dawnport": 41,
+    "planet-chronicles": 74,
+    "stormbreak": 66
+  },
+  "newFeatureCoverage": "The recorded winning flight used simulated Unity Gamepad input. Dedicated failure, legacy, port and weather checks also stage specific conditions. The performance scene tracks the returning ship at fixed quality using a staged camera.",
+  "physicalControllerVerified": false,
+  "pilot": {
+    "distanceMetres": 1018.5,
+    "missionSeconds": 68.04,
+    "minimumClearanceMetres": 60.7,
+    "rank": "Gold",
+    "shieldIntegrityAtWorst": 1.0,
+    "simulationInputFrames": 1634
+  },
+  "tour": {
+    "description": "Edited from packaged Unity renders and their synchronized local stereo mix. Includes staged world views and a moving detail camera.",
+    "fps": 24,
+    "continuousFlightSourceFrames": 1908,
+    "worldSourceFrames": 192,
+    "editedDurationSeconds": 36.917,
+    "editedFrames": 886,
+    "width": 1600,
+    "height": 1080,
+    "stereoChannels": 2
+  },
+  "benchmark": {
+    "gpu": "Apple M4",
+    "width": 1920,
+    "height": 1080,
+    "samples": 210,
+    "fps": 58.61,
+    "p95Ms": 16.74,
+    "worstMs": 66.17
+  }
+}

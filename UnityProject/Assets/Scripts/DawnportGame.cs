@@ -8,6 +8,8 @@ public sealed partial class DefenseGame
     bool dawnportLatched;
     string dawnportPrompt = "";
 
+    int DawnportServicePrice => (voyager?.stormbreak.victories ?? 0) > 0 ? 6 : 12;
+
     public bool DawnportEnabled => voyager != null;
     public bool InDawnportSafety =>
         GroundActive && dawnport != null && dawnport.Safe(expedition.Focus);
@@ -17,6 +19,7 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        DisposeFlightPresentation();
         ClearStorySite();
         ClearDawnport();
     }
@@ -73,6 +76,8 @@ public sealed partial class DefenseGame
             dawnport = new Dawnport(planet);
             SurfaceScatter.Current?.Refresh();
         }
+        if (voyager.stormbreak.victories > 0)
+            dawnport.Architecture.WelcomeLantern();
         if (!active)
             return;
         dawnport.Tick(
@@ -80,7 +85,8 @@ public sealed partial class DefenseGame
             focus,
             GroundActive ? expedition.FootVelocity : Vel(player),
             RoverReady && !GroundActive,
-            quality
+            quality,
+            flightWeather == null ? 0 : flightWeather.Intensity
         );
         DawnportInteraction(focus, CrewInteract, dt);
     }
@@ -122,7 +128,7 @@ public sealed partial class DefenseGame
         }
         else if (Vector3.Distance(focus, dawnport.World(DawnportLayout.Garage, 1.15f)) < 2.75f)
         {
-            action = "Service suit and ship · 12 alloy";
+            action = "Service suit and ship · " + DawnportServicePrice + " alloy";
             selection = -3;
         }
         else
@@ -163,7 +169,7 @@ public sealed partial class DefenseGame
         else if (selection == -3)
             ServiceDawnport();
         else
-            Toast(dawnport.Crowd.Talk(selection));
+            Toast(dawnport.Crowd.Talk(selection, voyager.stormbreak.victories > 0));
     }
 
     void AdvanceDawnportJob(DawnportJobs.Progress progress)
@@ -214,12 +220,12 @@ public sealed partial class DefenseGame
             Toast("Suit, ship and capacitor are already serviced");
             return;
         }
-        if (civilization.alloy < 12)
+        if (civilization.alloy < DawnportServicePrice)
         {
-            Toast("Garage service costs 12 alloy");
+            Toast("Garage service costs " + DawnportServicePrice + " alloy");
             return;
         }
-        civilization.alloy -= 12;
+        civilization.alloy -= DawnportServicePrice;
         health = HullMaximum;
         voyager.shield = voyager.ShieldMax;
         surface.Resupply();

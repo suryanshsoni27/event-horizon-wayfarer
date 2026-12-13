@@ -28,6 +28,7 @@ public sealed class DawnportArchitecture : IDisposable
     Light[] pools;
     Volume grade;
     public Transform Root { get; }
+    public bool LanternWelcomed { get; private set; }
     public int SolidCount => obstacles.Count;
 
     public DawnportArchitecture(PlanetExpedition.Planet planet)
@@ -139,6 +140,30 @@ public sealed class DawnportArchitecture : IDisposable
         Kiosk(batch, new Vector2(11, 15), "FREIGHT", Amber);
         Kiosk(batch, new Vector2(-10, 3), "RECEIVER", Cyan);
         art.Render(Root, batch, "Open market, garage and freight desks");
+    }
+
+    public void WelcomeLantern()
+    {
+        if (LanternWelcomed)
+            return;
+        LanternWelcomed = true;
+        var p = Local(new Vector2(20.7f, 78.55f), 2.9f);
+        var batch = new FrontierArt.Batch();
+        // Hung inside the garage canopy, clear of the pedestrian approach.
+        batch.Box(p + Vector3.up * 0.46f, new Vector3(3.48f, 0.10f, 0.16f), Metal);
+        for (int side = -1; side <= 1; side += 2)
+            batch.Box(
+                p + new Vector3(side * 1.46f, 0.85f, 0),
+                new Vector3(0.045f, 0.84f, 0.045f),
+                Metal
+            );
+        batch.Box(p, new Vector3(3.36f, 0.88f, 0.11f), Charcoal);
+        var mark = p + new Vector3(-1.27f, 0, 0.065f);
+        batch.Box(mark, new Vector3(0.12f, 0.47f, 0.025f), Amber);
+        batch.Box(mark, new Vector3(0.47f, 0.12f, 0.025f), Amber);
+        art.Render(Root, batch, "Lantern rescue crew welcome board");
+        Label("LANTERN 07", p + new Vector3(0.25f, 0.17f, 0.08f), 0.086f);
+        Label("SIX HOME  /  RELIEF RATES", p + new Vector3(0.22f, -0.18f, 0.08f), 0.042f);
     }
 
     void OutfitGarage(FrontierArt.Batch batch)

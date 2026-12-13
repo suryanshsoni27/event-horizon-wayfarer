@@ -85,6 +85,15 @@ public sealed class DawnportCrowd : IDisposable
         "I need a clean manifest before I can send this consignment uphill.",
         "Signal fades on the far side of the ridge. The receiver by dispatch can confirm a clean channel.",
     };
+    static readonly string[] ReliefLines =
+    {
+        "Tower held that last approach open for you. All six signatures are in the arrivals book.",
+        "The shield coupler held. I've kept Lantern Seven's last transmission on my bench.",
+        "Breakfast is on the stove for the six from Lantern. They asked for anything but ration bars.",
+        "Garage is charging you half rate from here on. The crew asked us to put it in writing.",
+        "I've changed the manifest. Six bunks, six blankets, six rides home.",
+        "My sister was in the port seat. She said she could see your lights the whole way in.",
+    };
     static readonly string[] Names =
     {
         "Mara",
@@ -122,6 +131,7 @@ public sealed class DawnportCrowd : IDisposable
             Speed,
             Phase,
             Conversation;
+        public bool Sheltering;
         public Rig View;
     }
 
@@ -318,6 +328,7 @@ public sealed class DawnportCrowd : IDisposable
             return count;
         }
     }
+    public int ShelteringCount { get; private set; }
     public int YieldingCount { get; private set; }
     public float Travel { get; private set; }
 
@@ -380,7 +391,14 @@ public sealed class DawnportCrowd : IDisposable
         residents.Add(resident);
     }
 
-    public void Tick(float dt, Vector2 focus, Vector2 travel, bool rover, int quality)
+    public void Tick(
+        float dt,
+        Vector2 focus,
+        Vector2 travel,
+        bool rover,
+        int quality,
+        float weather = 0
+    )
     {
         int target =
             quality == 0 ? 24
@@ -395,6 +413,7 @@ public sealed class DawnportCrowd : IDisposable
                 residents[i].View.Root.gameObject.SetActive(false);
         for (int i = 0; i < activeCount; i++)
             previous[i] = residents[i].Position;
+        ShelteringCount = 0;
         YieldingCount = 0;
         Vector2 predicted = focus + Vector2.ClampMagnitude(travel * .62f, 5);
         for (int i = 0; i < activeCount; i++)
@@ -403,6 +422,17 @@ public sealed class DawnportCrowd : IDisposable
             var route = Routes[resident.Route];
             Vector2 targetPoint = route[resident.Next] + resident.Lane;
             Vector2 difference = targetPoint - resident.Position;
+            // Market and garage walkers stop under the actual canopies on their usual routes.
+            // Hysteresis keeps them under cover until the front passes.
+            Vector2 p = resident.Position;
+            bool underAwning =
+                p.x > -28.6f && p.x < -15.4f && p.y > 52.5f && p.y < 65.5f
+                || p.x > -27.5f && p.x < -16.5f && p.y > 76 && p.y < 84
+                || p.x > 17.5f && p.x < 30.5f && p.y > 63.5f && p.y < 78.5f;
+            resident.Sheltering =
+                i % 4 != 0 && underAwning && weather > (resident.Sheltering ? 0.42f : 0.67f);
+            if (resident.Sheltering)
+                ShelteringCount++;
             resident.Conversation = Mathf.Max(0, resident.Conversation - dt);
             resident.Rest = Mathf.Max(0, resident.Rest - dt);
             if (resident.Rest == 0 && difference.sqrMagnitude < .5f)
@@ -414,9 +444,11 @@ public sealed class DawnportCrowd : IDisposable
             }
             bool talking = resident.Conversation > 0 || resident.Rest > .45f && i % 3 == 0;
             Vector2 desired =
-                resident.Rest > 0 || resident.Conversation > 0
+                resident.Sheltering || resident.Rest > 0 || resident.Conversation > 0
                     ? Vector2.zero
-                    : difference.normalized * resident.Speed;
+                    : difference.normalized
+                        * resident.Speed
+                        * (1 + 0.34f * Mathf.InverseLerp(0.48f, 1, weather));
 
             for (int j = 0; j < activeCount; j++)
             {
@@ -495,10 +527,11 @@ public sealed class DawnportCrowd : IDisposable
     public string Name(int id) =>
         Names[(id + id / Roles.Length) % Names.Length] + " · " + Roles[residents[id].Route];
 
-    public string Talk(int id)
+    public string Talk(int id, bool reliefCrewHome = false)
     {
         residents[id].Conversation = 5;
-        return Name(id) + "  /  " + Lines[residents[id].Route];
+        var lines = reliefCrewHome && id % 3 != 1 ? ReliefLines : Lines;
+        return Name(id) + "  /  " + lines[residents[id].Route];
     }
 
     public void Acknowledge(int id)

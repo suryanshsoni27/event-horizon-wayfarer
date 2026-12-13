@@ -6,10 +6,35 @@ Shader "Orbit/AlienFlora"
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "FieldWeather.hlsl"
+    TEXTURE2D(_LeafMap);
+    SAMPLER(sampler_LeafMap);
+
+    struct FrondDepth
+    {
+        float4 pos : SV_POSITION;
+        float2 uv : TEXCOORD0;
+    };
+
+    half4 FrondDepthFragment(FrondDepth i) : SV_Target
+    {
+    #if defined(_CANOPY_SPRIG)
+        clip(SAMPLE_TEXTURE2D(_LeafMap, sampler_LeafMap, i.uv).a - .30);
+    #endif
+        return 0;
+    }
+
     float3 Wind(float3 p, float weight)
     {
         float3 radial = normalize(p), tangent = cross(radial, float3(.7, .2, .4));
-        return p + tangent * sin(_Time.y * 1.6 + dot(p, float3(.12, .06, .18))) * .055 * weight;
+        float3 world = TransformObjectToWorld(p);
+        float strength = WeatherAt(world);
+        float3 gust = TransformWorldToObjectDir(_WayfarerWind.xyz, false);
+        float wave = .60 + .25 * sin(_WayfarerWeather.z * 1.9 + dot(p, float3(.11, .07, .16))) +
+                     .15 * sin(_WayfarerWeather.z * 3.4 + dot(p, float3(.07, .12, .15)));
+        return p + (tangent * sin(_Time.y * 1.6 + dot(p, float3(.12, .06, .18))) * .055 +
+                    gust * wave * strength * (.19 + .15 * _WayfarerWeather.w)) *
+                       weight;
     }
     ENDHLSL
     SubShader
@@ -30,14 +55,13 @@ Shader "Orbit/AlienFlora"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ _CANOPY_SPRIG
             #pragma target 3.5
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            TEXTURE2D(_LeafMap);
-            SAMPLER(sampler_LeafMap);
             struct A
             {
                 float4 p : POSITION;
@@ -69,9 +93,13 @@ Shader "Orbit/AlienFlora"
                 float3 n = normalize(i.n) * (front ? 1 : -1),
                        view = SafeNormalize(_WorldSpaceCameraPos - i.world);
                 SurfaceData s = (SurfaceData)0;
-                s.albedo =
-                    i.c.rgb * lerp(float3(1, 1, 1), SAMPLE_TEXTURE2D(_LeafMap, sampler_LeafMap, i.uv).rgb * 2.8,
-                                   saturate(i.c.a * 8));
+                half4 albedo = SAMPLE_TEXTURE2D(_LeafMap, sampler_LeafMap, i.uv);
+            #if defined(_CANOPY_SPRIG)
+                clip(albedo.a - .30);
+                s.albedo = i.c.rgb * albedo.rgb * 1.18;
+            #else
+                s.albedo = i.c.rgb * lerp(float3(1, 1, 1), albedo.rgb * 2.8, saturate(i.c.a * 8));
+            #endif
                 s.smoothness = .28;
                 s.occlusion = lerp(.68, 1, i.c.a);
                 s.normalTS = half3(0, 0, 1);
@@ -91,6 +119,7 @@ Shader "Orbit/AlienFlora"
                 float translucency =
                     pow(saturate(dot(-view, sun.direction)), 3) * .16 * i.c.a * sun.shadowAttenuation;
                 color.rgb += i.c.rgb * sun.color * translucency;
+                color.rgb *= FrontShadow(i.world);
                 return color;
             }
             ENDHLSL
@@ -106,19 +135,20 @@ Shader "Orbit/AlienFlora"
             ColorMask 0
             HLSLPROGRAM
             #pragma vertex dv
-            #pragma fragment df
+            #pragma fragment FrondDepthFragment
+            #pragma multi_compile_local _ _CANOPY_SPRIG
             struct A
             {
                 float4 p : POSITION;
                 float4 c : COLOR;
+                float2 uv : TEXCOORD0;
             };
-            float4 dv(A a) : SV_POSITION
+            FrondDepth dv(A a)
             {
-                return TransformObjectToHClip(Wind(a.p.xyz, a.c.a));
-            }
-            half4 df() : SV_Target
-            {
-                return 0;
+                FrondDepth o;
+                o.pos = TransformObjectToHClip(Wind(a.p.xyz, a.c.a));
+                o.uv = a.uv;
+                return o;
             }
             ENDHLSL
         }
@@ -133,7 +163,8 @@ Shader "Orbit/AlienFlora"
             ColorMask 0
             HLSLPROGRAM
             #pragma vertex sv
-            #pragma fragment sf
+            #pragma fragment FrondDepthFragment
+            #pragma multi_compile_local _ _CANOPY_SPRIG
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             struct A
@@ -141,16 +172,16 @@ Shader "Orbit/AlienFlora"
                 float4 p : POSITION;
                 float3 n : NORMAL;
                 float4 c : COLOR;
+                float2 uv : TEXCOORD0;
             };
-            float4 sv(A a) : SV_POSITION
+            FrondDepth sv(A a)
             {
-                return ApplyShadowClamping(
+                FrondDepth o;
+                o.pos = ApplyShadowClamping(
                     TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(Wind(a.p.xyz, a.c.a)),
                                                           TransformObjectToWorldNormal(a.n), _LightDirection)));
-            }
-            half4 sf() : SV_Target
-            {
-                return 0;
+                o.uv = a.uv;
+                return o;
             }
             ENDHLSL
         }

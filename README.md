@@ -1,12 +1,16 @@
 # Event Horizon / Wayfarer
 
-A Unity space-adventure and civilization prototype with a custom C++ physics core, locally trained NPC motion predictions, whole planets, alien expeditions, a crew rover, ship design, city construction, native rocket launches, planetary wars and a Dyson collector project. Built while learning Unity and experimenting with AI-assisted development.
+An offline space adventure built in Unity with a custom C++ flight model. Fly an emergency rescue over Pelagos, investigate stories across 96 named worlds, build a settlement, upgrade your ship and take a civilization through a twelve-chapter campaign.
 
-[![Iona’s harbor bell at the coastal field station on Pelagos](docs/media/chronicles-pelagos.jpg)](docs/PLANET_CHRONICLES.md)
+**[Download Stormbreak v0.12.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.12.0)** · **[Watch the rescue in game](docs/media/stormbreak-tour.mp4)** · **[Flight controls and guide](docs/STORMBREAK.md)**
 
-**[Download v0.11.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.11.0)** · **[Watch the planetary field tour](docs/media/planet-chronicles-tour.mp4)** · **[Planet guide and atlas](docs/PLANET_CHRONICLES.md)**
+[![Lantern 07 under tow during the coastal rescue](docs/media/stormbreak-flight.jpg)](docs/STORMBREAK.md)
 
-macOS / Apple Silicon · Keyboard and mouse or DualSense · Offline campaign
+## v0.12.0 · Stormbreak
+
+Six surveyors are stranded in a failing transport. Fly the coastal approach, match the moving ship at its port coupler, and keep its shield powered as a squall closes over Dawnport. A successful flight changes the garage price, the settlement and what residents say. Your save keeps the result and your personal best.
+
+Choose **Fly Stormbreak** on the title screen, or open **Flight operations** from the pause menu. Rain, dust, snow, wind, changing water and the new forest canopy also appear during ordinary exploration. Keyboard and mouse and DualSense controls are supported on Mac. [See the weather comparison, operation guide and performance evidence](docs/STORMBREAK.md).
 
 ## v0.11.0 · Planet Chronicles
 

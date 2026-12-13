@@ -1004,6 +1004,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearFlightPresentation();
+        ClearStormbreakCache();
         ClearDawnport();
         ClearStorySite();
         CivilResetFlight();
@@ -1791,6 +1793,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         RoverPose(Mathf.Min(delta, .1f));
         CameraTick(shipRotation, delta);
         CivilCamera(delta);
+        StepFlightPresentation(delta);
         VoyagerTick(delta);
         if (surface != null)
             surface.LatePose();
@@ -1813,7 +1816,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         if (RoverDeployed)
             RoverStep(dt);
         else
-            Step(ref player, playerAction, dt);
+            Step(ref player, playerAction + StormbreakFlightAssist(), dt);
         if (player.captured == 1)
         {
             BeginTidal();
@@ -1850,6 +1853,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         CivilContacts();
         DawnportContacts();
         StoryContacts(dt);
+        StormbreakTick(dt);
         if (!legacyUniverse)
             cam.transform.position +=
                 (expedition.OnFoot ? expedition.Focus : Pos(player)) - cameraFocusBefore;
@@ -2502,7 +2506,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
-        if (!ready || beautyShot || dawnportPhoto || storyPhoto)
+        if (!ready || beautyShot || dawnportPhoto || storyPhoto || stormbreakCleanCapture)
             return;
         if (ecologyShowcase)
         {

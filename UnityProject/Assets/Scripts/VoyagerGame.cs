@@ -20,6 +20,7 @@ public sealed partial class DefenseGame
         Chapters,
         Defeat,
         HeadPilot,
+        Stormbreak,
     }
 
     VoyagerState voyager;
@@ -170,7 +171,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--chronicles-qa") >= 0 ? ChronicleChecks()
+                Array.IndexOf(args, "--stormbreak-qa") >= 0 ? StormbreakChecks()
+                : Array.IndexOf(args, "--chronicles-qa") >= 0 ? ChronicleChecks()
                 : Array.IndexOf(args, "--dawnport-qa") >= 0 ? DawnportChecks()
                 : Array.IndexOf(args, "--controller-campaign-qa") >= 0 ? ControllerCampaignChecks()
                 : Array.IndexOf(args, "--animation-qa") >= 0 ? AnimationChecks()
@@ -183,7 +185,8 @@ public sealed partial class DefenseGame
             );
         else if (voyagerBenchmark)
             StartCoroutine(
-                Array.IndexOf(args, "--chronicles-benchmark") >= 0 ? ChronicleBenchmark()
+                Array.IndexOf(args, "--stormbreak-benchmark") >= 0 ? StormbreakBenchmark()
+                : Array.IndexOf(args, "--chronicles-benchmark") >= 0 ? ChronicleBenchmark()
                 : Array.IndexOf(args, "--dawnport-benchmark") >= 0 ? DawnportBenchmark()
                 : Array.IndexOf(args, "--inhabited-worlds-benchmark") >= 0
                     ? InhabitedWorldBenchmark()
@@ -566,6 +569,11 @@ public sealed partial class DefenseGame
 
     void BackVoyager()
     {
+        if (voyagerPanel == VoyagerPanel.Stormbreak)
+        {
+            BackOperation();
+            return;
+        }
         if (voyagerPanel == VoyagerPanel.Home)
             return;
         if (voyagerPanel == VoyagerPanel.Defeat)
@@ -607,6 +615,8 @@ public sealed partial class DefenseGame
         )
             aimToggle = !aimToggle;
         aimBlend = Controls.L2;
+        if (campaignStarted && (outcome != "" || inTidal))
+            StormbreakRecoverHull();
         if (
             campaignStarted
             && (outcome != "" || inTidal && tidalTime > 2.8f)
@@ -643,8 +653,7 @@ public sealed partial class DefenseGame
             }
             return false;
         }
-        if (voyagerPanel == VoyagerPanel.Home)
-            civilizationScene.AnimatePreview(Time.unscaledDeltaTime, Vector2.zero);
+
         if (voyagerPanel == VoyagerPanel.Outfitter)
             civilizationScene.AnimatePreview(Time.unscaledDeltaTime, Controls.Look);
         if (rebindAction >= 0 || rebindKey >= 0)
@@ -669,7 +678,8 @@ public sealed partial class DefenseGame
             slotSelection = (slotSelection - 1 + direction + 3) % 3 + 1;
             if (direction != 0)
                 overwriteSlot = 0;
-            voyagerSelection = (voyagerSelection + 5) % 5;
+            int count = HomeRows().Length;
+            voyagerSelection = (voyagerSelection + count) % count;
         }
         if (voyagerPanel == VoyagerPanel.Defeat)
             voyagerSelection = (voyagerSelection + 2) % 2;
@@ -680,7 +690,12 @@ public sealed partial class DefenseGame
                 HeadPilotAction(voyagerSelection, direction);
         }
         if (voyagerPanel == VoyagerPanel.Pause)
-            voyagerSelection = (voyagerSelection + 10) % 10;
+            voyagerSelection = (voyagerSelection + 11) % 11;
+        if (voyagerPanel == VoyagerPanel.Stormbreak)
+        {
+            int count = OperationRows();
+            voyagerSelection = (voyagerSelection + count) % count;
+        }
         if (voyagerPanel == VoyagerPanel.Outfitter)
         {
             moduleCategory = (moduleCategory + direction + 4) % 4;
@@ -725,6 +740,8 @@ public sealed partial class DefenseGame
                         + new[] { "Frontier", "Conflict", "Scarcity" }[newCampaignScenario]
                 );
             }
+            if (voyagerPanel == VoyagerPanel.Pause)
+                OpenOperation();
             if (voyagerPanel == VoyagerPanel.Settings)
             {
                 settingsPage = (settingsPage + 1) % 4;
@@ -745,43 +762,14 @@ public sealed partial class DefenseGame
             HeadPilotAction(voyagerSelection);
             return;
         }
+        if (voyagerPanel == VoyagerPanel.Stormbreak)
+        {
+            OperationPrimary();
+            return;
+        }
         if (voyagerPanel == VoyagerPanel.Home)
         {
-            if (voyagerSelection == 0)
-            {
-                if (ReadCampaign(slotSelection) == null && legacyCivilization != null)
-                {
-                    var imported = JsonUtility.FromJson<CivilizationModel>(
-                        JsonUtility.ToJson(legacyCivilization)
-                    );
-                    NewCampaign(slotSelection);
-                    civilization = imported;
-                    RebuildCivilPresentation();
-                    health = HullMaximum;
-                    SaveCampaign();
-                    Toast("Previous civilization imported. The original file is preserved.");
-                }
-                else
-                    LoadCampaign(slotSelection);
-            }
-            else if (voyagerSelection == 1)
-            {
-                if (ReadCampaign(slotSelection) != null && overwriteSlot != slotSelection)
-                {
-                    overwriteSlot = slotSelection;
-                    Toast("This slot has a campaign. Select New campaign again to replace it.");
-                }
-                else
-                    NewCampaign(slotSelection, newCampaignScenario);
-            }
-            else if (voyagerSelection == 2)
-                OpenVoyager(VoyagerPanel.Settings);
-            else if (voyagerSelection == 3)
-            {
-                OpenVoyager(VoyagerPanel.Chapters);
-            }
-            else
-                Application.Quit();
+            HomePrimary();
             return;
         }
         if (voyagerPanel == VoyagerPanel.Pause)
@@ -820,6 +808,9 @@ public sealed partial class DefenseGame
                     break;
                 case 8:
                     OpenVoyager(VoyagerPanel.HeadPilot);
+                    break;
+                case 10:
+                    OpenOperation();
                     break;
                 case 9:
                     if (SaveCampaign())

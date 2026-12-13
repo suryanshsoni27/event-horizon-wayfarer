@@ -4,6 +4,7 @@ Shader "Orbit/CoastalWater"
     {
         _Shallow ("Shallow water", Color) = (.045, .21, .18, 1)
         _Deep ("Basin water", Color) = (.012, .060, .082, 1)
+        _SeaSlopes ("Wave slopes and crests", 2D) = "gray" {}
     }
     SubShader
     {
@@ -31,9 +32,12 @@ Shader "Orbit/CoastalWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "FieldWeather.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Shallow, _Deep;
             CBUFFER_END
+            TEXTURE2D(_SeaSlopes);
+            SAMPLER(sampler_SeaSlopes);
             struct A
             {
                 float4 p : POSITION;
@@ -55,31 +59,79 @@ Shader "Orbit/CoastalWater"
                 o.normal = TransformObjectToWorldNormal(a.n);
                 return o;
             }
+            // A continuous directional spectrum in metres on each cube axis. Near the poles
+            // the XZ patch supplies the waves without a longitude singularity.
+            void SeaPlane(float2 metres, float time, float wind, float midField, float nearField,
+                          out float2 slope, out float2 crests)
+            {
+                float2 drift = time * float2(-.0035, .0022);
+                float3 swell = SAMPLE_TEXTURE2D(_SeaSlopes, sampler_SeaSlopes, metres / 117. + drift).rgb;
+                slope = (swell.rg - .5) * (.25 + .18 * wind);
+                crests = float2(swell.b, .5);
+                if (midField > .008)
+                {
+                    float2 uv = metres.yx / 25. + (swell.rg - .5) * .24 + time * float2(.0065, -.012);
+                    float3 chop = SAMPLE_TEXTURE2D(_SeaSlopes, sampler_SeaSlopes, uv).rgb;
+                    slope += (chop.gr - .5) * (.15 + .12 * wind) * midField;
+                    crests.y = chop.b;
+                    if (nearField > .008)
+                    {
+                        float2 micro = SAMPLE_TEXTURE2D(_SeaSlopes, sampler_SeaSlopes,
+                                                        metres / 5. + chop.rg * .32 + time * .018)
+                                           .rg;
+                        slope += (micro - .5) * (.055 + .047 * wind) * nearField;
+                    }
+                }
+            }
             half4 frag(V i) : SV_Target
             {
                 float3 radial = normalize(i.normal), view = SafeNormalize(_WorldSpaceCameraPos - i.world);
                 float3 p = i.local;
                 float t = _Time.y;
-                float3 ripple = float3(sin(dot(p, float3(.72, .19, .43)) + t * 1.35) +
-                                           .4 * sin(dot(p, float3(1.87, .7, -1.11)) - t * 1.8),
-                                       cos(dot(p, float3(.37, .81, -.21)) + t),
-                                       cos(dot(p, float3(-.23, .29, .69)) - t * .91));
-                ripple -= radial * dot(radial, ripple);
-                float3 n = normalize(radial + ripple * .025);
+                float storm = WeatherAt(i.world);
+                float distance = length(_WorldSpaceCameraPos - i.world);
+                float nearField = 1 - smoothstep(22., 110., distance);
+                float midField = 1 - smoothstep(140., 680., distance);
+                float3 weight = pow(abs(radial), 6);
+                weight /= max(.001, weight.x + weight.y + weight.z);
+                float3 perturb = 0;
+                float2 crestPair = 0, slope, crests;
+                if (weight.x > .005)
+                {
+                    SeaPlane(p.yz + float2(2.1, 7.4), t, storm, midField, nearField, slope, crests);
+                    perturb.yz += weight.x * slope;
+                    crestPair += weight.x * crests;
+                }
+                if (weight.y > .005)
+                {
+                    SeaPlane(p.xz, t, storm, midField, nearField, slope, crests);
+                    perturb.xz += weight.y * slope;
+                    crestPair += weight.y * crests;
+                }
+                if (weight.z > .005)
+                {
+                    SeaPlane(p.xy + float2(6.7, 3.9), t, storm, midField, nearField, slope, crests);
+                    perturb.xy += weight.z * slope;
+                    crestPair += weight.z * crests;
+                }
+                float3 n = normalize(radial + perturb - radial * dot(perturb, radial));
+                float crest = smoothstep(.68, .87, crestPair.x) * smoothstep(.59, .78, crestPair.y);
+                float cap = crest * smoothstep(.28, .91, storm) * .34 * midField;
                 float2 uv = GetNormalizedScreenSpaceUV(i.p);
                 float raw = SampleSceneDepth(uv);
                 float bottom = LinearEyeDepth(raw, _ZBufferParams), top = -TransformWorldToView(i.world).z;
                 float depth = max(0, (bottom - top) * max(.08, abs(dot(radial, view))));
-                float foamNoise = sin(dot(p, float3(1.7, .6, 1.13)) + t * 1.1) *
-                                  sin(dot(p, float3(-.91, 1.43, .72)) - t * .7);
-                float foam = (1 - smoothstep(.05, .63, depth)) * (.28 + .12 * foamNoise) *
-                             (.65 + .35 * sin(depth * 17 - t * 2.4));
+                float shore = 1 - smoothstep(.07, .59, depth);
+                float foam =
+                    shore * (.065 + .22 * smoothstep(.36, .83, crestPair.y)) * (.62 + .38 * crestPair.x);
+                foam = saturate(foam * (1 + storm * .41) + cap);
                 float fresnel = pow(1 - saturate(dot(n, view)), 5);
                 float3 tint = lerp(_Shallow.rgb, _Deep.rgb, saturate(depth / 1.3));
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = lerp(tint, float3(.55, .64, .59), foam);
                 surface.metallic = 0;
-                surface.smoothness = lerp(.88, .36, foam);
+                // Unresolved capillary waves widen the distant highlight instead of sparkling.
+                surface.smoothness = lerp(.59 + .13 * midField - .055 * storm, .34, foam);
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
                 surface.alpha = 1;
@@ -93,8 +145,12 @@ Shader "Orbit/CoastalWater"
                 input.normalizedScreenSpaceUV = uv;
                 input.shadowMask = half4(1, 1, 1, 1);
                 half4 lit = UniversalFragmentPBR(input, surface);
-                float sky = saturate(dot(reflect(-view, n), float3(0, 1, 0)) * .5 + .5);
-                lit.rgb += lerp(float3(.035, .065, .08), float3(.12, .20, .25), sky) * fresnel * .7;
+                float sky = saturate(dot(reflect(-view, n), radial));
+                float daylight = smoothstep(-.32, .40, dot(radial, GetMainLight().direction));
+                float3 reflectedSky =
+                    lerp(float3(.071, .119, .141), float3(.20, .29, .31), sky) * lerp(.27, 1, daylight);
+                lit.rgb += reflectedSky * fresnel * .55;
+                lit.rgb *= FrontShadow(i.world);
                 return lit;
             }
             ENDHLSL

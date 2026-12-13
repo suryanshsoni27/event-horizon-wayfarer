@@ -53,6 +53,7 @@ Shader "Orbit/PlanetSurface"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "DawnportGround.hlsl"
+            #include "FieldWeather.hlsl"
             TEXTURE2D(_GrassTex);
             SAMPLER(sampler_GrassTex);
             TEXTURE2D(_RockTex);
@@ -192,17 +193,21 @@ Shader "Orbit/PlanetSurface"
                                        cos(i.local.z * 5.8));
                 ripple -= n * dot(n, ripple);
                 n = normalize(n + ripple * .045 * arid * detailFade * (1 - rockAmount));
-                float3 wave = float3(sin(i.local.x * .7 + _Time.y) * cos(i.local.z * .8), 0,
-                                     cos(i.local.z * .8 - _Time.y * .7) * sin(i.local.x * .6));
-                wave -= n * dot(n, wave);
-                n = normalize(n + wave * .035 * water);
+                // The coastal mesh shades the moving surface. The shallow seabed stays diffuse.
+                // Small legacy planets keep their remote ocean glint without a repeating normal grid.
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = lerp(land, _Ocean.rgb * (.8 + grain * .2), water);
                 surface.metallic = 0;
-                surface.smoothness = lerp(.16 + snow * .16 + ice * seaLevel * .32, .92, water);
+                surface.smoothness =
+                    lerp(.16 + snow * .16 + ice * seaLevel * .32, _Radius < 100 ? .61 : .34, water);
                 surface.smoothness = lerp(surface.smoothness, clamp(1 - fieldSurface.w + ice * .12, .08, .78),
                                           _FieldGround * (1 - rockAmount));
                 PaintDawnport(i.local, broad, grain, surface.albedo, surface.smoothness);
+                float passingFront = WeatherAt(i.world);
+                float wet =
+                    passingFront * (1 - arid) * (1 - ice) * (1 - water) * (1 - smoothstep(.15, .50, slope));
+                surface.albedo *= 1 - wet * .22;
+                surface.smoothness = lerp(surface.smoothness, .69, wet * .74);
                 surface.occlusion = 1;
                 surface.normalTS = half3(0, 0, 1);
                 surface.alpha = 1;
@@ -219,12 +224,17 @@ Shader "Orbit/PlanetSurface"
                 half4 color = UniversalFragmentPBR(input, surface);
                 float day = saturate(dot(radial, GetMainLight().direction) * 3 + .2),
                       distance = length(_WorldSpaceCameraPos - i.world);
+                color.rgb *= FrontShadow(i.world);
                 float haze = (1 - exp(-distance / max(250, _Radius * 1.1))) * .20 * day;
                 color.rgb = lerp(
                     color.rgb,
                     lerp(lerp(float3(.12, .21, .29), float3(.31, .22, .14), arid), float3(.23, .32, .40), ice) *
                         (.3 + day),
                     haze);
+                float blowingDust = passingFront * (1 - exp(-distance / 460)) * (.06 + .18 * arid + .13 * ice);
+                float3 airborne =
+                    lerp(lerp(float3(.14, .23, .29), float3(.53, .30, .15), arid), float3(.51, .67, .77), ice);
+                color.rgb = lerp(color.rgb, airborne * (.48 + .52 * day), blowingDust);
                 return color;
             }
             ENDHLSL

@@ -57,6 +57,7 @@ public sealed class PlanetWater : MonoBehaviour
         Surface.triangles = triangles;
         Surface.RecalculateBounds();
         Material = new Material(Shader.Find("Orbit/CoastalWater"));
+        Material.SetTexture("_SeaSlopes", Resources.Load<Texture2D>("WeatherSea"));
         gameObject.AddComponent<MeshFilter>().sharedMesh = Surface;
         var r = gameObject.AddComponent<MeshRenderer>();
         r.sharedMaterial = Material;

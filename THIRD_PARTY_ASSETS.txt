@@ -87,3 +87,32 @@ https://polyhaven.com/a/namaqualand_boulder_04
 The two CC0 photogrammetry meshes have been simplified into two detail levels,
 normalized to station scale, and converted to OBJ with the original photo UVs.
 The diffuse and OpenGL normal maps come from the original 1K downloads.
+
+Stormbreak typography and title artwork
+
+Barlow Regular and Barlow Condensed SemiBold by the Barlow Project Authors
+are distributed under the SIL Open Font License 1.1. Both original license
+files are included in UnityProject/Assets/ThirdParty/Barlow.
+https://github.com/google/fonts/tree/main/ofl/barlow
+https://github.com/google/fonts/tree/main/ofl/barlowcondensed
+
+The Stormbreak title illustration is original AI-generated key art. The game
+renders the mission transport, instruments, beacons and weather in real time.
+
+Stormbreak weather sky
+
+Kloofendal Overcast (Pure Sky) by Greg Zaal, and Kloofendal 38d Partly Cloudy
+(Pure Sky) by Greg Zaal and Jarod Guest, via Poly Haven under CC0.
+https://polyhaven.com/a/kloofendal_overcast_puresky
+https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky
+https://polyhaven.com/license
+The sky hemispheres were cropped and combined into luminance, fair-cloud coverage
+and highlight detail channels in WeatherSky.png. The weather flow field, synthesized
+weather sounds, instrument tones and score are original.
+
+The temperate forest canopy uses original arrangements of photographic sprigs
+from Fern 02 and Shrub 02. The CC0 scans are by the contributors listed on
+the Poly Haven asset pages. tools/build_canopy_atlas.py reproduces the atlas.
+https://polyhaven.com/a/fern_02
+https://polyhaven.com/a/shrub_02
+https://polyhaven.com/license

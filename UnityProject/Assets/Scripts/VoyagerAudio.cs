@@ -5,7 +5,15 @@ using UnityEngine;
 public sealed class VoyagerAudio : MonoBehaviour
 {
     public static VoyagerAudio Current { get; private set; }
+    static readonly float[] SuccessNotes = { 330f, 415.3f, 493.9f, 659.3f };
+    readonly bool[] fieldVoices = new bool[16];
+    StormbreakAudio field;
     VoyagerSettings settings;
+    public int FieldCueCount => field?.AvailableCues ?? 0;
+    public int FieldBedCount => field?.AvailableBeds ?? 0;
+    public float FieldWeatherGain => field?.WeatherGain ?? 0;
+    public float FieldScoreGain => field?.ScoreGain ?? 0;
+    public string LastFieldCue { get; private set; }
     readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
     readonly List<AudioSource> voices = new List<AudioSource>();
     AudioSource ambience,
@@ -17,7 +25,6 @@ public sealed class VoyagerAudio : MonoBehaviour
     int voice;
     float footClock,
         battleMix;
-    bool active;
 
     public void Initialize(VoyagerSettings options)
     {
@@ -50,7 +57,8 @@ public sealed class VoyagerAudio : MonoBehaviour
         wind = Loop(clips["wind"]);
         tires = Loop(clips["tires"]);
         port = Loop(clips["port"]);
-        for (int i = 0; i < 16; i++)
+        field = new StormbreakAudio(gameObject);
+        for (int i = 0; i < fieldVoices.Length; i++)
         {
             var go = new GameObject("Audio / pooled spatial voice " + i);
             go.transform.SetParent(transform, false);
@@ -122,7 +130,9 @@ public sealed class VoyagerAudio : MonoBehaviour
                 : cue == "alien" ? Mathf.Lerp(110, 220, Mathf.Sin(u * 7))
                 : cue == "ui" ? 660
                 : cue == "success"
-                    ? new[] { 330f, 415.3f, 493.9f, 659.3f }[Mathf.Min(3, (int)(u * 4))]
+                    ? SuccessNotes[
+                        Mathf.Min(SuccessNotes.Length - 1, (int)(u * SuccessNotes.Length))
+                    ]
                 : 220;
             phase += Mathf.PI * 2 * hz / rate;
             smooth = Mathf.Lerp(smooth, (float)rng.NextDouble() * 2 - 1, .22f);
@@ -215,7 +225,6 @@ public sealed class VoyagerAudio : MonoBehaviour
     {
         if (settings == null)
             return;
-        active = running;
         AudioListener.volume = settings.master;
         battleMix = Mathf.MoveTowards(battleMix, fighting ? 1 : 0, dt * .4f);
         ambience.volume = settings.music * (1 - battleMix * .8f) * (running ? .45f : .22f);
@@ -243,9 +252,43 @@ public sealed class VoyagerAudio : MonoBehaviour
         }
     }
 
+    public void FieldMix(
+        bool playing,
+        float weatherIntensity,
+        SurfaceEcology.Biome climate,
+        StormbreakRun.Phase phase,
+        float storm,
+        float dt
+    )
+    {
+        if (field == null)
+            return;
+        AudioListener.volume = settings.master;
+        if (!playing)
+        {
+            SilenceField();
+            return;
+        }
+        field.Mix(weatherIntensity, climate, phase, storm, dt, settings);
+        for (int i = 0; i < voices.Count; i++)
+            if (fieldVoices[i])
+                voices[i].volume = settings.effects * 0.72f;
+    }
+
+    void SilenceField()
+    {
+        field?.Silence();
+        for (int i = 0; i < voices.Count; i++)
+            if (fieldVoices[i])
+            {
+                voices[i].Stop();
+                fieldVoices[i] = false;
+            }
+    }
+
     public void Silence()
     {
-        active = false;
+        SilenceField();
         if (engine != null)
             engine.volume = 0;
         if (wind != null)
@@ -262,16 +305,28 @@ public sealed class VoyagerAudio : MonoBehaviour
 
     public void Cue(string cue, Vector3 world)
     {
-        if (settings == null || voices.Count == 0 || !clips.TryGetValue(cue, out var clip))
+        if (settings == null || voices.Count == 0)
             return;
-        var source = voices[voice++ % voices.Count];
+        bool fieldCue = false;
+        if (!clips.TryGetValue(cue, out var clip))
+        {
+            if (field == null || !field.TryCue(cue, out clip))
+                return;
+            fieldCue = true;
+            LastFieldCue = cue;
+        }
+        var source = voices[voice];
+        fieldVoices[voice] = fieldCue;
+        voice = (voice + 1) % voices.Count;
         source.Stop();
         source.transform.position = world;
-        source.spatialBlend = cue == "chapter" || cue == "success" || cue == "ui" ? 0 : 1;
+        source.spatialBlend =
+            fieldCue || cue == "chapter" || cue == "success" || cue == "ui" ? 0 : 1;
         source.volume =
             settings.effects
             * (
-                cue == "step" ? .32f
+                fieldCue ? .72f
+                : cue == "step" ? .32f
                 : cue == "fire" ? .42f
                 : .7f
             );

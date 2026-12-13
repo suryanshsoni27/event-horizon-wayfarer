@@ -5,7 +5,9 @@ public sealed class VoyagerVfx : MonoBehaviour
     public static VoyagerVfx Current { get; private set; }
     readonly ParticleSystem[] impacts = new ParticleSystem[12];
     readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[256];
-    ParticleSystem dust;
+    ParticleSystem dust,
+        aircraftWake;
+    uint wakeSeed = 4171;
     Material material;
     int next;
 
@@ -16,6 +18,10 @@ public sealed class VoyagerVfx : MonoBehaviour
         for (int i = 0; i < impacts.Length; i++)
             impacts[i] = System("Pooled impact " + i, 96);
         dust = System("Surface dust / tires and boots", 180);
+        aircraftWake = System("Lift jet surface wash and wing vortices", 200);
+        var size = aircraftWake.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 0.45f, 1, 1.6f));
         var main = dust.main;
         main.startLifetime = .9f;
         main.startSize = new ParticleSystem.MinMaxCurve(.15f, .55f);
@@ -82,9 +88,88 @@ public sealed class VoyagerVfx : MonoBehaviour
             dust.Emit(Mathf.Clamp(Mathf.RoundToInt(intensity * 2), 1, 5));
     }
 
+    // A local sequence makes the visuals reproducible without advancing gameplay random state.
+    float WakeVariation()
+    {
+        wakeSeed = unchecked(1664525u * wakeSeed + 1013904223u);
+        return (wakeSeed >> 8) / 16777216f;
+    }
+
+    public void FlightWake(
+        Transform ship,
+        Vector3 position,
+        Vector3 velocity,
+        Vector3 up,
+        Vector3 wind,
+        float clearance,
+        bool water,
+        SurfaceEcology.Biome climate,
+        float humidity,
+        float power,
+        int quality
+    )
+    {
+        Vector3 forward = PlanetExpedition.SurfaceTangent(up, ship.forward);
+        Vector3 right = Vector3.Cross(up, forward);
+        if (clearance >= 0 && clearance < 13 && power > 0.07f)
+        {
+            float pressure = (1 - clearance / 13) * power;
+            int count = Mathf.CeilToInt(pressure * (quality == 0 ? 4 : 9));
+            Color color =
+                water ? new Color(0.71f, 0.84f, 0.84f)
+                : climate == SurfaceEcology.Biome.Frozen ? new Color(0.82f, 0.87f, 0.92f)
+                : climate == SurfaceEcology.Biome.Arid ? new Color(0.63f, 0.40f, 0.22f)
+                : new Color(0.42f, 0.40f, 0.32f);
+            color.a = 0.16f + 0.24f * pressure;
+            for (int i = 0; i < count; i++)
+            {
+                float a = WakeVariation() * 2 * Mathf.PI;
+                Vector3 outward = forward * Mathf.Cos(a) + right * Mathf.Sin(a);
+                var particle = new ParticleSystem.EmitParams
+                {
+                    position =
+                        position
+                        - up * clearance
+                        + up * 0.30f
+                        + outward * (1.4f + WakeVariation() * 2.2f),
+                    velocity =
+                        outward * (2.4f + pressure * 7.3f)
+                        + up * (0.55f + WakeVariation())
+                        + wind * 0.18f,
+                    startSize = 0.72f + WakeVariation() * 1.2f,
+                    startLifetime = 0.70f + WakeVariation() * 0.55f,
+                    startColor = color,
+                    applyShapeToPosition = false,
+                };
+                aircraftWake.Emit(particle, 1);
+            }
+        }
+        float speed = velocity.magnitude;
+        float pressureDrop =
+            Mathf.Clamp01(Vector3.Cross(velocity.normalized, ship.forward).magnitude * 1.8f)
+            * Mathf.InverseLerp(9, 22, speed)
+            * humidity;
+        if (pressureDrop < 0.055f || speed < 7)
+            return;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var vapor = new ParticleSystem.EmitParams
+            {
+                position = position + ship.right * side * 1.66f - ship.forward * 0.65f,
+                velocity = wind * 0.29f + velocity * 0.17f - ship.right * side * 0.65f,
+                startSize = 0.26f + 0.37f * pressureDrop,
+                startLifetime = 0.35f + 0.65f * pressureDrop,
+                startColor = new Color(0.83f, 0.90f, 0.94f, 0.35f * pressureDrop),
+                applyShapeToPosition = false,
+            };
+            aircraftWake.Emit(vapor, 1);
+        }
+    }
+
     public void Shift(Vector3 shift)
     {
         ShiftSystem(dust, shift);
+        ShiftSystem(aircraftWake, shift);
         foreach (var ps in impacts)
             ShiftSystem(ps, shift);
     }
@@ -156,6 +241,33 @@ public sealed partial class DefenseGame
         var p = expedition.Nearest(at);
         if (p == null)
             return;
+        if (
+            !GroundActive
+            && !RoverReady
+            && !cruising
+            && flightWeather != null
+            && flightWeather.Active
+        )
+        {
+            Vector3 radial = at - p.body.P;
+            float altitude = expedition.Alt(at);
+            float seaClearance = radial.magnitude - (float)p.body.radius - PlanetWater.SeaLevel;
+            bool water =
+                flightWeather.Climate == SurfaceEcology.Biome.Temperate && seaClearance < altitude;
+            voyagerVfx.FlightWake(
+                rocket,
+                at,
+                Vel(player),
+                radial.normalized,
+                flightWeather.Wind,
+                water ? seaClearance : altitude,
+                water,
+                flightWeather.Climate,
+                flightWeather.Climate == SurfaceEcology.Biome.Arid ? 0 : flightWeather.Intensity,
+                Mathf.Max(throttle, landingAssist ? 0.76f : 0) * (preferences.motion ? 1 : 0.5f),
+                quality
+            );
+        }
         Vector3 up = (at - p.body.P).normalized;
         float speed = GroundActive ? expedition.Speed : Vel(player).magnitude;
         bool moving = (GroundActive || RoverReady) && expedition.Alt(at) < 2 && speed > .9f;

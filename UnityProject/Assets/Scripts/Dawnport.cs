@@ -52,7 +52,14 @@ public sealed class Dawnport : IDisposable
         (world - Architecture.Root.position).sqrMagnitude < 150 * 150
         && DawnportLayout.InDistrict(Coordinates(world));
 
-    public void Tick(float dt, Vector3 world, Vector3 velocity, bool rover, int quality)
+    public void Tick(
+        float dt,
+        Vector3 world,
+        Vector3 velocity,
+        bool rover,
+        int quality,
+        float weather = 0
+    )
     {
         float distance = Vector3.Distance(world, World(new Vector2(0, 40)));
         Architecture.SetDetail(distance, quality);
@@ -62,8 +69,8 @@ public sealed class Dawnport : IDisposable
             Vector3.Dot(velocity, DawnportLayout.Forward)
         );
         if (distance < 180)
-            Crowd.Tick(dt, focus, movement, rover, quality);
-        Traffic(dt, focus, distance);
+            Crowd.Tick(dt, focus, movement, rover, quality, weather);
+        Traffic(dt, focus, distance, weather);
     }
 
     static Vector2 Lane(float distance)
@@ -84,10 +91,11 @@ public sealed class Dawnport : IDisposable
         return new Vector2(-Mathf.Cos(t) * LaneRadius, LaneStart - Mathf.Sin(t) * LaneRadius);
     }
 
-    void Traffic(float dt, Vector2 focus, float distance)
+    void Traffic(float dt, Vector2 focus, float distance, float weather = 0)
     {
         clock += dt;
         YieldingHaulers = 0;
+        float speedLimit = Mathf.Lerp(4.0f, 2.1f, Mathf.InverseLerp(0.5f, 1, weather));
         foreach (var vehicle in haulers)
         {
             Vector2 ahead = Lane(vehicle.Distance + 4);
@@ -101,7 +109,7 @@ public sealed class Dawnport : IDisposable
                         Mathf.Repeat(other.Distance - vehicle.Distance, Circuit)
                     );
             float clearance = Mathf.Max(0, headway - 4.4f);
-            float speed = yieldToPlayer || pedestrian ? 0 : Mathf.Min(4.0f, clearance * .9f);
+            float speed = yieldToPlayer || pedestrian ? 0 : Mathf.Min(speedLimit, clearance * .9f);
             if (speed == 0)
                 YieldingHaulers++;
             vehicle.Speed = Mathf.MoveTowards(

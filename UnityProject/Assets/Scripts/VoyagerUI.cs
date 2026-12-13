@@ -19,7 +19,6 @@ public sealed partial class DefenseGame
         vButton;
     readonly CampaignCheckpoint[] slotCache = new CampaignCheckpoint[3];
     bool slotsCached;
-    int homePreviewSlot = -1;
     static readonly Color vCyan = new Color(.23f, .91f, .83f),
         vGold = new Color(1, .70f, .30f),
         vWhite = new Color(.91f, .95f, 1),
@@ -88,13 +87,18 @@ public sealed partial class DefenseGame
             return;
         vSmall = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 17,
+            fontSize = 18,
+            font = Resources.Load<Font>("WayfarerUI/Barlow-Regular"),
             wordWrap = true,
             normal = { textColor = Color.white },
         };
         vBody = new GUIStyle(vSmall) { fontSize = 22 };
-        vHeading = new GUIStyle(vBody) { fontSize = 32, fontStyle = FontStyle.Bold };
-        vHero = new GUIStyle(vBody) { fontSize = 60, fontStyle = FontStyle.Bold };
+        vHeading = new GUIStyle(vBody)
+        {
+            fontSize = 34,
+            font = Resources.Load<Font>("WayfarerUI/BarlowCondensed-SemiBold"),
+        };
+        vHero = new GUIStyle(vHeading) { fontSize = 64 };
         vButton = new GUIStyle(vBody)
         {
             alignment = TextAnchor.MiddleLeft,
@@ -212,6 +216,11 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (voyagerPanel == VoyagerPanel.Home || voyagerPanel == VoyagerPanel.Stormbreak)
+        {
+            DrawFlightCommand(voyagerPanel == VoyagerPanel.Home);
+            return true;
+        }
         VBox(new Rect(0, 0, 1600, 1000), new Color(.008f, .019f, .033f, 1));
         VBox(new Rect(55, 47, 5, 63), vCyan);
         VText(new Rect(79, 37, 1100, 70), "WAYFARER", VoyagerFont.Hero);
@@ -239,9 +248,7 @@ public sealed partial class DefenseGame
                 VoyagerFont.Small,
                 vGold
             );
-        if (voyagerPanel == VoyagerPanel.Home)
-            DrawVoyagerHome();
-        else if (voyagerPanel == VoyagerPanel.Pause)
+        if (voyagerPanel == VoyagerPanel.Pause)
             DrawVoyagerPause();
         else if (voyagerPanel == VoyagerPanel.Settings)
             DrawVoyagerSettings();
@@ -272,124 +279,6 @@ public sealed partial class DefenseGame
         return true;
     }
 
-    void DrawVoyagerHome()
-    {
-        if (!slotsCached)
-            RefreshSlotCache();
-        var selected = slotCache[slotSelection - 1];
-        VText(new Rect(77, 176, 740, 160), "Every horizon.\nA new beginning.", VoyagerFont.Hero);
-        VText(
-            new Rect(82, 345, 728, 89),
-            "Explore alien worlds. Design your ship. Build cities, defend your civilization, and harvest the light of a star.",
-            VoyagerFont.Body,
-            vMuted
-        );
-        string[] actions =
-        {
-            selected == null
-                ? (
-                    legacyCivilization == null
-                        ? "CONTINUE / no checkpoint in this slot"
-                        : "IMPORT PREVIOUS CIVILIZATION"
-                )
-                : "CONTINUE / CHAPTER " + (selected.campaign.chapter + 1),
-            overwriteSlot == slotSelection ? "CONFIRM / REPLACE THIS CAMPAIGN" : "NEW CAMPAIGN",
-            "SETTINGS & ACCESSIBILITY",
-            "THE TWELVE CHAPTERS",
-            "QUIT",
-        };
-        for (int i = 0; i < 5; i++)
-            if (VButton(new Rect(82, 440 + i * 72, 706, 61), actions[i], voyagerSelection == i))
-            {
-                voyagerSelection = i;
-                VoyagerPrimary();
-            }
-        if (homePreviewSlot != slotSelection || !civilizationScene.PreviewActive)
-        {
-            var display = selected == null ? civilization : selected.civilization;
-            civilizationScene.Preview(3, display.blueprint, display.paint, display);
-            homePreviewSlot = slotSelection;
-        }
-        VBox(new Rect(885, 200, 650, 450), new Color(.018f, .047f, .069f));
-        if (civilizationScene.PreviewTexture != null)
-        {
-            civilizationScene.FramePreview(618f / 205);
-            GUI.DrawTexture(
-                new Rect(900, 365, 618, 205),
-                civilizationScene.PreviewTexture,
-                ScaleMode.StretchToFill,
-                false
-            );
-        }
-        VText(
-            new Rect(916, 222, 580, 47),
-            selected == null
-                ? "YOUR NEXT EXPEDITION"
-                : CampaignChapters.Titles[selected.campaign.chapter],
-            VoyagerFont.Heading
-        );
-        VText(
-            new Rect(919, 284, 576, 80),
-            selected == null
-                ? "Twelve horizons. One civilization. A ship that changes with your journey."
-                : CampaignChapters.Stories[selected.campaign.chapter],
-            VoyagerFont.Body,
-            vMuted
-        );
-        VText(
-            new Rect(919, 578, 570, 66),
-            selected == null
-                ? "NORMAL RESOURCES / THREE SAVE SLOTS\nKEYBOARD, MOUSE & DUALSENSE"
-                : selected.civilization.LevelName
-                    + "\n"
-                    + selected.civilization.colonies.Count
-                    + " worlds / "
-                    + selected.campaign.contractsDone
-                    + " contracts\n"
-                    + FriendlySaveTime(selected.savedUtc),
-            VoyagerFont.Small,
-            vCyan
-        );
-        VText(
-            new Rect(895, 685, 610, 35),
-            "CAMPAIGN SLOTS / LEFT OR RIGHT TO SELECT",
-            VoyagerFont.Small
-        );
-        for (int i = 1; i <= 3; i++)
-        {
-            var saved = slotCache[i - 1];
-            if (
-                VButton(
-                    new Rect(888 + (i - 1) * 217, 740, 201, 102),
-                    "SLOT "
-                        + i
-                        + "\n"
-                        + (saved == null ? "Empty" : "Chapter " + (saved.campaign.chapter + 1)),
-                    slotSelection == i
-                )
-            )
-            {
-                slotSelection = i;
-                overwriteSlot = 0;
-            }
-        }
-        if (
-            VButton(
-                new Rect(82, 834, 706, 61),
-                "TRIANGLE / SCENARIO: "
-                    + new[] { "Frontier", "Conflict", "Scarcity" }[newCampaignScenario]
-                    + (newGamePlus ? " / LEGACY" : "")
-            )
-        )
-            newCampaignScenario = (newCampaignScenario + 1) % 3;
-        if (legacyCivilization != null && selected == null)
-            VText(
-                new Rect(81, 902, 710, 30),
-                "Import your earlier civilization into this empty slot. Its original file is preserved.",
-                VoyagerFont.Small
-            );
-    }
-
     static string FriendlySaveTime(string value)
     {
         DateTime at;
@@ -412,9 +301,10 @@ public sealed partial class DefenseGame
             "SETTINGS & ACCESSIBILITY",
             "FACE FLIGHT / CAMERA SETUP",
             "SAVE & QUIT",
+            "FLIGHT OPERATIONS / STORMBREAK",
         };
         for (int i = 0; i < choices.Length; i++)
-            if (VButton(new Rect(78, 209 + i * 64, 610, 56), choices[i], voyagerSelection == i))
+            if (VButton(new Rect(78, 199 + i * 61, 610, 54), choices[i], voyagerSelection == i))
             {
                 voyagerSelection = i;
                 VoyagerPrimary();
@@ -464,8 +354,8 @@ public sealed partial class DefenseGame
                 + "\nF5 saves while exploring. Checkpoints preserve your expedition.",
             VoyagerFont.Small
         );
-        if (VButton(new Rect(765, 775, 710, 49), "FACE FLIGHT / CAMERA SETUP (F7)"))
-            OpenVoyager(VoyagerPanel.HeadPilot);
+        if (VButton(new Rect(765, 775, 710, 49), "TRIANGLE / STORMBREAK RESCUE"))
+            OpenOperation();
     }
 
     int SettingsRows()
@@ -1125,8 +1015,9 @@ public sealed partial class DefenseGame
         Vector3 p = cam.WorldToScreenPoint(world);
         if (p.z <= 0)
             return;
-        float x = p.x / Screen.width * 1600,
-            y = 1000 - p.y / Screen.height * 1000;
+        var point = FlightCanvasPoint(p);
+        float x = point.x,
+            y = point.y;
         if (x < 40 || x > 1560 || y < 120 || y > 820)
             return;
         VBox(new Rect(x - 4, y - 4, 8, 8), color);
@@ -1153,6 +1044,11 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (flightFrameVisible && !paused && !inTidal)
+        {
+            DrawRescueInstruments(flightFrame);
+            return true;
+        }
         if (surface != null && surface.Journal && GroundActive && surface.Planet?.story != null)
         {
             DrawStoryJournal(surface.Planet);
@@ -1207,6 +1103,14 @@ public sealed partial class DefenseGame
                 + civilization.science.ToString("F0"),
             VoyagerFont.Body
         );
+        if (!string.IsNullOrEmpty(localWeatherReadout))
+            VText(
+                new Rect(1041, 76, 507, 23),
+                localWeatherReadout,
+                VoyagerFont.Small,
+                vMuted,
+                false
+            );
         VBar(
             new Rect(39, 101, 1522, 3),
             CampaignChapters.Progress(voyager.chapter, voyager, civilization),
@@ -1275,30 +1179,50 @@ public sealed partial class DefenseGame
             VoyagerFont.Body,
             vCyan
         );
-        VText(
-            new Rect(45, 952, 1510, 35),
-            inPort && GroundActive
-                    ? "L3 run / R1 interact / Triangle board / L1 expedition journal / Options menu"
+        string inputHints;
+        if (PadMode)
+            inputHints =
+                inPort && GroundActive
+                    ? "L3 run   /   R1 interact   /   Triangle board   /   L1 journal   /   Options menu"
                 : GroundActive
-                    ? "L3 run / Cross hop / R2 fire / R1 interact / Triangle board / D-pad down civilization / Options menu"
+                    ? "L3 run   /   Cross hop   /   R2 fire   /   R1 interact   /   Triangle board   /   Options menu"
                 : RoverDeployed
-                    ? "R2 drive / L2 reverse / left stick steer / Triangle exit / D-pad down tires / L3 civilization / Options menu"
-                : "R2 thrust / L2 brake / Square fire / Share atlas / L3 civilization / Options menu / Tab contracts",
-            VoyagerFont.Small
-        );
-        if (!PadMode)
-            VText(
-                new Rect(45, 923, 1500, 31),
-                preferences.Key(KeyCode.B)
-                    + " civilization / "
-                    + preferences.Key(KeyCode.Tab)
-                    + " contracts / "
-                    + preferences.Key(KeyCode.J)
-                    + " board / "
-                    + preferences.Key(KeyCode.K)
-                    + " land / F5 checkpoint / Esc menu",
-                VoyagerFont.Small
-            );
+                    ? "R2 drive   /   L2 reverse   /   Left stick steer   /   Triangle exit   /   D-pad down tires   /   Options menu"
+                : "R2 thrust   /   L2 brake   /   Square fire   /   Share atlas   /   L3 civilization   /   Options menu";
+        else
+            inputHints =
+                (
+                    GroundActive
+                        ? preferences.Key(KeyCode.LeftShift)
+                            + " run   /   "
+                            + preferences.Key(KeyCode.E)
+                            + " interact   /   "
+                            + preferences.Key(KeyCode.J)
+                            + " board"
+                    : RoverDeployed
+                        ? preferences.Key(KeyCode.W)
+                            + " / "
+                            + preferences.Key(KeyCode.S)
+                            + " drive   /   "
+                            + preferences.Key(KeyCode.Space)
+                            + " brake   /   "
+                            + preferences.Key(KeyCode.J)
+                            + " exit"
+                    : preferences.Key(KeyCode.W)
+                        + " / "
+                        + preferences.Key(KeyCode.S)
+                        + " throttle   /   "
+                        + preferences.Key(KeyCode.Space)
+                        + " brake   /   "
+                        + preferences.Key(KeyCode.K)
+                        + " land   /   "
+                        + preferences.Key(KeyCode.M)
+                        + " atlas"
+                )
+                + "   /   "
+                + preferences.Key(KeyCode.B)
+                + " civilization   /   F5 save   /   Esc menu";
+        VText(new Rect(45, 946, 1510, 43), inputHints, VoyagerFont.Small);
         if (!GroundActive && expedition.Alt(Pos(player)) < 1.15f && Vel(player).magnitude < 1.5f)
         {
             if (

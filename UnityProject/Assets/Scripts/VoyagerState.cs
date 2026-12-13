@@ -54,6 +54,7 @@ public sealed class VoyagerState
     public List<SupplyRoute> routes = new List<SupplyRoute>();
     public Crisis crisis = new Crisis();
     public DawnportJobs.Progress dawnport;
+    public StormbreakRun stormbreak;
     public bool regionalGravity;
     public List<PlanetStory.Visit> chronicles;
 
@@ -612,6 +613,7 @@ public sealed class VoyagerState
             || victories == null
             || crisis == null
             || !dawnport.Validate()
+            || !stormbreak.Validate()
             || !PlanetStory.ValidVisits(chronicles)
         )
             return false;

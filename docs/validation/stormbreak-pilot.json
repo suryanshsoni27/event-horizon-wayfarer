@@ -1,0 +1,19 @@
+{
+    "phase": "Success",
+    "failure": "None",
+    "device": "Apple M4",
+    "inputSamples": 1634,
+    "gates": 3,
+    "heroFrames": 48,
+    "filmFrames": 1908,
+    "rank": 3,
+    "elapsed": 68.03612518310547,
+    "flightMetres": 1018.5122680664063,
+    "maxStep": 1.1196461915969849,
+    "minClearance": 60.70835876464844,
+    "movingLinkSeconds": 3.2500014305114746,
+    "maxRelativeWhileLinked": 9.731915473937988,
+    "peakStorm": 0.9999972581863403,
+    "lowestIntegrity": 1.0,
+    "realCaptureSeconds": 70.18305969238281
+}

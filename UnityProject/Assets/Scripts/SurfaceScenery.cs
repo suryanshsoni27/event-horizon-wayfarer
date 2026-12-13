@@ -14,7 +14,8 @@ public sealed class SurfaceScenery : MonoBehaviour
     Mesh structure,
         leaves;
     Material bark,
-        mineral;
+        mineral,
+        canopy;
     Vector3 last;
     float timer;
     public int Quality = 1;
@@ -58,6 +59,9 @@ public sealed class SurfaceScenery : MonoBehaviour
         Current = this;
         ground = expedition;
         art = materials;
+        canopy = new Material(materials.vegetation);
+        canopy.SetTexture("_LeafMap", Resources.Load<Texture2D>("CanopySprigs"));
+        canopy.EnableKeyword("_CANOPY_SPRIG");
         bark = new Material(Shader.Find("Orbit/XenoChitin"));
         bark.SetTexture("_AlbedoMap", Resources.Load<Texture2D>("Surfaces/alien_bark_v1"));
         mineral = new Material(Shader.Find("Orbit/PlanetRock"));
@@ -148,6 +152,11 @@ public sealed class SurfaceScenery : MonoBehaviour
         for (int row = 0; row < BedHeight.Length; row++)
         {
             float y = BedHeight[row];
+            float upper = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.26f, 0.91f, y));
+            float cap = 0.72f + ((seed >> 5) & 15) * 0.065f;
+            bool fin = (seed & 3) == 0;
+            float breadth = Mathf.Lerp(1, fin ? 1.63f : cap, upper);
+            float depth = Mathf.Lerp(1, fin ? 0.52f : 1.0f, upper);
             Vector3 drift = right * Mathf.Sin(phase + y * 2) * y * size + forward * y * size * 0.4f;
             for (int j = 0; j <= sides; j++)
             {
@@ -157,15 +166,25 @@ public sealed class SurfaceScenery : MonoBehaviour
                     * size
                     * (
                         1
-                        + 0.13f * Mathf.Sin(3 * a + phase)
-                        + 0.085f * Mathf.Cos(5 * a - phase + y * 2)
+                        + 0.22f * Mathf.Sin(3 * a + phase + y * 0.7f)
+                        + 0.13f * Mathf.Cos(5 * a - phase + y * 2)
                     );
-                float ledge = y > 0 ? 0.11f * size * Mathf.Sin(a * 2 + phase + y) : 0;
+                float ledge =
+                    y > 0
+                        ? size
+                            * (
+                                0.21f * Mathf.Sin(a * 2 + phase + y)
+                                + upper * 0.34f * Mathf.Sin(a + phase)
+                            )
+                        : 0;
                 geo.vertices.Add(
                     at
                         + drift
                         + up * (y * rise + ledge)
-                        + (right * Mathf.Sin(a) * stretch + forward * Mathf.Cos(a)) * r
+                        + (
+                            right * Mathf.Sin(a) * stretch * breadth
+                            + forward * Mathf.Cos(a) * depth
+                        ) * r
                 );
                 geo.colors.Add(color);
                 geo.uv.Add(new Vector2((float)j / sides, y));
@@ -194,6 +213,58 @@ public sealed class SurfaceScenery : MonoBehaviour
             geo.normals.Add(
                 row == BedHeight.Length - 1 ? up : Vector3.Cross(tangent, vertical).normalized
             );
+        }
+    }
+
+    // A single curved spray carries dozens of photographic leaflets. Its midrib and
+    // outer leaflets bend at different rates; the alpha silhouette is shared by every pass.
+    static void CanopySpray(
+        SurfaceArt.Geometry g,
+        Vector3 at,
+        Vector3 along,
+        Vector3 up,
+        float width,
+        float length,
+        Color foliageTint,
+        bool fern
+    )
+    {
+        along.Normalize();
+        Vector3 side = Vector3.Cross(along, up).normalized;
+        int first = g.vertices.Count;
+        const int rows = 5;
+        for (int row = 0; row <= rows; row++)
+        {
+            float t = row / (float)rows;
+            float curl = (Mathf.Sin(t * Mathf.PI) * 0.21f - 0.21f * t * t) * length;
+            Vector3 middle = at + along * (t * length) + up * curl;
+            Vector3 tangent = along + up * (0.21f * Mathf.PI * Mathf.Cos(t * Mathf.PI) - 0.42f * t);
+            for (int column = 0; column < 3; column++)
+            {
+                int sign = column - 1;
+                float fold = -Mathf.Abs(sign) * width * (0.18f + t * 0.12f);
+                g.vertices.Add(middle + side * (width * sign) + up * fold);
+                g.normals.Add(Vector3.Cross(side - up * sign * 0.23f, tangent).normalized);
+                g.uv.Add(
+                    new Vector2((fern ? 0 : 0.5f) + 0.002f + column * 0.248f, 0.003f + t * 0.994f)
+                );
+                Color tint = Color.Lerp(
+                    new Color(0.64f, 0.78f, 0.66f),
+                    Color.white,
+                    Mathf.Clamp01(foliageTint.g * 2.6f + t * 0.2f)
+                );
+                tint.a = t * (0.62f + 0.38f * Mathf.Abs(sign));
+                g.colors.Add(tint);
+                if (column == 2 || row == rows)
+                    continue;
+                int k = first + row * 3 + column;
+                g.triangles.Add(k);
+                g.triangles.Add(k + 1);
+                g.triangles.Add(k + 3);
+                g.triangles.Add(k + 1);
+                g.triangles.Add(k + 4);
+                g.triangles.Add(k + 3);
+            }
         }
     }
 
@@ -348,6 +419,7 @@ public sealed class SurfaceScenery : MonoBehaviour
                 t = PlanetExpedition.SurfaceTangent(n, Vector3.forward),
                 side = Vector3.Cross(n, t),
                 at = c.pos;
+            float rotation = (c.seed & 1023) * (Mathf.PI / 512);
             float size = .75f + (float)rng.NextDouble() * .65f,
                 height = (biome == SurfaceEcology.Biome.Temperate ? 10 : 7) * size;
             Color color =
@@ -373,6 +445,30 @@ public sealed class SurfaceScenery : MonoBehaviour
                         : 10,
                     near ? 16 : 9
                 );
+            if (biome == SurfaceEcology.Biome.Frozen)
+            {
+                for (int shard = 0; shard < (near ? 5 : 3); shard++)
+                {
+                    float a = rotation + shard * 2.39996f;
+                    Vector3 lee = t * Mathf.Cos(a) + side * Mathf.Sin(a);
+                    float fraction = 0.37f + 0.08f * shard;
+                    Vector3 socket = at + n * (height * fraction);
+                    Vector3 peak =
+                        socket
+                        + n * (height * (0.35f + (c.seed >> shard & 3) * 0.06f))
+                        + lee * size * (1.05f + 0.23f * shard);
+                    wood.Tube(
+                        socket,
+                        peak,
+                        size * (0.40f + 0.07f * shard),
+                        size * 0.027f,
+                        lee * size * 0.27f,
+                        new Color(0.52f, 0.68f, 0.74f),
+                        5,
+                        3
+                    );
+                }
+            }
             // Rounded native contact envelopes occupy only the solid lower trunk or pillar.
             if (Landmarks < 19)
                 for (int j = 0; j < 3; j++)
@@ -395,7 +491,7 @@ public sealed class SurfaceScenery : MonoBehaviour
                 branch++
             )
             {
-                float angle = branch * 2.39996f + (float)rng.NextDouble() * .3f;
+                float angle = rotation + branch * 2.39996f + (float)rng.NextDouble() * .3f;
                 Vector3 outwards = t * Mathf.Cos(angle) + side * Mathf.Sin(angle);
                 float y = height * (.45f + branch * .065f);
                 Vector3 start = at + n * y + t * size * .55f,
@@ -425,23 +521,25 @@ public sealed class SurfaceScenery : MonoBehaviour
                             Vector3 leafDir = (
                                 outwards * .65f + across * sign * .65f + n * .12f
                             ).normalized;
-                            SurfaceFlora.Leaf(
+                            CanopySpray(
                                 foliage,
                                 tip,
                                 leafDir,
                                 n,
                                 .45f * size,
                                 2.0f * size,
-                                new Color(.10f + twig * .018f, .24f, .20f)
+                                new Color(.10f + twig * .018f, .24f, .20f),
+                                conifer
                             );
-                            SurfaceFlora.Leaf(
+                            CanopySpray(
                                 foliage,
                                 tip + leafDir * size * .55f,
                                 leafDir * .8f + outwards * .2f,
                                 n,
                                 .30f * size,
                                 1.35f * size,
-                                new Color(.24f, .27f, .12f)
+                                new Color(.24f, .27f, .12f),
+                                conifer
                             );
                         }
                     }
@@ -462,46 +560,52 @@ public sealed class SurfaceScenery : MonoBehaviour
                     for (int tier = 0; tier < 7; tier++)
                     for (int leaf = 0; leaf < 10; leaf++)
                     {
-                        float a = leaf * Mathf.PI * .2f + tier * .43f;
+                        float a = rotation + leaf * Mathf.PI * .2f + tier * .43f;
                         Vector3 outwards = t * Mathf.Cos(a) + side * Mathf.Sin(a),
                             tip = at + n * height * (.30f + tier * .094f);
-                        float reach = size * (3.8f - tier * .40f);
-                        SurfaceFlora.Leaf(
+                        float reach =
+                            size
+                            * (3.9f - tier * .40f)
+                            * (0.90f + 0.16f * Mathf.Cos(a - rotation * 2));
+                        CanopySpray(
                             foliage,
                             tip,
                             outwards - n * .12f,
                             n,
                             reach * .40f,
                             reach,
-                            new Color(.10f, .21f, .15f)
+                            new Color(.10f, .21f, .15f),
+                            conifer
                         );
                     }
                 else
                     for (int crown = 0; crown < (near ? 14 : 9); crown++)
                     {
-                        float a = crown * 2.39996f;
+                        float a = rotation + crown * 2.39996f;
                         Vector3 outwards = t * Mathf.Cos(a) + side * Mathf.Sin(a),
                             tip =
                                 at
                                 + n * (height * (.72f + (crown % 3) * .075f))
                                 + outwards * size * 1.3f;
-                        SurfaceFlora.Leaf(
+                        CanopySpray(
                             foliage,
                             tip,
                             outwards + n * .15f,
                             n,
                             1.3f * size,
                             3.2f * size,
-                            new Color(.15f, .29f, .15f)
+                            new Color(.15f, .29f, .15f),
+                            conifer
                         );
-                        SurfaceFlora.Leaf(
+                        CanopySpray(
                             foliage,
                             tip,
                             -outwards + n * .2f,
                             n,
                             1.0f * size,
                             2.6f * size,
-                            new Color(.22f, .30f, .12f)
+                            new Color(.22f, .30f, .12f),
+                            conifer
                         );
                     }
             }
@@ -544,7 +648,7 @@ public sealed class SurfaceScenery : MonoBehaviour
         if (foliage.vertices.Count > 0)
         {
             leaves = foliage.Mesh("Veined alien canopy / rooted wind");
-            art.MeshObject("Shaped canopy leaves", root, leaves, art.vegetation);
+            art.MeshObject("Scanned canopy sprays", root, leaves, canopy);
         }
     }
 
@@ -555,6 +659,8 @@ public sealed class SurfaceScenery : MonoBehaviour
             Destroy(bark);
         if (mineral != null)
             Destroy(mineral);
+        if (canopy != null)
+            Destroy(canopy);
         if (Current == this)
             Current = null;
     }
