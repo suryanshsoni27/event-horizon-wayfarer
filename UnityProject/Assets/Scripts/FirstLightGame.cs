@@ -38,6 +38,7 @@ public sealed partial class DefenseGame
 
     void ClearFirstLight()
     {
+        sennCameraLive = false;
         RevealLegacyHull();
         VoyagerVfx.Current?.ClearFirstLightDownwash();
         firstSound?.Dispose();
@@ -276,6 +277,7 @@ public sealed partial class DefenseGame
 
     void EnterFirstLightInterior()
     {
+        sennCameraLive = false;
         walkVelocity = previousWalkForward = Vector3.zero;
         newInteriorCamera = true;
         cam.cullingMask |= 1 << 29;
@@ -308,11 +310,22 @@ public sealed partial class DefenseGame
         float dt = Mathf.Clamp(delta, 0, .1f);
         Beat beat = Passage.beat;
         Passage.elapsed += dt;
+        float previousBeatTime = Passage.beatTime;
         Passage.beatTime += dt;
         firstRadioSeconds -= dt;
         simSeconds += dt;
         if (firstQuay != null && Passage.InQuay)
         {
+            if (beat == Beat.MotorPool && previousBeatTime < FirstLightCivic.ExchangeLength)
+            {
+                var counter = firstQuay.World(Spot.Counter, 1.15f);
+                firstSound.Recorder(
+                    previousBeatTime,
+                    Passage.beatTime,
+                    counter,
+                    preferences.effects
+                );
+            }
             if (beat == Beat.Descend)
             {
                 Passage.lift = Mathf.Clamp01((Passage.beatTime - 1.1f) / passageConfig.liftSeconds);
@@ -432,9 +445,8 @@ public sealed partial class DefenseGame
                 voyagerAudio?.Cue("success", FirstFeet);
                 break;
             case Beat.Cafe:
+                sennCameraLive = true;
                 NextFirstBeat(Beat.MotorPool);
-                firstSound.Counter(FirstFeet, preferences.effects);
-                firstSound.Hydrophone(FirstFeet, preferences.effects * .65f, 1);
                 FirstLightSay(
                     "SENN  /  COUNTER SERVICE",
                     "We put a microphone under the old pier. Listen to what came back before the first ferry."
@@ -568,6 +580,8 @@ public sealed partial class DefenseGame
             safe.y = Mathf.Clamp(localTarget.y, .35f, 2.55f);
             back = firstVessel.World(safe);
         }
+        if (FrameSennCounter(house, feet, axes, Mathf.Abs(dx) + Mathf.Abs(dy), dt))
+            return;
         float blend = newInteriorCamera ? 1 : 1 - Mathf.Exp(-dt * 17);
         cam.transform.SetPositionAndRotation(
             Vector3.Lerp(cam.transform.position, back, blend),

@@ -49,11 +49,12 @@ internal sealed partial class DawnportWorkwear
         SkinnedMeshRenderer renderer,
         Transform model,
         int role,
-        int variation
+        int variation,
+        bool steward = false
     )
     {
         Mesh original = SkinnedCharacterArt.Garment(renderer);
-        var key = (original, role, variation);
+        var key = (original, steward ? role + 6 : role, variation);
         if (tailoring.TryGetValue(key, out var known))
             return known;
         var result = Object.Instantiate(original);
@@ -97,7 +98,11 @@ internal sealed partial class DawnportWorkwear
             var p = transform.MultiplyPoint3x4(vertex[i]);
             float y = (p.y - floor) / height;
             pattern.Add(new Vector4(p.x / height, y, -p.z / height, role));
-            bool hand = extremity[i] && y > .30f && role != 1 && role != 3;
+            // The café uniform has its sleeves rolled clear of the forearms and fingers.
+            bool bareForearm = steward && Mathf.Abs(p.x) > .427f && y > .67f;
+            bool bareNeck = steward && p.y > 1.461f && Mathf.Abs(p.x) < .080f;
+            bool hand =
+                bareForearm || bareNeck || extremity[i] && y > .30f && role != 1 && role != 3;
             groups[i] =
                 bare[i] || hand ? 1
                 : extremity[i] ? 2
@@ -123,7 +128,7 @@ internal sealed partial class DawnportWorkwear
                     * cheek
                     * Mathf.Exp(-Mathf.Abs(p.x) / (.032f * height));
             }
-            else if (!extremity[i])
+            else if (!extremity[i] && !bareForearm && !bareNeck)
             {
                 float sleeve = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.52f, .72f, y));
                 float thickness =
@@ -136,6 +141,8 @@ internal sealed partial class DawnportWorkwear
                     p += Vector3.ClampMagnitude(relax, height * .012f) * .86f;
                 }
                 var outward = transform.MultiplyVector(normals[i]).normalized;
+                if (steward)
+                    thickness *= Mathf.Abs(p.x) > .24f ? .45f : .64f;
                 p += outward * (thickness * height);
                 float trunk =
                     Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.49f, .58f, y))
@@ -214,7 +221,13 @@ internal sealed partial class DawnportWorkwear
         return result;
     }
 
-    public DawnportWorkwear(Transform actor, Animator animator, int id, bool seated)
+    public DawnportWorkwear(
+        Transform actor,
+        Animator animator,
+        int id,
+        bool seated,
+        bool steward = false
+    )
     {
         root = actor;
         identity = id;
@@ -234,6 +247,11 @@ internal sealed partial class DawnportWorkwear
         right = Arm(animator, false);
         leftHand = new ToolHand(animator, true, left);
         rightHand = new ToolHand(animator, false, right);
+        if (steward)
+        {
+            serviceClothes = new SennWorkwear(root, animator, coating);
+            return;
+        }
         attachments[0] = Attach("Work jacket / closures, pockets and collar", chest, 0);
         attachments[1] = Attach("Resident headwear", head, 1);
         attachments[2] = Attach("Occupation equipment", root, 2);
@@ -684,6 +702,7 @@ internal sealed partial class DawnportWorkwear
 
     public void Dispose()
     {
+        serviceClothes?.Dispose();
         if (--users != 0)
             return;
         foreach (var m in tailoring.Values)

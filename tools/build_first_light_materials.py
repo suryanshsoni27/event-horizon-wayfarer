@@ -65,6 +65,108 @@ def main():
     detail.save(ART / "SaltglassSurface.jpg", quality=95, subsampling=0, optimize=True)
 
 
+def keel_rug():
+    """Colour the loom chart, then apply the photographed rough linen at thread scale."""
+    from PIL import ImageDraw
+
+    width, height = 480, 312
+    midnight, madder, gold = "#253d46", "#a54e39", "#d6a666"
+    chalk, tide, shadow = "#d8c2a1", "#547c78", "#723b36"
+    weave = Image.new("RGB", (width, height), midnight)
+    pen = ImageDraw.Draw(weave)
+
+    def border(inset, colour, thickness=1):
+        pen.rectangle(
+            (inset, inset, width - 1 - inset, height - 1 - inset), outline=colour, width=thickness
+        )
+
+    def diamond(x, y, a, b, colour):
+        pen.polygon(((x - a, y), (x, y - b), (x + a, y), (x, y + b)), fill=colour)
+
+    def eye(x, y, scale):
+        for size, colour in (
+            (1, shadow),
+            (0.92, chalk),
+            (0.84, madder),
+            (0.68, midnight),
+            (0.56, tide),
+            (0.49, gold),
+            (0.42, midnight),
+            (0.36, madder),
+        ):
+            diamond(x, y, round(45 * scale * size), round(57 * scale * size), colour)
+        # A narrow boat under a four-point navigation star.
+        pen.polygon(
+            (
+                (x - 13 * scale, y + 4 * scale),
+                (x + 13 * scale, y + 4 * scale),
+                (x + 7 * scale, y + 9 * scale),
+                (x - 8 * scale, y + 9 * scale),
+            ),
+            fill=chalk,
+        )
+        pen.line((x, y - 12 * scale, x, y + 4 * scale), fill=gold, width=max(1, round(scale * 2)))
+        diamond(x, y - 12 * scale, round(scale * 5), round(scale * 5), chalk)
+
+    for inset, colour, thick in (
+        (1, gold, 2),
+        (5, tide, 3),
+        (10, madder, 2),
+        (15, chalk, 1),
+        (36, chalk, 2),
+        (41, tide, 4),
+        (48, gold, 2),
+    ):
+        border(inset, colour, thick)
+    for y in (25, height - 26):
+        for i, x in enumerate(range(24, width - 21, 15)):
+            diamond(x, y, 8, 6, madder if i % 2 else tide)
+            diamond(x, y, 3, 2, chalk)
+    for x in (25, width - 26):
+        for i, y in enumerate(range(42, height - 38, 15)):
+            diamond(x, y, 6, 8, tide if i % 2 else madder)
+            diamond(x, y, 2, 3, chalk)
+    pen.rectangle((53, 53, width - 54, height - 54), fill="#be9e78")
+    border(56, shadow)
+    for row in range(5):
+        for col in range(14):
+            x = 63 + col * 26 + (row % 2) * 8
+            y = 67 + row * 44
+            for mirror in (-1, 1):
+                pen.line(
+                    [
+                        (x, y),
+                        (x + mirror * 4, y - 4),
+                        (x + mirror * 7, y - 4),
+                        (x + mirror * 7, y - 1),
+                    ],
+                    fill=tide if (row + col) % 3 else shadow,
+                    width=2,
+                )
+            diamond(x, y + 4, 2, 3, madder)
+    for x, scale in ((119, 0.96), (240, 1.30), (361, 0.96)):
+        eye(x, height // 2, scale)
+    for x in (176, 304):
+        for y in (97, 215):
+            diamond(x, y, 9, 12, madder)
+            diamond(x, y, 4, 6, chalk)
+
+    pixels = np.asarray(weave.resize((1536, 1024), Image.Resampling.NEAREST), dtype=float)
+    y, x = np.indices(pixels.shape[:2])
+    linen = Image.open(ART / "SaltglassMaterials.jpg").convert("L").crop((0, 0, SIZE, SIZE))
+    grit = np.asarray(linen, dtype=float)[y % SIZE, x % SIZE]
+    # Slightly different dye baths for adjacent weft threads and gentle wear in the footpath.
+    rng = np.random.default_rng(1732)
+    dye = np.repeat(rng.normal(0, 0.031, (513, 1)), 2, axis=0)[:1024]
+    thread = 0.030 * np.sin(x * 2.23 + np.sin(y * 0.25)) + 0.037 * np.cos(y * 2.51)
+    shade = (grit - 172) / 420 + dye + thread
+    wear = 0.075 * np.exp(-(((x / 1536 - 0.78) / 0.20) ** 2) - ((y / 1024 - 0.63) / 0.32) ** 2)
+    pixels = pixels * (1 + shade[:, :, None]) + wear[:, :, None] * (207 - pixels)
+    Image.fromarray(np.clip(pixels, 0, 255).astype("uint8")).save(
+        ART / "KeelWovenRug.jpg", quality=92, subsampling=0, optimize=True
+    )
+
+
 # The gallery, bathymetry and wayfinding are printed as physical objects inside the set.
 def prints():
     from PIL import ImageDraw, ImageFont, ImageOps
@@ -143,3 +245,4 @@ def prints():
 if __name__ == "__main__":
     main()
     prints()
+    keel_rug()

@@ -131,3 +131,18 @@ Rough Linen by colormass and Rico Cilliers: https://polyhaven.com/a/rough_linen
 Terrazzo Tiles by Amal Kumar: https://polyhaven.com/a/terrazzo_tiles
 License: https://polyhaven.com/license
 Wayfarer's print atlas uses images from this project's own rendered locations.
+
+Tide Service / Saltglass reading room and coastal daylight
+Sofa 02 by Kirill Sannikov, Mid Century Lounge Chair by Kuutti Siitonen,
+and Potted Plant 01 by Rico Cilliers are supplied by Poly Haven under CC0.
+The game uses derived meshes with their UVs and two shared material families.
+https://polyhaven.com/a/sofa_02
+https://polyhaven.com/a/mid_century_lounge_chair
+https://polyhaven.com/a/potted_plant_01
+Wasteland Clouds (Pure Sky) by Sergej Majboroda with sky processing by
+Jarod Guest supplies the dawn hemisphere reflected by the Pelagos water.
+https://polyhaven.com/a/wasteland_clouds_puresky
+https://polyhaven.com/license
+The Pelagos Tide Survey embroidered tern patch is original AI-generated artwork.
+The trade prints, garments, recording instrument and Survey 06 livery are original
+game assets. The harbor talus reuses the credited Namaqualand field-station scan.

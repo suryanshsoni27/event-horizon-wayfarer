@@ -5,7 +5,7 @@ using F = RoverMesh.Finish;
 
 // The four rally vehicles share the running gear, materials and glazing, while each team
 // has a different body, aero equipment and a painted registration readable in a chase camera.
-internal sealed class RoverVehicleArt : IDisposable
+internal sealed partial class RoverVehicleArt : IDisposable
 {
     static RoverVehicleArt library;
     int users;
@@ -71,6 +71,7 @@ internal sealed class RoverVehicleArt : IDisposable
     {
         paint = new Material(Resources.Load<Shader>("RoverCoachwork"));
         paint.SetTexture("_Marks", Resources.Load<Texture2D>("WayfarerUI/CoastRoverMarks"));
+        paint.SetTexture("_FieldWear", Resources.Load<Texture2D>("WayfarerUI/FieldRoverCoating"));
         window = new Material(Resources.Load<Shader>("StormbreakGlazing"));
         var b = new RoverMesh();
         b.Bar(P(-.21f, 0, 0), P(0, 0, 1), .049f, graphite);
@@ -80,8 +81,16 @@ internal sealed class RoverVehicleArt : IDisposable
         b = new RoverMesh();
         b.Bar(Vector3.zero, Z, .063f, black, 8);
         b.Bar(-Z * .02f, Z * .13f, .092f, graphite, 8);
-        for (int j = 0; j < 6; j++)
-            b.Bar(Z * (.15f + j * .135f), Z * (.20f + j * .135f), .079f, color[0], 8);
+        const int coilSteps = 40;
+        Vector3 Coil(float t) =>
+            P(
+                .080f * Mathf.Cos(t * Mathf.PI * 10),
+                .080f * Mathf.Sin(t * Mathf.PI * 10),
+                .15f + t * .70f
+            );
+        for (int j = 0; j < coilSteps; j++)
+            b.Bar(Coil((float)j / coilSteps), Coil((j + 1f) / coilSteps), .014f, mineral, 5);
+        b.Bar(Z * .83f, Z * .90f, .093f, alloy, 10);
         barrel = Save(b, "Gas damper / coil and collar");
         b = new RoverMesh();
         b.Bar(Vector3.zero, Z, .039f, chrome, 8);
@@ -111,12 +120,17 @@ internal sealed class RoverVehicleArt : IDisposable
         return m;
     }
 
-    public Mesh Body(int id) => bodies[id] != null ? bodies[id] : bodies[id] = BuildBody(id);
+    public Mesh Body(int id) =>
+        bodies[id] != null
+            ? bodies[id]
+            : bodies[id] = id == 0 ? BuildFieldBody() : BuildCompetitionBody(id);
 
     public Mesh Wheel(bool detailed)
     {
         int i = detailed ? 0 : 1;
-        return wheels[i] != null ? wheels[i] : wheels[i] = BuildWheel(detailed);
+        return wheels[i] != null
+            ? wheels[i]
+            : wheels[i] = detailed ? BuildFieldWheel() : BuildCompetitionWheel();
     }
 
     public Mesh Glazing(bool detailed)
@@ -125,14 +139,17 @@ internal sealed class RoverVehicleArt : IDisposable
         if (glass[i] != null)
             return glass[i];
         var b = new RoverMesh();
-        Cabin(b, 0, true, detailed);
+        if (detailed)
+            FieldCanopy(b, true);
+        else
+            CompetitionCabin(b, 0, true);
         return glass[i] = Save(b, "Laminated rover windshield and panoramic side glass");
     }
 
-    Mesh BuildWheel(bool detail)
+    Mesh BuildCompetitionWheel()
     {
         var b = new RoverMesh();
-        int steps = detail ? 34 : 22;
+        const int steps = 22;
         Vector2 R(float x, float r) => new Vector2(x, r);
         b.TireRing(
             new[]
@@ -176,9 +193,9 @@ internal sealed class RoverVehicleArt : IDisposable
                 Array.Reverse(bead);
             b.TireRing(bead, steps, graphite);
             b.Bar(P(side * .12f, 0, 0), P(side * .232f, 0, 0), .084f, graphite, 10);
-            for (int j = 0; j < (detail ? 8 : 6); j++)
+            for (int j = 0; j < 6; j++)
             {
-                float a = j * 2 * Mathf.PI / (detail ? 8 : 6);
+                float a = j * 2 * Mathf.PI / 6;
                 var turn = Quaternion.Euler(a * Mathf.Rad2Deg, 0, 0);
                 b.Box(
                     P(side * .204f, 0, 0) + turn * Y * .167f,
@@ -186,45 +203,23 @@ internal sealed class RoverVehicleArt : IDisposable
                     graphite,
                     turn
                 );
-                if (detail)
-                    b.Bar(
-                        P(side * .207f, 0, 0) + turn * Y * .232f,
-                        P(side * .224f, 0, 0) + turn * Y * .232f,
-                        .014f,
-                        chrome,
-                        5
-                    );
             }
         }
-        int pairs = detail ? 25 : 17;
+        const int pairs = 17;
         for (int j = 0; j < pairs; j++)
         for (int side = -1; side <= 1; side += 2)
         {
             var turn = Quaternion.Euler((j + (side < 0 ? .37f : 0)) * 360 / pairs, 0, 0);
             var slant = Quaternion.Euler(0, side * 22, 0);
             b.Box(turn * P(side * .09f, .50f, 0), P(.195f, .041f, .085f), tread, turn * slant);
-            if (detail && j % 2 == 0)
-                b.Box(
-                    turn * P(side * .17f, .466f, .007f),
-                    P(.082f, .048f, .090f),
-                    tire,
-                    turn * Quaternion.Euler(0, side * 14, -side * 25)
-                );
         }
-        return Save(
-            b,
-            detail
-                ? "Beadlock trail tire / compound chevron tread"
-                : "Competition tire / light tread"
-        );
+        return Save(b, "Competition tire / light tread");
     }
 
-    Mesh BuildBody(int id)
+    Mesh BuildCompetitionBody(int id)
     {
         var b = new RoverMesh();
-        bool detailed = id == 0;
-        F paintColor = color[id],
-            shell = id == 0 ? enamel : paintColor;
+        F paintColor = color[id];
         b.Shell(
             new[]
             {
@@ -246,7 +241,7 @@ internal sealed class RoverVehicleArt : IDisposable
                 S(1.23f, .11f, .72f, 1.80f),
                 S(.93f, .18f, .51f, 2.44f),
             },
-            shell
+            paintColor
         );
         b.Shell(
             new[]
@@ -259,11 +254,11 @@ internal sealed class RoverVehicleArt : IDisposable
             paintColor,
             .26f
         );
-        Cabin(b, id, false, detailed);
+        CompetitionCabin(b, id, false);
         Fascia(b, id);
         for (int side = -1; side <= 1; side += 2)
         {
-            Fender(b, side, shell, paintColor);
+            Fender(b, side, paintColor, paintColor);
             float s = side;
             b.Box(P(s * 1.29f, .03f, -.16f), P(.20f, .13f, 2.64f), black);
             b.Bar(P(s * 1.39f, .085f, -1.35f), P(s * 1.39f, .085f, 1.36f), .049f, alloy);
@@ -272,7 +267,7 @@ internal sealed class RoverVehicleArt : IDisposable
             b.Mark(P(s * 1.327f, .52f, -.09f), -s * Z * .62f, Y * .19f, id, 0, decals);
             b.Box(P(s * 1.20f, .82f, .70f), P(.09f, .065f, .27f), black);
             b.Bar(P(s * .96f, 1.03f, 1.0f), P(s * 1.33f, 1.16f, .98f), .035f, graphite);
-            b.Box(P(s * 1.37f, 1.16f, 1.00f), P(.24f, .13f, .13f), shell);
+            b.Box(P(s * 1.37f, 1.16f, 1.00f), P(.24f, .13f, .13f), paintColor);
             b.Box(P(s * 1.37f, 1.16f, .925f), P(.19f, .091f, .018f), chrome);
             b.Box(P(s * 1.02f, .28f, -2.28f), P(.55f, .19f, .17f), black);
             b.Box(P(s * 1.02f, .31f, -2.374f), P(.43f, .046f, .038f), tail);
@@ -293,21 +288,6 @@ internal sealed class RoverVehicleArt : IDisposable
                 );
             b.Box(P(s * 1.23f, .48f, 1.79f), P(.050f, .056f, .24f), amber);
             b.Bar(P(s * .66f, -.05f, -2.39f), P(s * .66f, -.22f, -2.45f), .053f, paintColor, 7);
-            if (detailed)
-            {
-                b.Box(P(s * 1.24f, .38f, -1.71f), P(.10f, .29f, .47f), graphite);
-                for (int j = 0; j < 6; j++)
-                    b.Bar(
-                        P(s * 1.303f, .28f, -1.94f + j * .07f),
-                        P(s * 1.303f, .48f, -1.87f + j * .07f),
-                        .013f,
-                        alloy,
-                        4
-                    );
-                b.Bar(P(s * .81f, -.13f, 2.26f), P(s * .81f, -.04f, 2.45f), .046f, paintColor);
-                for (int j = 0; j < 4; j++)
-                    b.Box(P(s * 1.25f, .68f, -1.34f + j * .65f), P(.063f, .085f, .06f), chrome);
-            }
         }
         b.Box(P(0, .35f, -2.325f), P(1.32f, .39f, .10f), graphite);
         b.Mark(P(0, .36f, -2.387f), -X * .48f, Y * .158f, id, 1, decals);
@@ -333,22 +313,19 @@ internal sealed class RoverVehicleArt : IDisposable
                 Quaternion.Euler(9, s * 12, 0)
             );
         }
-        if (!detailed)
+        // Opponents never stow the running gear. Bake the links into their body draw and
+        // retain six individually animated wheel hubs, reducing each rival to eight renderers.
+        for (int i = 0; i < 6; i++)
         {
-            // Opponents never stow the running gear. Bake the links into their body draw and
-            // retain six individually animated wheel hubs, reducing each rival to eight renderers.
-            for (int i = 0; i < 6; i++)
-            {
-                int s = i % 2 == 0 ? -1 : 1;
-                float z = 1.35f - i / 2 * 1.35f;
-                var axle = P(s * 1.65f, -.40f, z);
-                b.Bar(P(s * 1.06f, -.16f, z - .16f), axle, .048f, graphite, 5);
-                b.Bar(P(s * 1.06f, -.16f, z + .27f), axle, .048f, graphite, 5);
-                Vector3 top = P(s * 1.12f, .35f, z + .16f),
-                    collar = Vector3.Lerp(top, axle, .55f);
-                b.Bar(top, collar, .075f, color[id], 6);
-                b.Bar(collar, axle, .036f, alloy, 6);
-            }
+            int s = i % 2 == 0 ? -1 : 1;
+            float z = 1.35f - i / 2 * 1.35f;
+            var axle = P(s * 1.65f, -.40f, z);
+            b.Bar(P(s * 1.06f, -.16f, z - .16f), axle, .048f, graphite, 5);
+            b.Bar(P(s * 1.06f, -.16f, z + .27f), axle, .048f, graphite, 5);
+            Vector3 top = P(s * 1.12f, .35f, z + .16f),
+                collar = Vector3.Lerp(top, axle, .55f);
+            b.Bar(top, collar, .075f, color[id], 6);
+            b.Bar(collar, axle, .036f, alloy, 6);
         }
         Gear(b, id);
         return Save(
@@ -471,22 +448,15 @@ internal sealed class RoverVehicleArt : IDisposable
                 float width = id == 1 ? .080f : .041f;
                 var a = path[j];
                 var c = path[j + 1];
-                b.Face(
-                    a - X * width,
-                    a + X * width,
-                    c + X * width,
-                    c - X * width,
-                    Y,
-                    id == 0 ? graphite : enamel
-                );
+                b.Face(a - X * width, a + X * width, c + X * width, c - X * width, Y, enamel);
             }
         }
     }
 
-    static void Cabin(RoverMesh b, int id, bool glazing, bool detailed)
+    static void CompetitionCabin(RoverMesh b, int id, bool glazing)
     {
-        float low = .90f,
-            high = detailed ? 2.04f : 1.51f;
+        const float low = .90f,
+            high = 1.51f;
         Vector3 Point(int side, int corner, bool roof)
         {
             float z = roof ? (corner == 0 ? -1.23f : .82f) : (corner == 0 ? -1.71f : 1.52f);
@@ -543,9 +513,15 @@ internal sealed class RoverVehicleArt : IDisposable
             );
             return;
         }
-        b.Box(P(0, high + .046f, .74f), P(1.93f, .10f, .29f), id == 0 ? enamel : color[id]);
+        b.Box(P(0, high + .046f, .74f), P(1.93f, .10f, .29f), color[id]);
         b.Box(P(0, high + .045f, -1.19f), P(1.91f, .099f, .19f), graphite);
-        b.Box(P(0, .855f, -.12f), P(2.11f, .065f, 2.87f), graphite);
+        CabinInterior(b, id, false, high);
+    }
+
+    static void CabinInterior(RoverMesh b, int id, bool detailed, float high)
+    {
+        const float low = .90f;
+        b.Box(P(0, detailed ? .564f : .855f, -.12f), P(2.11f, .065f, 2.87f), graphite);
         b.Box(P(0, low + .06f, 1.19f), P(1.87f, .16f, .33f), black);
         if (detailed)
         {
@@ -567,7 +543,7 @@ internal sealed class RoverVehicleArt : IDisposable
         );
         for (int side = -1; side <= 1; side += 2)
         {
-            for (int j = 0; j < 4; j++)
+            for (int j = 0; !detailed && j < 4; j++)
                 b.Box(
                     P(side * (.31f + j * .14f), high + .080f, .906f),
                     P(.096f, .055f, .036f),
@@ -603,14 +579,14 @@ internal sealed class RoverVehicleArt : IDisposable
 
     static void Gear(RoverMesh b, int id)
     {
-        float roof = id == 0 ? 2.04f : 1.51f;
-        if (id == 0 || id == 2)
+        const float roof = 1.51f;
+        if (id == 2)
         {
             // Rear service drawer, two recovery boards, a tubular roof rack and telescopic radio mast.
             b.Box(P(0, .64f, -1.95f), P(1.50f, .23f, .49f), graphite);
             for (int j = 0; j < 2; j++)
             {
-                b.Box(P(.39f, .79f + j * .05f, -1.94f), P(.63f, .055f, .35f), color[id]);
+                b.Box(P(0.39f, 0.79f + j * 0.05f, -1.94f), P(.63f, .055f, .35f), color[id]);
                 for (int i = 0; i < 5; i++)
                     b.Box(P(.15f + i * .114f, .849f, -1.948f), P(.055f, .028f, .27f), black);
             }
@@ -638,13 +614,7 @@ internal sealed class RoverVehicleArt : IDisposable
                 );
             Vector3 radioHousing = new Vector3(0.40f, 0.16f, 0.46f);
             b.Box(P(-.50f, roof + .202f, -.75f), radioHousing, graphite);
-            b.Bar(
-                P(-.66f, roof + .25f, -.90f),
-                P(-.68f, roof + (id == 0 ? .76f : .58f), -1.10f),
-                .014f,
-                alloy,
-                5
-            );
+            b.Bar(P(-.66f, roof + .25f, -.90f), P(-.68f, roof + .58f, -1.10f), .014f, alloy, 5);
         }
         if (id == 1 || id == 3)
         {

@@ -305,6 +305,18 @@ public sealed partial class DefenseGame
             );
             roverSlip = Mathf.Max(roverSlip, 0.45f);
         }
+        if (
+            firstQuay != null
+            && firstQuay.Constrain(p, Pos(player), 1.28f, out var quayChassis, out var quayNormal)
+        )
+        {
+            Vector3 velocity = Vel(player);
+            player = Make(
+                quayChassis,
+                velocity - quayNormal * Mathf.Min(0, Vector3.Dot(velocity, quayNormal))
+            );
+            roverSlip = Mathf.Max(roverSlip, .45f);
+        }
         // The wide chassis also respects the same deterministic boulders as the native center contact.
         if (SurfaceScatter.Current != null)
         {

@@ -18,7 +18,10 @@ SHOTS = (
     "lift",
     "crossing",
     "cafe",
+    "senn",
     "rover",
+    "survey",
+    "cab",
     "road",
     "crew",
     "bridge",
@@ -34,7 +37,7 @@ SHOTS = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.14.0/Event Horizon.app"
+        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.15.0/Event Horizon.app"
     )
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/firstlight-run")
     parser.add_argument("--film", action="store_true")
@@ -84,7 +87,17 @@ def main():
         ]
         raise SystemExit("\n".join(errors[-12:]) or f"Player exited with {result.returncode}")
     checks = json.loads(report.read_text())
-    assert len(checks) >= 21 and all(checks.values()), checks
+    required = {
+        "pilot_wears_articulated_tide_suit_and_embroidered_pack",
+        "saltglass_imported_settee",
+        "saltglass_imported_loungechair",
+        "saltglass_imported_parlourplant",
+        "r1_frames_the_living_steward_across_the_counter",
+        "right_stick_returns_the_camera_to_free_exploration",
+        "parked_survey_coach_can_be_viewed_in_profile",
+        "r3_puts_the_player_at_the_harbour_driving_controls",
+    }
+    assert len(checks) >= 36 and required <= checks.keys() and all(checks.values()), checks
     assert not re.search(
         r"(NullReference|IndexOutOfRange|Argument|MissingReference)Exception|Shader error", logfile
     ), out
@@ -124,6 +137,10 @@ def main():
                 "20",
                 "-pix_fmt",
                 "yuv420p",
+                "-af",
+                "loudnorm=I=-18:TP=-2:LRA=13",
+                "-ar",
+                "48000",
                 "-c:a",
                 "aac",
                 "-b:a",

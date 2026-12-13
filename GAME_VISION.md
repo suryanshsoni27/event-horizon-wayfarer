@@ -7,3 +7,7 @@ A crew recovers a tide recording at a working port and follows it to a black hol
 Dawnport is the established flagship city. Saltglass House, Daybreak Quay, Spindle Relay, Iri Saye and Mara Venn extend its architecture, jobs and history. The twelve-chapter colony campaign, 96 named worlds, Coast Cup, Stormbreak and Umbra survey remain independent ways to explore.
 
 An additional district earns its place through a location, a person with a recognizable routine, a playable action and a consequence the player can revisit. Cinematic references set a quality target. Architecture, story, markings and vessels belong to this universe.
+
+Tide Service gives the Pelagos waterfront its own working identity. The salt-worn recorder in Senn’s hands and the port emblem stitched to the pilot’s suit connect an ordinary exchange on the quay to the discovery at Umbra. Terrain, characters and vehicles are judged from the playable camera. [Matched frames](docs/media/harbour-before-after.jpg)
+
+Rockstar’s published Port Gellhorn images are a reference for how working waterfronts acquire recognizable silhouettes, human-scale signs and weathered surfaces. Pelagos uses its own architecture, working fleet, people and stories. [Official location gallery](https://www.rockstargames.com/VI/media/screenshots)

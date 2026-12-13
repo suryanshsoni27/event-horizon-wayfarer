@@ -185,62 +185,82 @@ public sealed partial class FirstLightQuay
     {
         var rock = new RoverMesh();
         var headland = Waterline(Anchor + new Vector2(55, 169));
-        var section = new Vector2[]
+        // A tilted cap-rock crosses the old sea cave. A narrow outer pier carries
+        // the load on one side, with a broad slumped buttress on the other.
+        var section = new[]
         {
-            new Vector2(-20, -2),
-            new Vector2(-21, 4),
-            new Vector2(-20, 12),
-            new Vector2(-18, 20),
-            new Vector2(-16, 27),
-            new Vector2(-12, 32),
-            new Vector2(-6, 34),
-            new Vector2(1, 33),
-            new Vector2(8, 32),
-            new Vector2(15, 28),
-            new Vector2(19, 22),
-            new Vector2(20, 16),
-            new Vector2(21, 9),
-            new Vector2(23, -2),
+            new Vector2(-26, -3),
+            new Vector2(-25, 4),
+            new Vector2(-24, 12),
+            new Vector2(-20, 20),
+            new Vector2(-20, 25),
+            new Vector2(-15, 29),
+            new Vector2(-9, 30.2f),
+            new Vector2(-1, 31),
+            new Vector2(7, 29),
+            new Vector2(13.2f, 25),
+            new Vector2(16.2f, 20),
+            new Vector2(17.4f, 13),
+            new Vector2(18.7f, 7),
+            new Vector2(21, -3),
         };
-        const int sides = 12;
-        Vector3 Arch(int j, int k)
+        Vector2 Spine(float t)
         {
-            var spine = section[j];
-            var tangent = (
-                section[Mathf.Min(j + 1, section.Length - 1)] - section[Mathf.Max(0, j - 1)]
-            ).normalized;
-            var radial = new Vector2(-tangent.y, tangent.x);
-            float angle = (k % sides) * Mathf.PI * 2 / sides;
-            float facet =
-                1
-                + .13f * Mathf.Sin(j * .7f + Mathf.Cos(angle) * 3.71f)
-                + .095f * Mathf.Cos(j * .62f + Mathf.Sin(angle) * 4.38f);
-            float crest = Mathf.Sin(j * Mathf.PI / (section.Length - 1));
-            float dw =
-                (5.15f + 1.64f * Mathf.Cos(j * .82f) + 2.25f * (1 - crest))
-                * Mathf.Cos(angle)
-                * facet;
-            var p = spine + radial * dw;
-            return headland
-                + V(
-                    p.x,
-                    p.y,
-                    Mathf.Sin(angle) * (7.2f + 1.6f * Mathf.Cos(j * .59f)) * facet
-                        + 2.6f * Mathf.Sin(j * .49f)
-                        + dw * .22f
+            int i = Mathf.Min(Mathf.FloorToInt(t), section.Length - 2);
+            float f = t - i;
+            Vector2 a = section[Mathf.Max(0, i - 1)],
+                b = section[i],
+                c = section[i + 1],
+                d = section[Mathf.Min(section.Length - 1, i + 2)];
+            return .5f
+                * (
+                    (2 * b)
+                    + (-a + c) * f
+                    + (2 * a - 5 * b + 4 * c - d) * f * f
+                    + (-a + 3 * b - 3 * c + d) * f * f * f
                 );
         }
-        for (int j = 0; j < section.Length - 1; j++)
-        for (int k = 0; k < sides; k++)
-        {
-            Vector3 a = Arch(j, k),
-                b = Arch(j + 1, k),
-                c = Arch(j + 1, k + 1),
-                d = Arch(j, k + 1);
-            var mid = Vector2.Lerp(section[j], section[j + 1], .5f);
-            var center = headland + V(mid.x, mid.y, 2.6f * Mathf.Sin((j + .5f) * .49f));
-            rock.Face(a, b, c, d, (a + b + c + d) * .25f - center, Shale);
-        }
+        const int slices = 38,
+            rings = 65;
+        rock.Surface(
+            slices,
+            rings,
+            (u, v) =>
+            {
+                float t = v * (section.Length - 1),
+                    theta = 2 * Mathf.PI * u;
+                var center = Spine(t);
+                Vector2 tangent = (
+                    Spine(Mathf.Min(section.Length - 1, t + .025f)) - Spine(Mathf.Max(0, t - .025f))
+                ).normalized;
+                var radial = new Vector2(-tangent.y, tangent.x);
+                float baseWidth = Mathf.Lerp(
+                    9.8f,
+                    3.9f,
+                    Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 8))
+                );
+                float inlet =
+                    1.15f * Mathf.Cos(2 * theta + t * .72f) + .65f * Mathf.Sin(5 * theta - t * .5f);
+                float depth = 6.4f + 1.8f * Mathf.Cos(t * .56f);
+                float z = depth * Mathf.Sin(theta) + 4.5f * Mathf.Sin(t * .43f);
+                Vector2 stone = center + radial * ((baseWidth + inlet) * Mathf.Cos(theta));
+                float bedding = stone.y * .78f + stone.x * .13f + z * .095f;
+                float ledge = Mathf.SmoothStep(
+                    0,
+                    1,
+                    Mathf.InverseLerp(-.1f, .61f, Mathf.Sin(bedding))
+                );
+                float fracture =
+                    2.1f
+                    * (Mathf.PerlinNoise(stone.x * .24f + 3.2f, stone.y * .21f + z * .34f) - .5f);
+                stone += radial * Mathf.Cos(theta) * (ledge * .73f + fracture);
+                return headland
+                    + V(stone.x, stone.y, z + Mathf.Sin(theta) * (ledge * .89f + fracture));
+            },
+            Shale,
+            false,
+            true
+        );
         // Bedding planes have different dip, slope and abrasion on the exposed face.
         // Broad low aprons connect the arch legs while leaving a navigable channel into the bay.
         void Stack(float x, float z, float width, float depth, float height, int seed)
@@ -295,9 +315,10 @@ public sealed partial class FirstLightQuay
         Stack(36, 2, 13, 9, 8, 32);
         Stack(50, 0, 7, 6, 5, 34);
         Stack(-75, 16, 13, 12, 16, 54);
-        var stone = Own(new Material(Resources.Load<Shader>("PlanetRock")));
-        stone.SetTexture("_BaseMap", Resources.Load<Texture2D>("Surfaces/rock_diff"));
-        stone.SetTexture("_BumpMap", Resources.Load<Texture2D>("Surfaces/rock_normal"));
+        var stone = Own(new Material(Resources.Load<Shader>("FirstLight/NeedleGateStone")));
+        stone.SetFloat("_Datum", headland.y);
+        stone.SetTexture("_BaseMap", Resources.Load<Texture2D>("Surfaces/bedrock_diff"));
+        stone.SetTexture("_Relief", Resources.Load<Texture2D>("Surfaces/bedrock_normal"));
         Render(
             rock,
             Root,
@@ -305,6 +326,47 @@ public sealed partial class FirstLightQuay
             stone,
             collision: true
         );
+        BuildTidalRubble();
+    }
+
+    void BuildTidalRubble()
+    {
+        // Clusters lie under unstable cliff faces. Keep the waterway through the arch open.
+        var scan = Resources
+            .Load<GameObject>("FieldGeology/granite_lod1")
+            .GetComponentInChildren<MeshFilter>()
+            .sharedMesh;
+        var random = new System.Random(71027);
+        var pieces = new CombineInstance[22];
+        var foot = new Vector3(scan.bounds.center.x, scan.bounds.min.y, scan.bounds.center.z);
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            float side = i % 3 == 0 ? 1 : -1;
+            float x = side * random.Next(20, 66),
+                z = random.Next(-13, 2);
+            var at = Waterline(Anchor + new Vector2(55 + x, 169 + z)) - U * .63f;
+            float width = 2.1f + (float)random.NextDouble() * 5.3f;
+            float scale = width / Mathf.Max(scan.bounds.size.x, scan.bounds.size.z);
+            var tilt = Quaternion.Euler(random.Next(-8, 10), random.Next(360), random.Next(-9, 10));
+            var stretch = new Vector3(scale, scale * .75f, scale * .9f);
+            pieces[i] = new CombineInstance
+            {
+                mesh = scan,
+                transform = Matrix4x4.TRS(at - tilt * Vector3.Scale(foot, stretch), tilt, stretch),
+            };
+        }
+        var talus = Own(new Mesh { name = "Needle Gate / wave-rounded talus" });
+        talus.CombineMeshes(pieces);
+        Triangles += (int)talus.GetIndexCount(0) / 3;
+        var node = Node(Root, "Needle Gate / intertidal boulder field", Vector3.zero);
+        var stone = Own(new Material(Shader.Find("Universal Render Pipeline/Lit")));
+        stone.SetTexture("_BaseMap", Resources.Load<Texture2D>("FieldGeology/granite_diff"));
+        stone.SetTexture("_BumpMap", Resources.Load<Texture2D>("FieldGeology/granite_nor_gl"));
+        stone.EnableKeyword("_NORMALMAP");
+        stone.SetFloat("_Smoothness", .41f);
+        node.gameObject.AddComponent<MeshFilter>().sharedMesh = talus;
+        node.gameObject.AddComponent<MeshRenderer>().sharedMaterial = stone;
+        node.gameObject.AddComponent<MeshCollider>().sharedMesh = talus;
     }
 
     void Sail(float time)

@@ -75,5 +75,9 @@ public static class DawnportLayout
         material.SetVector("_PortRight", Right);
         material.SetVector("_PortForward", Forward);
         material.SetTexture("_PortPaving", pavement);
+        material.SetTexture(
+            "_PortHeadland",
+            Resources.Load<Texture2D>("Surfaces/dawnport_headland")
+        );
     }
 }

@@ -62,8 +62,13 @@ public sealed partial class FirstLightQuay
         Rails(dock, V(-14.32f, 0, -7.1f), V(-14.32f, 0, 49.13f));
         Rails(dock, V(-14.27f, 0, 49.18f), V(-7.48f, 0, 49.18f));
         Rails(dock, V(-7.39f, 0, 49.12f), V(-7.39f, 0, 26.02f));
-        Rails(dock, V(-7.30f, 0, 25.65f), V(32.14f, 0, 25.65f));
-        Rails(dock, V(32.27f, 0, 25.57f), V(32.27f, 0, 8.02f));
+        Rails(dock, V(-7.30f, 0, 25.65f), V(1.02f, 0, 25.65f));
+        Rails(dock, V(15.24f, 0, 25.65f), V(27.86f, 0, 25.65f));
+        Rails(dock, V(45.90f, 0, 29.45f), V(45.90f, 0, 7.37f));
+        Rails(dock, V(45.88f, 0, 29.50f), V(29.27f, 0, 29.50f));
+        Rails(dock, V(.96f, 0, 43.99f), V(15.24f, 0, 43.99f));
+        Rails(dock, V(.95f, 0, 43.94f), V(.95f, 0, 25.87f));
+        Rails(dock, V(15.24f, 0, 43.94f), V(15.24f, 0, 25.87f));
         Rails(dock, V(-14.22f, 0, -7.26f), V(20.07f, 0, -7.26f));
         for (int i = 0; i < 4; i++)
         {

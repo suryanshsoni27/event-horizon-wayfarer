@@ -301,6 +301,32 @@ public sealed partial class DefenseGame
             )
         )
             yield break;
+        var helmet = expedition.Motion.Performance.Art.HeadSocket.Find("Tide Service Helmet");
+        var pack = expedition.Motion.Performance.Art.ChestSocket.Find("Tide Service Pack");
+        if (
+            !check(
+                "pilot_wears_articulated_tide_suit_and_embroidered_pack",
+                helmet
+                    && pack
+                    && helmet.GetComponent<MeshFilter>().sharedMesh.vertexCount > 128
+                    && pack.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_Patch")
+            )
+        )
+            yield break;
+        var furniture = new[] { "Settee", "LoungeChair", "ParlourPlant" };
+        foreach (var furnishing in furniture)
+        {
+            var piece = firstQuay.Root.Find(furnishing);
+            if (
+                !check(
+                    "saltglass_imported_" + furnishing.ToLowerInvariant(),
+                    piece
+                        && piece.GetComponent<MeshFilter>().sharedMesh.vertexCount > 256
+                        && piece.GetComponent<MeshRenderer>().sharedMaterial.GetTexture("_BaseMap")
+                )
+            )
+                yield break;
+        }
         bool deckDiagnostic = Array.IndexOf(args, "--firstlight-deck-diagnostic") >= 0;
         if (deckDiagnostic)
             StartFirstDeck();
@@ -376,6 +402,34 @@ public sealed partial class DefenseGame
             tap(GamepadButton.RightShoulder);
             if (!check("cross_quay_and_collect_recording", stage(Beat.MotorPool)))
                 yield break;
+            PadFeed(pad, default, .045f);
+            var eyes = cam.WorldToViewportPoint(dawnport.Civic.StewardEyes);
+            if (
+                !check(
+                    "r1_frames_the_living_steward_across_the_counter",
+                    sennCameraLive
+                        && dawnport.Civic.StewardSeen
+                        && eyes.z > 0
+                        && eyes.x > .08f
+                        && eyes.x < .92f
+                        && eyes.y > .12f
+                        && eyes.y < .96f
+                )
+            )
+                yield break;
+            if (!firstFilming)
+                for (int i = 0; i < 29; i++)
+                    PadFeed(pad, default, .055f);
+            yield return FirstShot("senn", 104);
+            PadFeed(pad, new GamepadState { rightStick = new Vector2(.5f, 0) }, .05f);
+            if (
+                !check(
+                    "right_stick_returns_the_camera_to_free_exploration",
+                    !sennCameraLive && stage(Beat.MotorPool)
+                )
+            )
+                yield break;
+            PadFeed(pad, default, .05f);
             yield return FirstWalk(pad, FirstObjective(), 3.35f, true);
             tap(GamepadButton.RightShoulder);
             if (
@@ -386,6 +440,25 @@ public sealed partial class DefenseGame
             )
                 yield break;
             yield return FirstShot("rover", 43);
+            // Inspect the fitted wheels from the street, then switch to the driver's seat.
+            // These are the ordinary orbit stick and view-cycle actions available to players.
+            for (int i = 0; i < 32; i++)
+                PadFeed(pad, new GamepadState { rightStick = new Vector2(.88f, 0) }, .05f);
+            PadFeed(pad, default, .05f);
+            if (
+                !check(
+                    "parked_survey_coach_can_be_viewed_in_profile",
+                    roverCameraMode == 0 && Mathf.Abs(Mathf.DeltaAngle(0, roverCameraYaw)) > 74
+                )
+            )
+                yield break;
+            yield return FirstShot("survey", 51);
+            tap(GamepadButton.RightStick);
+            if (!check("r3_puts_the_player_at_the_harbour_driving_controls", roverCameraMode == 1))
+                yield break;
+            yield return FirstShot("cab", 43);
+            tap(GamepadButton.RightStick);
+            tap(GamepadButton.RightStick);
             Vector3 from = Pos(player);
             for (int i = 0; i < 1200; i++)
             {

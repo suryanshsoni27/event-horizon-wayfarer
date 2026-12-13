@@ -3,20 +3,108 @@ using UnityEngine.Rendering;
 
 internal sealed partial class DawnportWorkwear
 {
+    readonly SennWorkwear serviceClothes;
     MeshFilter carried;
     MeshRenderer carriedFinish;
     float quayClock;
+
+    void PassRecording(FirstLightCivic civic, Vector3 rest, float t)
+    {
+        Vector3 u = root.up,
+            f = root.forward,
+            x = root.right;
+        float take = FirstLightCivic.Rise(t, .28f, 1.02f);
+        float lift =
+            FirstLightCivic.Rise(t, 1.03f, 1.54f) * (1 - FirstLightCivic.Rise(t, 2.70f, 3.19f));
+        float tap =
+            FirstLightCivic.Rise(t, 1.32f, 1.68f) * (1 - FirstLightCivic.Rise(t, 2.11f, 2.51f));
+        float push = FirstLightCivic.Rise(t, 2.99f, 3.47f);
+        float coast = FirstLightCivic.Rise(t, 3.37f, 3.85f);
+        float release = FirstLightCivic.Rise(t, 3.40f, 4.03f);
+        var item =
+            rest
+            + (u * .272f - f * .048f - x * .051f) * lift
+            + f * (.124f * push + .38f * coast)
+            - x * .042f * push;
+        var rotation =
+            root.rotation * Quaternion.Euler(53 * lift, Mathf.Lerp(-12, 12, lift), -5 * lift);
+        serviceClothes.ShowRecorder(true, item, rotation, Mathf.Max(0, t - 1.69f));
+        var grip = item + rotation * new Vector3(.077f, -.007f, .003f);
+        var shoulder = right.upper.position;
+        var waiting = shoulder - u * .288f + f * .149f + x * .011f;
+        // Wrist supports the recorder while the other forefinger pushes the replay key.
+        // Its last thirty-eight centimetres coast freely on the stone after the hand releases it.
+        Vector3 send = rest + f * .149f - x * .023f + u * .026f;
+        Vector3 hand = Vector3.Lerp(
+            Vector3.Lerp(waiting, grip, take),
+            Vector3.Lerp(send, waiting, release),
+            FirstLightCivic.Rise(t, 3.34f, 3.49f)
+        );
+        rightHand.Hold(
+            hand,
+            f * .35f - x * .87f + u * .08f,
+            u + x * .32f,
+            x - u * .58f - f * .38f,
+            false
+        );
+        var switchPoint = item + rotation * new Vector3(-.012f, .034f, -.025f);
+        var leftRest = root.position + u * 1.115f - x * .16f + f * .185f;
+        var guide = Vector3.Lerp(
+            leftRest,
+            switchPoint - (f * .39f + x * .78f - u * .29f).normalized * .078f,
+            tap
+        );
+        leftHand.Hold(
+            guide,
+            f * .39f + x * .78f - u * .29f,
+            u - x * .25f,
+            -x - u * .48f - f * .16f,
+            tap > .2f
+        );
+        HasHandContact =
+            take > .85f && release < .24f && (right.end.position - grip).sqrMagnitude < .14f * .14f;
+        work = 1;
+    }
 
     bool QuayHands(FirstLightCivic civic, int slot, float dt, float distance)
     {
         bool stationed = civic != null && civic.Active && slot >= 0;
         if (!stationed)
         {
+            serviceClothes?.ShowRecorder(false, Vector3.zero, Quaternion.identity, 0);
             if (carriedFinish != null)
                 carriedFinish.enabled = false;
             return false;
         }
         var activity = civic.Action(slot);
+        if (serviceClothes != null)
+        {
+            bool workingCounter = slot == 0 && activity == QuayAct.Pour && distance < 32;
+            float t = civic.ExchangeTime;
+            bool exchange = workingCounter && t >= 0 && t < FirstLightCivic.ExchangeLength;
+            if (workingCounter && (!civic.RecordingTaken || exchange))
+            {
+                Vector3 rest = civic.World(
+                    FirstLightCivic.ServiceCounter + new Vector2(-.42f, .12f),
+                    1.122f
+                );
+                if (exchange)
+                {
+                    if (carriedFinish != null)
+                        carriedFinish.enabled = false;
+                    PassRecording(civic, rest, t);
+                    return true;
+                }
+                serviceClothes.ShowRecorder(
+                    true,
+                    rest,
+                    root.rotation * Quaternion.Euler(0, -12, 0),
+                    0
+                );
+            }
+            else
+                serviceClothes.ShowRecorder(false, Vector3.zero, Quaternion.identity, 0);
+        }
         if (activity == QuayAct.Inspect)
         {
             if (carriedFinish != null)

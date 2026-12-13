@@ -58,6 +58,27 @@ def build():
             cup += gain * g * envelope(u, 0.105, 0.002) * np.sin(2 * np.pi * hz * u)
     export("CounterCeramic", cup)
 
+    # A sprung transport key, its softer return, then the capstan spinning up.
+    t = np.arange(int(1.17 * RATE)) / RATE
+    noise = np.random.default_rng(401).normal(size=len(t))
+    scrape = np.convolve(noise, np.array([0.53, -0.29, -0.17, -0.07]), mode="same")
+    key = np.zeros_like(t)
+    for onset, frequency, gain, decay in (
+        (0.006, 845, 0.80, 0.019),
+        (0.036, 1480, 0.46, 0.014),
+        (0.106, 520, 0.28, 0.030),
+    ):
+        u = t - onset
+        key += (
+            gain
+            * envelope(u, decay, 0.0012)
+            * (0.58 * np.sin(2 * np.pi * frequency * u) + 0.34 * scrape)
+        )
+    spin = np.maximum(0, t - 0.065)
+    phase = 2 * np.pi * (138 * spin - 9 * (1 - np.exp(-spin * 9)))
+    key += (0.074 * np.sin(phase) + 0.032 * np.sin(phase * 2.02)) * envelope(t - 0.065, 0.46, 0.035)
+    export("RecorderTransport", key)
+
 
 if __name__ == "__main__":
     build()

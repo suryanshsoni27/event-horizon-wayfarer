@@ -1,7 +1,7 @@
 # Next session
 
-Build the playable return to Daybreak Quay after the transmission. The public and private endings already persist. Use them to change Senn's work routine, the red awning, the quay's emergency activity and Mara's follow-up mission.
+Start at **Begin First Light** and compare the apartment, counter and harbour drive against the [published captures](docs/media/harbour-before-after.jpg). Use the [timings](PERFORMANCE_BUDGET.md) to reproduce the slowest view before adding more residents.
 
-Before changing the location, run the packaged First Light controller journey, review the apartment, café, bridge and Umbra stills, and compare the waterfront frame-time distribution. Capture a physical DualSense playthrough from a fresh slot and from a lift checkpoint.
+Build a playable return to Senn after the Umbra decision. The saved disposition and service-price consequence already exist. For the public warning, help move relief supplies from the berth into the market. For the private recording, meet Senn after closing to recover the original hydrophone log. Give each visit a changed work routine, a performed exchange and a visible result on the quay. Add original recorded voice, a second authored civilian and reliable hand-to-hand prop contact.
 
-Read [implementation status](IMPLEMENTATION_STATUS.md), [known issues](KNOWN_ISSUES.md) and [the performance budget](PERFORMANCE_BUDGET.md) first.
+Repeat the journey on a physical DualSense and a second hardware tier. Check a save in the lift, a free-roam return to the shops, the passing lanes in rain and the end of each conversation.

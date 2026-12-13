@@ -2,11 +2,15 @@
 
 An offline Unity space adventure with a native C++ flight and surface simulation. Race the Pelagos coast, fly a survey around a black hole, and take a colony from its first landing to its first rocket launch. The campaign spans twelve chapters and 96 named worlds.
 
-**[Download First Light v0.14.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.14.0)** · **[Watch the gameplay tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.14.0/first-light-tour.mp4)** · **[Playing and controls](#first-light)**
+**[Download Tide Service v0.15.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.15.0)** · **[Watch the 1080p gameplay tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.15.0/tide-service-tour.mp4)** · **[Before and after](docs/media/harbour-before-after.jpg)**
 
-[Earlier Frontier v0.13.0 release](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.13.0) · [Frontier gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.13.0/frontier-tour.mp4) · [Frontier guide and captures](docs/FRONTIER.md)
+## Tide Service
 
-[![The crew’s cutter faces Umbra and its lensed accretion disk during First Light](docs/media/firstlight-umbra.jpg)](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.14.0/first-light-tour.mp4)
+On Pelagos, the day starts above Needle Gate. Saltglass House overlooks a ferry, a broken sea arch and a weather front moving over the water. On the way to the spaceport, pass the tide clock, fish exchange, ship chandler and repair yard. At the café, Senn unhooks a battered field recorder, checks its dial and offers it across the counter. Move or look around to leave the conversation camera at any time.
+
+Drive the orange-and-ivory Survey 06 coast rover along the harbour. Its six wheels articulate on their suspension, and four suited people ride in the glass cabin. The redesigned pressure suits, rover and coastal terrain also appear in their ordinary gameplay modes. [Inspect the rover in profile](docs/media/harbour-survey.jpg) · [Earlier First Light release](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.14.0)
+
+![Survey 06 driving through Daybreak Quay in the game](docs/media/harbour-drive.jpg)
 
 ## First Light
 
@@ -27,7 +31,7 @@ Choose **Begin First Light** on an empty flight record, or select **First Light 
 
 Both endings unlock the cutter for free flight. The pause menu switches between cutter and lander, and deploying tires uses the existing rover. A return visit to the quay remembers which message Senn heard.
 
-![Saltglass House overlooking Needle Gate](docs/media/firstlight-apartment.jpg)
+![Senn checking the tide recorder at the café](docs/media/harbour-senn.jpg)
 ![Spindle approach above Pelagos](docs/media/firstlight-pelagos.jpg)
 
 [Story and engineering status](IMPLEMENTATION_STATUS.md) · [Measured frame times](PERFORMANCE_BUDGET.md) · [Production gaps](KNOWN_ISSUES.md)

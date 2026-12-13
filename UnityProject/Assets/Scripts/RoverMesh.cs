@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 // A complete rover section is one indexed mesh. Vertex attributes carry the coating,
 // roughness and lamp response, so bolts, tread blocks and decals cost no extra draw calls.
-internal sealed class RoverMesh
+internal sealed partial class RoverMesh
 {
     internal readonly struct Finish
     {
@@ -75,6 +75,31 @@ internal sealed class RoverMesh
         Add(c, n, finish, Vector2.one);
         Add(d, n, finish, Vector2.up);
         Indices(start, start + 1, start + 2, start + 3, correct);
+    }
+
+    public void SmoothFace(
+        Vector3 a,
+        Vector3 b,
+        Vector3 c,
+        Vector3 d,
+        Vector3 na,
+        Vector3 nb,
+        Vector3 nc,
+        Vector3 nd,
+        Finish finish
+    )
+    {
+        int start = Add(a, na, finish, Vector2.zero);
+        Add(b, nb, finish, Vector2.right);
+        Add(c, nc, finish, Vector2.one);
+        Add(d, nd, finish, Vector2.up);
+        Indices(
+            start,
+            start + 1,
+            start + 2,
+            start + 3,
+            Vector3.Dot(Vector3.Cross(b - a, d - a), na + nb + nc + nd) >= 0
+        );
     }
 
     public void Mark(Vector3 center, Vector3 across, Vector3 up, int column, int row, Finish finish)

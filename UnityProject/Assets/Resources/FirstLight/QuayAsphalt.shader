@@ -3,6 +3,7 @@ Shader "Orbit/Quay Asphalt"
     Properties
     {
         _Aggregate ("Weathered pavement scan", 2D) = "gray" {}
+        _Chip ("Stone chips", 2D) = "gray" {}
     }
     SubShader
     {
@@ -29,6 +30,8 @@ Shader "Orbit/Quay Asphalt"
             #include "../FieldWeather.hlsl"
             TEXTURE2D(_Aggregate);
             SAMPLER(sampler_Aggregate);
+            TEXTURE2D(_Chip);
+            SAMPLER(sampler_Chip);
             struct A
             {
                 float4 p : POSITION;
@@ -64,18 +67,37 @@ Shader "Orbit/Quay Asphalt"
                 float rim = abs(across) - i.width, aa = clamp(fwidth(across) * .75, .012, .20);
                 float3 base = float3(.089, .109, .111) * intensity;
                 base *= 1 - .20 * exp(-pow((abs(across) - 2.04) * 2, 2));
+                float chips = SAMPLE_TEXTURE2D(_Chip, sampler_Chip, i.road * .83).g;
+                float deposit = SAMPLE_TEXTURE2D(_Chip, sampler_Chip, i.road * .105 + float2(.151, .327)).r;
+                base *= .76 + .55 * sqrt(chips) + .57 * deposit;
+                // Narrow tarred settlement cracks and two unevenly weathered resurfacing panels.
+                float acrossAA = max(.016, aa);
+                float transverse =
+                    abs(frac((metre + .32 * sin(across * 1.63) + .18 * sin(across * 3.7 + metre * .12)) /
+                             19.7) -
+                        .5) *
+                    19.7;
+                float tar = (1 - smoothstep(.018, .040 + acrossAA, transverse)) *
+                            smoothstep(.25, 1.6, abs(across + .5));
+                float panelA = max(abs(across - 2.07) - 1.58, abs(metre - 25.2) - 2.42);
+                float panelB = max(abs(across + 2.14) - 1.38, abs(metre - 52.1) - 3.15);
+                float patchEdge = min(panelA, panelB) + (deposit - .18) * .055;
+                float laid = 1 - smoothstep(-.021, .021 + acrossAA, patchEdge);
+                float seam = 1 - smoothstep(.018, .045 + acrossAA, abs(patchEdge));
+                base = lerp(base, base * float3(.66, .72, .76), laid * .70);
+                base *= 1 - .34 * tar - .31 * seam;
                 float shoulder = smoothstep(.04, .65, rim);
                 base = lerp(base, float3(.27, .26, .203) * (.54 + grit + aggregate * .75), shoulder);
                 float stripe = 1 - smoothstep(.065 - aa, .065 + aa, abs(rim + .31));
                 float dash = (1 - smoothstep(.072 - aa, .072 + aa, abs(across))) *
                              (1 - smoothstep(.22, .25, abs(frac(metre / 7.5) - .5)));
-                float wear = saturate(.52 + grit * 2.25);
+                float wear = saturate(.34 + grit * 1.42 + chips * .96);
                 base = lerp(base, float3(.86, .84, .70), stripe * wear);
                 base = lerp(base, float3(.91, .62, .23), dash * wear);
                 float wet = WeatherAt(i.w);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = base * (1 - .18 * wet);
-                s.smoothness = lerp(.285 + grit * .09, .64, wet);
+                s.smoothness = lerp(.24 + grit * .08 + seam * .16, .47 + .23 * deposit + .13 * laid, wet);
                 s.normalTS = half3(0, 0, 1);
                 s.occlusion = 1;
                 s.alpha = 1;

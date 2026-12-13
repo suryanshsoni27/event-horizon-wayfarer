@@ -34,6 +34,7 @@ Shader "Orbit/CoastalWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "FieldWeather.hlsl"
+            #include "TidePortSky.hlsl"
             #include "FirstLightWash.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Shallow, _Deep;
@@ -164,6 +165,15 @@ Shader "Orbit/CoastalWater"
                 float daylight = smoothstep(-.32, .40, dot(radial, GetMainLight().direction));
                 float3 reflectedSky =
                     lerp(float3(.071, .119, .141), float3(.20, .29, .31), sky) * lerp(.27, 1, daylight);
+                if (_TidePortUp.w > .5)
+                {
+                    float sunHeight = dot(_TidePortSun.xyz, radial);
+                    float daylightPlate =
+                        smoothstep(-.10, .05, sunHeight) * (1 - smoothstep(.22, .78, sunHeight));
+                    reflectedSky = lerp(reflectedSky, TideDaylight(reflect(-view, n), 2.7),
+                                        _TidePortSun.w * daylightPlate *
+                                            smoothstep(.93, .99, dot(radial, _TidePortUp.xyz)));
+                }
                 lit.rgb += reflectedSky * fresnel * .55;
                 lit.rgb *= FrontShadow(i.world);
                 return lit;

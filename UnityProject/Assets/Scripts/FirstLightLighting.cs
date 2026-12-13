@@ -7,6 +7,9 @@ public sealed class FirstLightLighting : IDisposable
     readonly Light key;
     readonly Quaternion orientation;
     readonly Color original;
+    static readonly int DawnMap = Shader.PropertyToID("_TideDawnSky");
+    static readonly int PortSun = Shader.PropertyToID("_TidePortSun");
+    static readonly int PortUp = Shader.PropertyToID("_TidePortUp");
 
     public FirstLightLighting()
     {
@@ -15,6 +18,7 @@ public sealed class FirstLightLighting : IDisposable
             return;
         orientation = key.transform.rotation;
         original = key.color;
+        Shader.SetGlobalTexture(DawnMap, Resources.Load<Texture2D>("FirstLight/TideDawnSky"));
     }
 
     public void Tick(float minutes, float rain)
@@ -22,9 +26,9 @@ public sealed class FirstLightLighting : IDisposable
         if (!key)
             return;
         float angle = (minutes - 360) * Mathf.PI / 720;
-        var horizon = (DawnportLayout.Forward * .94f + DawnportLayout.Right * .34f).normalized;
+        var horizon = (DawnportLayout.Forward * .73f + DawnportLayout.Right * .68f).normalized;
         var sun = (
-            horizon * Mathf.Cos(angle) + DawnportLayout.Up * Mathf.Max(.085f, Mathf.Sin(angle))
+            horizon * Mathf.Cos(angle) + DawnportLayout.Up * (.045f + .94f * Mathf.Sin(angle))
         ).normalized;
         key.transform.rotation = Quaternion.LookRotation(-sun, DawnportLayout.Up);
         key.color = Color.Lerp(
@@ -32,10 +36,14 @@ public sealed class FirstLightLighting : IDisposable
             new Color(.78f, .86f, .96f),
             Mathf.Clamp01(rain * .86f + Mathf.Abs(Mathf.Sin(angle)) * .33f)
         );
+        var up = DawnportLayout.Up;
+        Shader.SetGlobalVector(PortUp, new Vector4(up.x, up.y, up.z, 1));
+        Shader.SetGlobalVector(PortSun, new Vector4(sun.x, sun.y, sun.z, 1 - rain * .75f));
     }
 
     public void Dispose()
     {
+        Shader.SetGlobalVector(PortUp, Vector4.zero);
         if (!key)
             return;
         key.transform.rotation = orientation;

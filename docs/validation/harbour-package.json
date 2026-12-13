@@ -1,0 +1,15 @@
+{
+  "version": "0.15.0",
+  "asset": "Event-Horizon-v0.15.0-macOS-AppleSilicon.zip",
+  "bytes": 213239964,
+  "sha256": "0aa15a99de33472b43867b8cee711fb4cfe963c6fe31735c5ba1e0a0f3375b09",
+  "architecture": "arm64",
+  "zip_integrity": "PASS",
+  "app_signature": "local ad-hoc; verified with codesign --deep --strict",
+  "developer_id_signed": false,
+  "notarized": false,
+  "camera_usage_description": true,
+  "continuity_camera_capability": true,
+  "private_configuration_in_archive": false,
+  "app_secret_scan_remaining_findings": 0
+}

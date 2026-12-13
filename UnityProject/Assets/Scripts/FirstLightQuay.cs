@@ -70,7 +70,8 @@ public sealed partial class FirstLightQuay : IDisposable
     public static bool Reserved(Vector2 chart, float radius)
     {
         var p = chart - Anchor;
-        return RoadReservation(chart, radius)
+        return DistrictReservation(chart, radius)
+            || RoadReservation(chart, radius)
             || Rect.MinMaxRect(-15 - radius, -8 - radius, 33 + radius, 27 + radius).Contains(p)
             || Rect.MinMaxRect(-16 - radius, 25 - radius, -6 + radius, 51 + radius).Contains(p)
             || Rect.MinMaxRect(22 - radius, -35 - radius, 32 + radius, -6 + radius).Contains(p)
@@ -97,9 +98,11 @@ public sealed partial class FirstLightQuay : IDisposable
         BuildRoad();
         BuildHouse();
         BuildPromenade();
+        BuildTradeDistrict();
         BuildSeaMarks();
         BuildLift();
         BuildCurtains();
+        IndexSolids();
         Tick(0, 0, 0, 1);
     }
 
@@ -138,6 +141,8 @@ public sealed partial class FirstLightQuay : IDisposable
             && local.y <= ApartmentFloor + 5
         )
             y = ApartmentFloor;
+        else if (TradeFloor(local, out var tradeSurface))
+            y = tradeSurface;
         else if ((Deck.Contains(p) || Pier.Contains(p)) && local.y < 5.5f)
             y = 0;
         else if (
@@ -152,7 +157,8 @@ public sealed partial class FirstLightQuay : IDisposable
             normal = Root.TransformDirection(new Vector3(0, 1, rampEnd / 24.45f).normalized);
         }
         else
-            return SampleQuayRoad(planet, world, out surfaceWorld, out normal);
+            return TradeStreetSurface(world, out surfaceWorld, out normal)
+                || SampleQuayRoad(planet, world, out surfaceWorld, out normal);
         local.y = y;
         surfaceWorld = World(local);
         return true;
@@ -209,16 +215,58 @@ public sealed partial class FirstLightQuay : IDisposable
             && y - radius < hi.y;
     }
 
-    public bool Constrain(Vector3 from, Vector3 to, float radius, out Vector3 corrected)
+    const float CellSize = 12;
+    readonly Dictionary<Vector2Int, List<Bounds>> blocks =
+        new Dictionary<Vector2Int, List<Bounds>>();
+    Bounds occupied;
+
+    static Vector2Int Cell(Vector3 local) =>
+        new Vector2Int(Mathf.FloorToInt(local.x / CellSize), Mathf.FloorToInt(local.z / CellSize));
+
+    void IndexSolids()
+    {
+        if (solids.Count == 0)
+            return;
+        occupied = solids[0];
+        foreach (var wall in solids)
+        {
+            occupied.Encapsulate(wall);
+            var lo = Cell(wall.min);
+            var hi = Cell(wall.max);
+            for (int x = lo.x; x <= hi.x; x++)
+            for (int z = lo.y; z <= hi.y; z++)
+            {
+                var key = new Vector2Int(x, z);
+                if (!blocks.TryGetValue(key, out var list))
+                    blocks[key] = list = new List<Bounds>();
+                list.Add(wall);
+            }
+        }
+    }
+
+    public bool Constrain(Vector3 from, Vector3 to, float radius, out Vector3 corrected) =>
+        Constrain(from, to, radius, out corrected, out _);
+
+    public bool Constrain(
+        Vector3 from,
+        Vector3 to,
+        float radius,
+        out Vector3 corrected,
+        out Vector3 contact
+    )
     {
         corrected = to;
+        contact = Vector3.zero;
         var a = Local(from);
         var end = Local(to);
+        var margin = Vector3.one * radius;
+        var boundsMin = occupied.min - margin;
+        var boundsMax = occupied.max + margin;
         if (
-            Mathf.Min(a.x, end.x) > 34
-            || Mathf.Max(a.x, end.x) < -17
-            || Mathf.Min(a.z, end.z) > 51
-            || Mathf.Max(a.z, end.z) < -34
+            Mathf.Min(a.x, end.x) > boundsMax.x
+            || Mathf.Max(a.x, end.x) < boundsMin.x
+            || Mathf.Min(a.z, end.z) > boundsMax.z
+            || Mathf.Max(a.z, end.z) < boundsMin.z
         )
             return false;
         bool blocked = false;
@@ -235,8 +283,13 @@ public sealed partial class FirstLightQuay : IDisposable
                     normal = hit;
                 }
             }
-            foreach (var b in solids)
-                Inspect(b);
+            var low = Cell(Vector3.Max(occupied.min, Vector3.Min(a, end) - margin));
+            var high = Cell(Vector3.Min(occupied.max, Vector3.Max(a, end) + margin));
+            for (int x = low.x; x <= high.x; x++)
+            for (int z = low.y; z <= high.y; z++)
+                if (blocks.TryGetValue(new Vector2Int(x, z), out var nearby))
+                    foreach (var wall in nearby)
+                        Inspect(wall);
             Inspect(Threshold(ApartmentFloor, upperOpening, -1));
             Inspect(Threshold(ApartmentFloor, upperOpening, 1));
             Inspect(Threshold(0, lowerOpening, -1));
@@ -246,12 +299,16 @@ public sealed partial class FirstLightQuay : IDisposable
             if (first > 1)
                 break;
             blocked = true;
+            contact += normal;
             a += delta * first + normal * .012f;
             var tail = delta * (1 - first);
             end = a + tail - normal * Vector3.Dot(normal, tail);
         }
         if (blocked)
+        {
             corrected = World(end);
+            contact = Root.TransformDirection(contact.normalized);
+        }
         return blocked;
     }
 
@@ -313,6 +370,8 @@ public sealed partial class FirstLightQuay : IDisposable
             cabinDoors[j].localPosition = Threshold(0, DoorsOpen, sign, true).center;
         }
         UpdateCurtains(clock, CurtainOpen, weather);
+        AnimateTradeQuarter(clock, weather);
+        WorkMarket(dt);
         building.SetFloat("_Curtains", CurtainOpen);
         lightClock -= dt;
         if (lightClock <= 0 || dt <= 0)
@@ -329,6 +388,8 @@ public sealed partial class FirstLightQuay : IDisposable
 
     public void Dispose()
     {
+        foreach (var worker in tradeCrew)
+            worker?.Dispose();
         if (Root != null)
             UnityEngine.Object.Destroy(Root.gameObject);
         foreach (var asset in owned)

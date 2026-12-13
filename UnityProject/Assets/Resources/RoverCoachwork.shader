@@ -4,7 +4,8 @@ Shader "Orbit/RoverCoachwork"
     {
         [NoScaleOffset]
         _Marks ("Manufacturing marks", 2D) = "white" {} [NoScaleOffset]
-        _Deck ("Aggregate surface", 2D) = "gray" {}
+        _Deck ("Aggregate surface", 2D) = "gray" {} [NoScaleOffset]
+        _FieldWear ("Field enamel abrasion, dust and roughness", 2D) = "black" {}
         _Brake ("Brake pedal", Float) = 0
         _Reverse ("Reverse gear", Float) = 0
         _Wet ("Wet finish", Float) = 0
@@ -36,6 +37,8 @@ Shader "Orbit/RoverCoachwork"
             SAMPLER(sampler_Marks);
             TEXTURE2D(_Deck);
             SAMPLER(sampler_Deck);
+            TEXTURE2D(_FieldWear);
+            SAMPLER(sampler_FieldWear);
             CBUFFER_START(UnityPerMaterial)
                 float _Brake, _Reverse, _Wet;
             CBUFFER_END
@@ -73,6 +76,19 @@ Shader "Orbit/RoverCoachwork"
             {
                 half3 n = normalize(v.n);
                 half3 ink = SRGBToLinear(v.color.rgb);
+                half lacquerRoughness = 0;
+                if (v.material.w < -.5h)
+                {
+                    half3 localN = abs(TransformWorldToObjectDir(n));
+                    float2 panel = localN.y > max(localN.x, localN.z) ? v.local.xz
+                                   : localN.x > localN.z              ? v.local.zy
+                                                                      : v.local.xy;
+                    half3 wear = SAMPLE_TEXTURE2D(_FieldWear, sampler_FieldWear, panel * .65).rgb;
+                    half settled = wear.g * (.16h + .18h * saturate(.7h - v.local.y)) * (1 - _Wet * .72h);
+                    ink = lerp(ink, half3(.33h, .285h, .21h), settled);
+                    ink = lerp(ink, half3(.27h, .29h, .26h), wear.r * .64h);
+                    lacquerRoughness = (wear.b - .5h) * .12h - settled * .30h;
+                }
                 if (v.material.w > 3.5h)
                 {
                     float2 yard = v.local.xz;
@@ -89,7 +105,8 @@ Shader "Orbit/RoverCoachwork"
                 float3 p = v.local * 42.0;
                 float gr = frac(sin(dot(floor(p), float3(13.1, 27.8, 10.6))) * 1451.0);
                 float fade = 1.0 - smoothstep(.3, 1.2, length(fwidth(p)));
-                half smoothness = saturate(v.material.y + (gr - .5) * .105 * fade + _Wet * .21);
+                half smoothness =
+                    saturate(v.material.y + (gr - .5) * .105 * fade + _Wet * .21 + lacquerRoughness);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = ink * (1.0 - .04 * fade * (1.0 - gr));
                 s.smoothness = smoothness;

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 // Shared, low-draw-call PBR geometry. Signal lenses, brake lamps, four wheels and the counter
 // cup are driven by the same simulation that controls the right of way and the café orders.
-internal sealed class FirstLightCivicFurniture : System.IDisposable
+internal sealed partial class FirstLightCivicFurniture : System.IDisposable
 {
     static RoverMesh.Finish F(
         float r,
@@ -31,6 +31,7 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
     readonly FirstLightCivic city;
     readonly Transform root;
     readonly Transform[] carts = new Transform[2];
+    readonly Material fleetGlass;
     readonly MeshRenderer[] hulls = new MeshRenderer[2];
     readonly Transform[,] wheels = new Transform[2, 4];
     readonly GameObject[] indications = new GameObject[5];
@@ -51,6 +52,11 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
         Finish = new Material(Resources.Load<Shader>("RoverCoachwork"))
         {
             name = "Dawnport / transit enamel and service pottery",
+        };
+        Finish.SetTexture("_FieldWear", Resources.Load<Texture2D>("WayfarerUI/FieldRoverCoating"));
+        fleetGlass = new Material(Resources.Load<Shader>("StormbreakGlazing"))
+        {
+            name = "Dawnport / laminated service cab glazing",
         };
         Crossing();
         instruments[0] = Build("Glazed harbor cup", Mug(false));
@@ -102,7 +108,8 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
                 0
             );
         }
-        var tires = Build("Cargo tractor / road tire", Wheel());
+        var tires = Build("Harbour fleet / moulded radial and pressed rim", Wheel());
+        var panes = Build("Harbour fleet / wraparound cab windscreen", CarrierWindows());
         for (int i = 0; i < 2; i++)
         {
             carts[i] = Part(
@@ -111,13 +118,17 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
                 root
             );
             hulls[i] = carts[i].GetComponent<MeshRenderer>();
+            var windows = Part("Windscreen and quarter lights", panes, carts[i])
+                .GetComponent<MeshRenderer>();
+            windows.sharedMaterial = fleetGlass;
+            windows.shadowCastingMode = ShadowCastingMode.Off;
             for (int j = 0; j < 4; j++)
             {
                 wheels[i, j] = Part("Articulated wheel", tires, carts[i]);
                 wheels[i, j].localPosition = new Vector3(
-                    j % 2 == 0 ? -.55f : .55f,
-                    .285f,
-                    j / 2 == 0 ? -.68f : .64f
+                    j % 2 == 0 ? -AxleX : AxleX,
+                    AxleY,
+                    j / 2 == 0 ? RearAxle : FrontAxle
                 );
             }
         }
@@ -259,85 +270,6 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
             ).gameObject;
     }
 
-    static RoverMesh Vehicle(int livery)
-    {
-        var m = new RoverMesh();
-        var dye = livery == 0 ? Sea : Ochre;
-        m.Shell(
-            new[]
-            {
-                new Vector4(.45f, .26f, .51f, -1.01f),
-                new Vector4(.57f, .22f, .67f, -.79f),
-                new Vector4(.58f, .26f, .70f, .61f),
-                new Vector4(.48f, .33f, .59f, 1.04f),
-            },
-            dye,
-            .22f
-        );
-        m.Box(
-            new Vector3(0, .68f, .48f),
-            new Vector3(.79f, .24f, .54f),
-            Iron,
-            Quaternion.Euler(-9, 0, 0)
-        );
-        for (int k = 0; k < 5; k++)
-            m.Box(
-                new Vector3(0, .47f + k * .036f, 1.009f - k * .006f),
-                new Vector3(.45f, .018f, .034f),
-                Iron
-            );
-        m.Box(new Vector3(0, .73f, -.36f), new Vector3(1.0f, .11f, .88f), Cream);
-        var carton = livery == 0 ? Cargo : Sea;
-        for (int i = 0; i < 2; i++)
-            m.Box(
-                new Vector3((i - .5f) * .45f, .94f, -.38f),
-                new Vector3(.411f, .36f, .64f),
-                carton
-            );
-        for (int side = -1; side <= 1; side += 2)
-        {
-            float x = side * .39f;
-            m.Bar(new Vector3(x, .67f, -.78f), new Vector3(x, 1.23f, -.78f), .026f, Silver, 8);
-            m.Bar(new Vector3(x, 1.23f, -.78f), new Vector3(x, 1.23f, -.08f), .026f, Silver, 8);
-            m.Bar(new Vector3(x, 1.23f, -.08f), new Vector3(x, .69f, -.08f), .025f, Silver, 8);
-            m.Box(new Vector3(side * .226f, 1.131f, -.38f), new Vector3(.045f, .015f, .67f), Iron);
-            m.Box(new Vector3(side * .442f, .55f, .98f), new Vector3(.17f, .09f, .07f), Lamp);
-            m.Box(
-                new Vector3(side * .407f, .49f, -1.013f),
-                new Vector3(.185f, .072f, .045f),
-                Brake
-            );
-            m.Box(new Vector3(side * .568f, .48f, .11f), new Vector3(.027f, .049f, .72f), Cream);
-        }
-        m.Oval(new Vector3(0, .866f, .43f), new Vector3(.42f, .092f, .20f), Rubber);
-        m.Lens(new Vector3(0, .865f, .533f), Vector3.forward, .046f, Sea, 12);
-        return m;
-    }
-
-    static RoverMesh Wheel()
-    {
-        var m = new RoverMesh();
-        m.Bar(Vector3.left * .10f, Vector3.right * .10f, .27f, Rubber, 18);
-        for (int sign = -1; sign <= 1; sign += 2)
-        {
-            Vector3 axis = Vector3.right * sign;
-            m.Lens(axis * .107f, axis, .155f, Silver, 14);
-            m.Lens(axis * .115f, axis, .092f, Iron, 12);
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i * 2 * Mathf.PI / 5;
-                m.Lens(
-                    axis * .122f + new Vector3(0, Mathf.Cos(a), Mathf.Sin(a)) * .115f,
-                    axis,
-                    .017f,
-                    Cream,
-                    6
-                );
-            }
-        }
-        return m;
-    }
-
     static RoverMesh Mug(bool pot)
     {
         var m = new RoverMesh();
@@ -442,7 +374,8 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
         lighting.SetFloat("_Brake", braking ? 1 : 0);
         hulls[i].SetPropertyBlock(lighting);
         for (int j = 0; j < 4; j++)
-            wheels[i, j].Rotate(Vector3.right, speed * dt / .27f * Mathf.Rad2Deg, Space.Self);
+            wheels[i, j]
+                .Rotate(Vector3.right, speed * dt / ContactRadius * Mathf.Rad2Deg, Space.Self);
     }
 
     public void Dispose()
@@ -452,5 +385,6 @@ internal sealed class FirstLightCivicFurniture : System.IDisposable
         foreach (var m in meshes)
             Object.Destroy(m);
         Object.Destroy(Finish);
+        Object.Destroy(fleetGlass);
     }
 }

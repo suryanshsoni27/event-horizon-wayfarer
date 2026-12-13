@@ -31,6 +31,7 @@ public sealed class PlanetExpedition : MonoBehaviour
         public PlanetTerrainLOD lod;
         public PlanetStory story;
         public StoryLanding storySite;
+        public DawnportHeadlandView headland;
         public List<Material> owned = new List<Material>();
     }
 
@@ -583,6 +584,8 @@ public sealed class PlanetExpedition : MonoBehaviour
             if (r.name == "Weather / moving cloud layer")
                 entry.owned.Add(r.sharedMaterial);
         planets.Add(entry);
+        if (key == "HOME" && radius > 100)
+            entry.headland = DawnportHeadlandView.Attach(entry);
         if (radius > 100 && SurfaceEcology.Climate(key) == SurfaceEcology.Biome.Temperate)
             PlanetWater.Attach(entry);
         NativeBodies();

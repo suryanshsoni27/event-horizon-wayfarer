@@ -7,6 +7,7 @@ public sealed class FirstLightSound : IDisposable
     readonly AudioSource[] sources = new AudioSource[3];
     readonly AudioClip interlock = Resources.Load<AudioClip>("FirstLight/LiftInterlock");
     readonly AudioClip counter = Resources.Load<AudioClip>("FirstLight/CounterCeramic");
+    readonly AudioClip transport = Resources.Load<AudioClip>("FirstLight/RecorderTransport");
     readonly AudioClip carrier = Resources.Load<AudioClip>("FirstLight/PierHydrophone");
 
     public FirstLightSound()
@@ -41,6 +42,19 @@ public sealed class FirstLightSound : IDisposable
     public void Lift(Vector3 p, float gain) => Play(0, interlock, p, gain);
 
     public void Counter(Vector3 p, float gain) => Play(1, counter, p, gain);
+
+    public void Recorder(float previous, float current, Vector3 at, float gain)
+    {
+        // The replay key bottoms out under Senn's left index finger, then the
+        // recorded hydrophone comes up through the speaker over the capstan.
+        if (previous < 1.63f && current >= 1.63f)
+        {
+            Play(1, transport, at, gain * .88f);
+            Hydrophone(at, gain * .70f, 1);
+        }
+        if (previous < 3.47f && current >= 3.47f)
+            Counter(at, gain * .42f);
+    }
 
     public void Hydrophone(Vector3 p, float gain, float clock) => Play(2, carrier, p, gain, clock);
 

@@ -21,7 +21,11 @@ public sealed class RoverView : MonoBehaviour
         WetId = Shader.PropertyToID("_Wet");
     RoverVehicleArt art;
     Transform deck,
-        yoke;
+        yoke,
+        surveyHead,
+        windshieldWiper;
+    float surveyPhase,
+        wiperPhase = 1;
     MeshRenderer shell;
     Light headlight;
     TextMesh dash;
@@ -101,6 +105,12 @@ public sealed class RoverView : MonoBehaviour
         panes.shadowCastingMode = ShadowCastingMode.Off;
         if (player)
         {
+            surveyHead = Node(deck, "Ranging head / steer-and-scan gimbal");
+            surveyHead.localPosition = RoverVehicleArt.ScannerSocket;
+            Surface(surveyHead, art.Scanner(), art.paint);
+            windshieldWiper = Node(deck, "Pantograph rain wiper");
+            windshieldWiper.localPosition = RoverVehicleArt.WiperSocket;
+            Surface(windshieldWiper, art.Wiper(), art.paint);
             yoke = Node(deck, "Driver steering wheel");
             yoke.localPosition = new Vector3(-.53f, 1.19f, .97f);
             Surface(yoke, art.steeringRim, art.paint);
@@ -268,7 +278,23 @@ public sealed class RoverView : MonoBehaviour
             }
         }
         if (yoke != null)
+        {
             yoke.localRotation = Quaternion.Euler(-13, 0, -steer * 76);
+            surveyPhase = Mathf.Repeat(
+                surveyPhase + step * (.64f + speedFactor * .32f),
+                2 * Mathf.PI
+            );
+            float bearing = steer * 32 + Mathf.Sin(surveyPhase) * (1 - speedFactor * .56f) * 36;
+            surveyHead.localRotation = Quaternion.Euler(0, bearing * open, 0);
+            wiperPhase =
+                surface == 3 && open > .8f
+                    ? Mathf.Repeat(wiperPhase + step * (.68f + .20f * speedFactor), 1)
+                    : Mathf.MoveTowards(wiperPhase, 1, step * .95f);
+            float wipe = (1 - Mathf.Cos(wiperPhase * 2 * Mathf.PI)) * .5f;
+            windshieldWiper.localRotation =
+                Quaternion.LookRotation(RoverVehicleArt.WiperAxis, Vector3.up)
+                * Quaternion.AngleAxis(Mathf.Lerp(-76f, 5f, wipe), Vector3.forward);
+        }
         ContactWheels = 0;
         SuspensionTravel = 0;
         for (int i = 0; i < 6; i++)
@@ -465,6 +491,8 @@ public sealed class RoverView : MonoBehaviour
         if (trail != null)
             trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         spin = lastSpeed = pitch = roll = emission = 0;
+        surveyPhase = 0;
+        wiperPhase = 1;
         BrakeLamps = false;
         System.Array.Clear(travel, 0, travel.Length);
         gameObject.SetActive(false);

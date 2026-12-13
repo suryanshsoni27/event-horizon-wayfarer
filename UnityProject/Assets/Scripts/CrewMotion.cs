@@ -50,7 +50,7 @@ public sealed class CrewMotion : MonoBehaviour
             true,
             name.EndsWith("2"),
             true,
-            new Color(.15f, .21f, .25f),
+            new Color(.29f, .38f, .39f),
             new Color(.67f, .72f, .73f),
             Color.white,
             0

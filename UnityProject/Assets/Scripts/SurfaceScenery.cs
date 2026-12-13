@@ -757,6 +757,8 @@ public sealed class SurfaceScenery : MonoBehaviour
             }
             target.landmarks++;
         }
+        if (p.headland != null)
+            p.headland.AppendNearContacts(localFocus, contacts, radii);
         target.root = new GameObject("STREAMED LANDSCAPES / " + biome).transform;
         target.root.gameObject.SetActive(false);
         target.root.SetParent(p.root.transform, false);

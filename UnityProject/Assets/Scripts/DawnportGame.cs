@@ -4,6 +4,7 @@ public sealed partial class DefenseGame
 {
     Dawnport dawnport;
     float dawnportHold;
+    Vector3? previousQuayFoot;
     int dawnportHoldTarget = -1;
     bool dawnportLatched;
     string dawnportPrompt = "";
@@ -58,6 +59,7 @@ public sealed partial class DefenseGame
         }
         dawnport?.Dispose();
         dawnport = null;
+        previousQuayFoot = null;
         dawnportHold = 0;
         dawnportHoldTarget = -1;
         dawnportLatched = false;
@@ -295,18 +297,32 @@ public sealed partial class DefenseGame
                 clear +=
                     roadNormal
                     * Mathf.Max(0, 1.15f - Vector3.Dot(clear - surfacePoint, roadNormal));
-            if (
-                Passage?.beat == FirstLightBeat.Complete
-                && firstQuay != null
-                && firstQuay.TryFloor(clear, out var deck, out var deckUp)
-            )
+            if (firstQuay != null && Passage?.beat == FirstLightBeat.Complete)
             {
-                float above = Vector3.Dot(clear - deck, deckUp);
-                if (above > -.42f && above < 1.15f)
-                    clear += deckUp * (1.15f - above);
+                if (previousQuayFoot.HasValue)
+                {
+                    var previous = firstQuay.World(previousQuayFoot.Value);
+                    // Returning from a jump, save, or vehicle can change reference frame.
+                    if (
+                        (previous - clear).sqrMagnitude < 64
+                        && firstQuay.Constrain(previous, clear, .38f, out var outside)
+                    )
+                        clear = outside;
+                }
+                if (firstQuay.TryFloor(clear, out var deck, out var deckUp))
+                {
+                    float above = Vector3.Dot(clear - deck, deckUp);
+                    if (above > -.42f && above < 1.15f)
+                        clear += deckUp * (1.15f - above);
+                }
+                previousQuayFoot = firstQuay.Local(clear);
             }
+            else
+                previousQuayFoot = null;
             expedition.ResolveStructure(clear);
         }
+        else
+            previousQuayFoot = null;
         Vector3 start = Pos(player);
         if (!PortAirspace)
             return;
@@ -326,7 +342,11 @@ public sealed partial class DefenseGame
         if (dawnport == null)
             return camera;
         Vector3 up = (focus - dawnport.Planet.body.P).normalized;
-        return dawnport.Architecture.ClearCamera(focus + up * .8f, camera);
+        var pivot = focus + up * .8f;
+        var clear = dawnport.Architecture.ClearCamera(pivot, camera);
+        return firstQuay != null && firstQuay.Constrain(pivot, clear, .15f, out var outsideWall)
+            ? outsideWall
+            : clear;
     }
 
     bool DrawDawnportHUD()

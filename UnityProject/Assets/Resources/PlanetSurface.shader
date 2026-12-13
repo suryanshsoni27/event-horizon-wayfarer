@@ -16,7 +16,8 @@ Shader "Orbit/PlanetSurface"
         _RegionDetail ("Regional geology", Float) = 0
         _FieldGround ("Climate scan present", Float) = 0
         _Dawnport ("Dawnport road painting", Float) = 0
-        _PortPaving ("Basalt paving", 2D) = "white" {}
+        _PortPaving ("Basalt paving", 2D) = "white" {} [NoScaleOffset]
+        _PortHeadland ("Pelagos bedrock and runoff", 2D) = "gray" {}
         _PortUp ("Port up", Vector) = (0, 1, 0, 0)
         _PortRight ("Port right", Vector) = (1, 0, 0, 0)
         _PortForward ("Port forward", Vector) = (0, 0, 1, 0)
@@ -58,6 +59,7 @@ Shader "Orbit/PlanetSurface"
             SAMPLER(sampler_GrassTex);
             TEXTURE2D(_RockTex);
             SAMPLER(sampler_RockTex);
+            #include "DawnportHeadland.hlsl"
             TEXTURE2D(_GrassNormal);
             SAMPLER(sampler_GrassNormal);
             TEXTURE2D(_RockNormal);
@@ -241,6 +243,8 @@ Shader "Orbit/PlanetSurface"
                 surface.albedo *= 1 - wet * .22;
                 surface.smoothness = lerp(surface.smoothness, .69, wet * .74);
                 surface.occlusion = 1;
+                PaintDawnportHeadland(i.local, height, distance, rockPhoto, surface.albedo, n,
+                                      surface.smoothness, surface.occlusion);
                 surface.normalTS = half3(0, 0, 1);
                 surface.alpha = 1;
                 InputData input = (InputData)0;

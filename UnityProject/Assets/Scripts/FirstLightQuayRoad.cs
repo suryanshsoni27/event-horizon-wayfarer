@@ -166,6 +166,7 @@ public sealed partial class FirstLightQuay
         mesh.RecalculateBounds();
         var mat = Own(new Material(Resources.Load<Shader>("FirstLight/QuayAsphalt")));
         mat.SetTexture("_Aggregate", Resources.Load<Texture2D>("Surfaces/dawnport_pavement_v1"));
+        mat.SetTexture("_Chip", Resources.Load<Texture2D>("Surfaces/rock_diff"));
         var strip = Node(Root, "Harbour road / ramp to flight berth", Vector3.zero);
         strip.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
         strip.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat;

@@ -78,12 +78,7 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
         Animator.applyRootMotion = false;
         Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         var fabric = Suit(fabricColor, .06f, true);
-        var plate = Suit(plateColor, .48f);
         var dark = Suit(new Color(.018f, .027f, .035f), .25f);
-        var accent = Suit(
-            crew ? new Color(.94f, .24f, .045f) : Color.Lerp(plateColor, Color.white, .35f),
-            .45f
-        );
         var skin = Skin(female, skinColor);
         foreach (var r in Model.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
@@ -111,6 +106,14 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
         ChestSocket = Socket("Load bearing chest harness", HumanBodyBones.UpperChest);
         if (ChestSocket == null)
             ChestSocket = Socket("Load bearing chest harness", HumanBodyBones.Chest);
+        if (crew && helmet)
+        {
+            PelagosSurveySuit.Attach(this, Socket);
+            MatchLayers();
+            return;
+        }
+        var plate = Suit(plateColor, .48f);
+        var accent = Suit(Color.Lerp(plateColor, Color.white, .35f), .45f);
         // Shaped overlapping ceramic plates, with flexible space left at shoulders and elbows.
         Plate(
             "Split breastplate / port",
@@ -340,6 +343,11 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
                 plate
             );
         }
+        MatchLayers();
+    }
+
+    void MatchLayers()
+    {
         foreach (var t in Model.GetComponentsInChildren<Transform>(true))
             t.gameObject.layer = gameObject.layer;
     }

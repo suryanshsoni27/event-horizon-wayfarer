@@ -1,18 +1,18 @@
 # Performance budget
 
-The release targets 16.67 ms per frame in Performance and 33.33 ms in Quality. The Apple M4 measurements below were taken on Metal from a 1920 × 1080 standalone window with a 60 FPS cap. Each new-location sample covers 180 frames following a 45-frame warm-up. The coast race covers 420 frames with visible competitors.
+The Apple M4 standalone player ran on Metal in a 1920 × 1080 window with a 60 FPS cap. Each cell uses 180 measured frames after 45 warm-up frames. Both releases ran on the same desktop in this session with other applications and the previously open players left running.
 
-| Location | Preset | FPS | p95 | p99 | Mean CPU | Mean GPU |
-|---|---|---:|---:|---:|---:|---:|
-| Saltglass apartment | Low | 52.7 | 33.43 ms | 34.04 ms | 19.27 ms | 10.20 ms (180/180) |
-| Daybreak café | Low | 59.7 | 17.31 ms | 17.58 ms | 16.76 ms | 9.47 ms (180/180) |
-| Saltglass apartment | Ultra | 43.9 | 34.31 ms | 65.97 ms | 22.96 ms | 19.41 ms (30/180) |
-| Daybreak café | Ultra | 46.0 | 33.34 ms | 33.86 ms | 21.66 ms | Unavailable |
-| Coast race v0.13 baseline | Ultra | 51.1 | 33.58 ms | 61.58 ms | — | — |
-| Coast race v0.14 | Ultra | 51.1 | 33.50 ms | 57.12 ms | — | — |
+| Camera | Preset | v0.14 FPS | v0.15 FPS | v0.14 p95 | v0.15 p95 | v0.15 p99 | v0.15 mean CPU | v0.15 mean GPU |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Saltglass apartment | Low | 46.6 | 46.3 | 33.58 ms | 33.84 ms | 49.87 ms | 21.86 ms | 22.53 ms (32/180) |
+| Saltglass apartment | Ultra | 33.3 | 33.4 | 65.82 ms | 66.63 ms | 82.83 ms | 30.09 ms | Unavailable |
+| Daybreak café | Low | 51.4 | 50.2 | 33.22 ms | 33.30 ms | 49.88 ms | 19.81 ms | Unavailable |
+| Daybreak café | Ultra | 32.7 | 33.5 | 66.52 ms | 66.64 ms | 83.38 ms | 29.63 ms | Unavailable |
 
-Low uses 0.75× internal render scale, Medium 0.90×, High and Ultra 1.00×, and Cinematic 1.15×. High increases shadow reach over Medium. Ultra also increases the crowd, geometry and black-hole integration budgets. Cinematic extends shadow reach. AA, shadows, bloom, FOV, motion and FPS limits can be adjusted separately. Older settings retain their original tier.
+Performance mode targets 16.67 ms per frame. Quality targets 33.33 ms. The measured p95 times on this machine still exceed the target in both Ultra views. Additional runs in a quiet desktop session, a moving congested crossing profile, per-frame allocations, Frame Debugger draw counts and a second hardware tier are outstanding.
 
-The sampled apartment and café exceed the 16.67 ms target at p95 on Low. The Ultra apartment also exceeds 33.33 ms at p95. GPU timing availability varied across runs. A static Unity allocation reading is included with each sample. The current telemetry does not measure per-frame managed allocation, total GPU memory or a full chapter run. [Raw measurements](docs/validation/firstlight-performance.json) · [Unity frame-timing reference](https://docs.unity3d.com/6000.0/Documentation/Manual/frame-timing-manager.html)
+Low uses 0.75× internal render scale, Medium 0.90×, High and Ultra 1.00×, and Cinematic 1.15×. Shadow reach, crowds, terrain and black-hole sampling scale with preset. Separate controls include anti-aliasing, bloom, motion, FOV and FPS cap.
 
-The next profiling pass should use a moving route from the apartment to the crossing, isolate crowd animation, shadow and glass costs in the Unity Profiler and Frame Debugger, and repeat the measurements on a second hardware tier.
+The headland's static rock and pine batches use two renderers and receive shadows. Native contacts are active near the ridge. Port obstacle sweeps query 12-metre spatial cells. Off-screen crowd residents continue following schedules and movement paths between lower-frequency skeletal updates. Survey suits share meshes between crewmates. The shoreline and port use a cheaper short-path atmosphere integral indoors and nearby.
+
+[All frame distributions and sampling coverage](docs/validation/harbour-performance.json) · [Archived v0.14 measurements](docs/validation/firstlight-performance.json)

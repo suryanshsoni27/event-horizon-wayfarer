@@ -399,133 +399,83 @@ public sealed partial class FirstLightQuay
         m.Box(rug, V(5.23f, .035f, 3.44f), Rug);
         var warp = Coat(178, 151, 112, 0, .20f, 3);
         var clayYarn = Coat(132, 105, 79, 0, .21f, 3);
-        var waveYarn = Coat(108, 122, 112, 0, .20f, 3);
-        void Weave(Vector2 start, Vector2 end, float width, F colour)
-        {
-            var t = (end - start).normalized;
-            var cross = new Vector2(-t.y, t.x) * (width * .5f);
-            Vector3 OnCloth(Vector2 q) => rug + V(q.x, .020f, q.y);
-            m.Face(
-                OnCloth(start - cross),
-                OnCloth(end - cross),
-                OnCloth(end + cross),
-                OnCloth(start + cross),
-                U,
-                colour
-            );
-        }
+        // Real tied fringe casts a contact shadow just beyond the woven selvage.
         for (int side = -1; side <= 1; side += 2)
+        for (int i = 0; i < 93; i++)
         {
-            for (int i = 0; i < 93; i++)
-            {
-                var p = rug + V(-2.52f + i * .0548f, .015f, side * 1.70f);
-                var q =
-                    p
-                    + V(.012f * Mathf.Sin(i * 1.8f), -.015f, side * (.090f + .018f * Mathf.Cos(i)));
-                Weave(
-                    new Vector2(-2.53f + i * .0548f, side * 1.63f),
-                    new Vector2(-2.52f + i * .0548f, side * 1.67f),
-                    .016f,
-                    warp
-                );
-                m.Bar(p, q, .0065f, Cloth, 4);
-            }
-            for (int i = 0; i < 3; i++)
-            {
-                float dz = 1.52f - .094f * i,
-                    dx = 2.42f - .094f * i;
-                var tint = i == 1 ? warp : waveYarn;
-                Weave(
-                    new Vector2(-dx, side * dz),
-                    new Vector2(dx, side * dz),
-                    i == 1 ? .076f : .024f,
-                    tint
-                );
-                Weave(
-                    new Vector2(side * dx, -dz),
-                    new Vector2(side * dx, dz),
-                    i == 1 ? .076f : .024f,
-                    tint
-                );
-            }
-            for (int j = 0; j < 8; j++)
-            {
-                float x = -1.94f + j * .55f;
-                var center = new Vector2(x, side * .99f);
-                Vector2 a = center + Vector2.left * .238f,
-                    b = center + Vector2.up * .18f,
-                    c = center + Vector2.right * .238f,
-                    d = center + Vector2.down * .18f;
-                var yarn = j % 2 == 0 ? clayYarn : waveYarn;
-                Weave(a, b, .029f, yarn);
-                Weave(b, c, .029f, yarn);
-                Weave(c, d, .029f, yarn);
-                Weave(d, a, .029f, yarn);
-                Weave(center - Vector2.right * .092f, center + Vector2.right * .092f, .037f, warp);
-            }
+            var p = rug + V(-2.52f + i * .0548f, .015f, side * 1.70f);
+            var q =
+                p + V(.012f * Mathf.Sin(i * 1.8f), -.015f, side * (.090f + .018f * Mathf.Cos(i)));
+            m.Bar(p, q, .0065f, Cloth, 4);
         }
+        var pile = new RoverMesh();
+        pile.Surface(
+            26,
+            18,
+            (u, v) =>
+            {
+                float corner = Mathf.Pow(Mathf.Abs(u * 2 - 1) * Mathf.Abs(v * 2 - 1), 8);
+                return rug + V((u - .5f) * 5.222f, .021f + .024f * corner, (.5f - v) * 3.432f);
+            },
+            Cloth
+        );
+        var woven = Own(new Material(Shader.Find("Universal Render Pipeline/Lit")));
+        woven.SetTexture("_BaseMap", Resources.Load<Texture2D>("FirstLight/KeelWovenRug"));
+        woven.SetFloat("_Smoothness", .16f);
+        Render(pile, Root, "Saltglass / keeper’s keel-pattern flatweave", woven);
         var sofa = Room(-4.81f, 0, 1.68f);
-        Cushion(m, sofa + U * .30f, V(1.19f, .41f, 3.22f), .20f, DarkCloth);
-        Cushion(m, sofa + V(-.40f, .82f, 0), V(.32f, .87f, 3.10f), .14f, Storm);
-        for (int i = 0; i < 3; i++)
+        PlaceFurnishing("Settee", sofa, 2.68f, 90);
+        // Profiles follow the measured seat, crown and outer face of this leather arm.
+        // The back end climbs a little faster where the sofa curves into its backrest.
+        Vector3[] hem =
         {
-            Cushion(m, sofa + V(.075f, .55f, (i - 1) * .94f), V(.99f, .27f, .90f), .14f, Storm);
-            Cushion(
-                m,
-                sofa + V(-.21f, .86f, (i - 1) * .93f),
-                V(.31f, .55f, .86f),
-                .11f,
-                i == 0 ? Canvas : Storm
-            );
-        }
-        for (int side = -1; side <= 1; side += 2)
-            Cushion(m, sofa + V(.045f, .66f, side * 1.46f), V(1.08f, .42f, .22f), .09f, Storm);
-        // A folded wool throw follows the seat, rounds the armrest and hangs down its outer face.
-        Vector3 Throw(float u, float t)
+            V(-.72f, .576f, .587f),
+            V(-.91f, .553f, .574f),
+            V(-.98f, .572f, .559f),
+            V(-1.035f, .715f, .578f),
+            V(-1.067f, .849f, .651f),
+            V(-1.098f, .909f, .761f),
+            V(-1.141f, .957f, .845f),
+            V(-1.182f, .989f, .89f),
+            V(-1.217f, .992f, .934f),
+            V(-1.255f, .972f, .944f),
+            V(-1.303f, .93f, .916f),
+            V(-1.329f, .879f, .878f),
+            V(-1.346f, .813f, .821f),
+            V(-1.354f, .64f, .655f),
+            V(-1.36f, .415f, .438f),
+        };
+        Vector3 StitchedPoint(float across, int row)
         {
-            float z,
-                y;
-            if (t < .36f)
-            {
-                float v = t / .36f;
-                z = Mathf.Lerp(-.78f, -1.33f, v);
-                y = .706f + .186f * Mathf.SmoothStep(0, 1, v);
-            }
-            else if (t < .59f)
-            {
-                float v = (t - .36f) / .23f;
-                z = Mathf.Lerp(-1.33f, -1.60f, v);
-                y = .896f + .028f * Mathf.Sin(v * Mathf.PI);
-            }
-            else
-            {
-                float v = (t - .59f) / .41f;
-                z = -1.60f - .057f * Mathf.Sin(v * Mathf.PI);
-                y = Mathf.Lerp(.89f, .30f, v);
-            }
-            float folds =
-                Mathf.Sin(u * 18 + t * 3.8f) * .026f + Mathf.Sin(u * 29 - t * 5.2f) * .009f;
+            Vector3 edge = hem[row];
+            float fold = .009f * Mathf.Sin(across * 22 + row * .19f);
+            float hanging = Mathf.InverseLerp(10, 13, row);
             return sofa
                 + V(
-                    -.26f + u * .70f + t * .052f,
-                    y + folds,
-                    z + folds * t + .024f * Mathf.Cos(u * 16) * (1 - t)
+                    Mathf.Lerp(-0.04f, .38f, across),
+                    Mathf.Lerp(edge.y, edge.z, across) + .011f + fold * (1 - hanging),
+                    edge.x + fold * hanging
                 );
         }
-        for (int i = 0; i < 15; i++)
-        for (int j = 0; j < 20; j++)
+        for (int i = 0; i < 17; i++)
+        for (int row = 0; row < hem.Length - 1; row++)
         {
-            float a = i / 15f,
-                b = (i + 1) / 15f,
-                t = j / 20f,
-                h = (j + 1) / 20f;
+            float a = i / 17f,
+                b = (i + 1) / 17f;
             var dye =
-                j == 1 || j == 3 || j == 17 || j == 19 ? warp
-                : j == 2 || j == 18 ? clayYarn
+                i == 1 || i == 15 ? clayYarn
+                : i == 2 || i == 14 ? warp
                 : Cloth;
-            m.Face(Throw(a, t), Throw(b, t), Throw(b, h), Throw(a, h), j < 12 ? U : -Z, dye);
+            m.Face(
+                StitchedPoint(a, row),
+                StitchedPoint(b, row),
+                StitchedPoint(b, row + 1),
+                StitchedPoint(a, row + 1),
+                row < 10 ? U : -Z,
+                dye
+            );
         }
-        Block(sofa + U * .52f, V(1.14f, 1.10f, 3.09f));
+        Block(sofa + U * .52f, V(1.14f, 1.02f, 2.68f));
         var coffee = Room(-1.8f, 0, 1.59f);
         Cushion(m, coffee + U * .44f, V(1.51f, .12f, 1.97f), .35f, Stone);
         m.Bar(coffee + V(.36f, .05f, .42f), coffee + V(.24f, .38f, .29f), .11f, Walnut, 12);
@@ -536,19 +486,10 @@ public sealed partial class FirstLightQuay
         Mug(m, coffee + V(.31f, .51f, .37f), Celadon);
         Vessel(m, coffee + V(-.19f, .52f, .48f), .12f, .14f, Oak);
         var chair = Room(3.13f, 0, 3.28f);
-        Cushion(m, chair + U * .54f, V(.98f, .32f, .94f), .26f, Canvas);
-        Cushion(m, chair + V(.04f, .91f, .38f), V(.94f, .60f, .21f), .10f, Canvas);
-        for (int i = -1; i <= 1; i += 2)
-        for (int j = -1; j <= 1; j += 2)
-            m.Bar(
-                chair + V(i * .47f, .05f, j * .42f),
-                chair + V(i * .34f, .48f, j * .29f),
-                .039f,
-                Walnut,
-                9
-            );
+        PlaceFurnishing("LoungeChair", chair, 1.02f, 207);
         Block(chair + U * .59f, V(.92f, 1.16f, .91f));
-        Plant(m, Room(-5.76f, 0, 4.27f), 1.43f);
+        PlaceFurnishing("ParlourPlant", Room(-5.55f, 0, 4.26f), .77f, 18, true);
+        ReadingRoom(m);
     }
 
     void Study(RoverMesh m)

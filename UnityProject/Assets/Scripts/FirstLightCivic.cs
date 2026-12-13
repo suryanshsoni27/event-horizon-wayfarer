@@ -3,7 +3,7 @@ using static QuayStop;
 
 // The port's staffed counter, footways and signal run on the campaign clock. Residents keep
 // their positions, appointments and queue numbers when the district is streamed out or saved.
-public sealed class FirstLightCivic : System.IDisposable
+public sealed partial class FirstLightCivic : System.IDisposable
 {
     public const int Count = 9;
     internal const int FirstId = 12,
@@ -157,6 +157,7 @@ public sealed class FirstLightCivic : System.IDisposable
         district?.Dispose();
         district = null;
         quay = next;
+        StewardSeen = false;
         if (!Active)
             return;
         if (state.version == 0)
