@@ -170,7 +170,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--controller-campaign-qa") >= 0 ? ControllerCampaignChecks()
+                Array.IndexOf(args, "--dawnport-qa") >= 0 ? DawnportChecks()
+                : Array.IndexOf(args, "--controller-campaign-qa") >= 0 ? ControllerCampaignChecks()
                 : Array.IndexOf(args, "--animation-qa") >= 0 ? AnimationChecks()
                 : Array.IndexOf(args, "--inhabited-worlds-qa") >= 0 ? InhabitedWorldChecks()
                 : Array.IndexOf(args, "--cinematic-art-qa") >= 0 ? CinematicArtChecks()
@@ -181,7 +182,9 @@ public sealed partial class DefenseGame
             );
         else if (voyagerBenchmark)
             StartCoroutine(
-                Array.IndexOf(args, "--inhabited-worlds-benchmark") >= 0 ? InhabitedWorldBenchmark()
+                Array.IndexOf(args, "--dawnport-benchmark") >= 0 ? DawnportBenchmark()
+                : Array.IndexOf(args, "--inhabited-worlds-benchmark") >= 0
+                    ? InhabitedWorldBenchmark()
                 : Array.IndexOf(args, "--cinematic-art-benchmark") >= 0 ? CinematicArtBenchmark()
                 : VoyagerBenchmark()
             );
@@ -465,6 +468,7 @@ public sealed partial class DefenseGame
         }
         RebuildCivilPresentation();
         health = HullMaximum;
+        SetDawnportArrival();
         voyagerRestoring = false;
         campaignStarted = true;
         slotSelection = slot;
@@ -476,7 +480,7 @@ public sealed partial class DefenseGame
         paused = false;
         ResumeFlight();
         SaveCampaign();
-        Toast("Chapter 1 / First Light. VTOL descent engaged; K / D-pad up cancels.");
+        Toast("Approaching Dawnport. Visit dispatch after landing or follow the distress beacon.");
     }
 
     void ApplyPreferences()
@@ -553,6 +557,18 @@ public sealed partial class DefenseGame
             ResumeFlight();
         else
             OpenVoyager(VoyagerPanel.Home);
+    }
+
+    void BackVoyager()
+    {
+        if (voyagerPanel == VoyagerPanel.Home)
+            return;
+        if (voyagerPanel == VoyagerPanel.Defeat)
+            campaignStarted = false;
+        if (voyagerPanel == VoyagerPanel.Pause)
+            CloseVoyager();
+        else
+            OpenVoyager(campaignStarted ? VoyagerPanel.Pause : VoyagerPanel.Home);
     }
 
     bool VoyagerMenuInput()
@@ -633,18 +649,7 @@ public sealed partial class DefenseGame
         }
         if (GameKeyDown(KeyCode.Escape) || PadDown(PilotInput.Button.Circle))
         {
-            if (voyagerPanel == VoyagerPanel.Home)
-                return true;
-            if (voyagerPanel == VoyagerPanel.Defeat)
-            {
-                campaignStarted = false;
-                OpenVoyager(VoyagerPanel.Home);
-                return true;
-            }
-            if (voyagerPanel == VoyagerPanel.Pause)
-                CloseVoyager();
-            else
-                OpenVoyager(campaignStarted ? VoyagerPanel.Pause : VoyagerPanel.Home);
+            BackVoyager();
             return true;
         }
         if (GameKeyDown(KeyCode.DownArrow) || MenuDown)
@@ -1050,7 +1055,18 @@ public sealed partial class DefenseGame
                 throttle,
                 expedition.Density,
                 civilization.wars.Exists(w => !w.resolved && w.travel <= 0),
-                cam.transform.position
+                cam.transform.position,
+                dawnport == null
+                    ? 0
+                    : 1
+                        - Mathf.InverseLerp(
+                            55,
+                            130,
+                            Vector3.Distance(
+                                cam.transform.position,
+                                dawnport.Architecture.Root.position
+                            )
+                        )
             );
         if (!campaignStarted || paused || outcome != "" || inTidal)
             return;

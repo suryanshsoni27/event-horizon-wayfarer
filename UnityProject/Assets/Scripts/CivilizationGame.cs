@@ -604,6 +604,11 @@ public sealed partial class DefenseGame
             normal
             * ((float)p.body.radius + PlanetExpedition.Height(normal, p.body.seed, p.body.radius));
         float radius = frontierArt.Radius(kind);
+        if (DawnportEnabled && DawnportLayout.Reserves(p, at, radius))
+        {
+            why = "Leave the Dawnport streets and landing approach clear";
+            return false;
+        }
         if (c != null)
             foreach (var d in c.districts)
             {
@@ -1002,7 +1007,12 @@ public sealed partial class DefenseGame
         Vector3 up = (current - center).normalized,
             outgoing = (goal - center).normalized;
         float safe = (float)near.body.radius + Mathf.Max(1600, (float)near.body.atmosphere * 2);
-        if (expedition.Alt(Pos(player)) < 3500)
+        // An inbound arc already circles this planet for a same-world destination.
+        // A separate departure arc would add a leg back across the planet's interior.
+        if (
+            expedition.Alt(Pos(player)) < 3500
+            && (destination == null || near.key != destination.key)
+        )
         {
             routeWaypoints.Add(center + up * safe);
             int arcs = Mathf.Max(1, Mathf.CeilToInt(Vector3.Angle(up, outgoing) / 35));

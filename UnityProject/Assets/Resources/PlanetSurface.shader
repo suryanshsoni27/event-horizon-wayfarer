@@ -11,12 +11,17 @@ Shader "Orbit/PlanetSurface"
         _RockTex ("Rock surface", 2D) = "white" {}
         _GrassNormal ("Grass detail normals", 2D) = "bump" {}
         _RockNormal ("Rock detail normals", 2D) = "bump" {}
+        _Dawnport ("Dawnport road painting", Float) = 0
+        _PortPaving ("Basalt paving", 2D) = "white" {}
+        _PortUp ("Port up", Vector) = (0, 1, 0, 0)
+        _PortRight ("Port right", Vector) = (1, 0, 0, 0)
+        _PortForward ("Port forward", Vector) = (0, 0, 1, 0)
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
-        float _Radius, _Seed, _Climate;
-        float4 _Land, _Ocean;
+        float _Radius, _Seed, _Climate, _Dawnport;
+        float4 _Land, _Ocean, _PortUp, _PortRight, _PortForward;
     CBUFFER_END
     ENDHLSL
     SubShader
@@ -43,6 +48,7 @@ Shader "Orbit/PlanetSurface"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "DawnportGround.hlsl"
             TEXTURE2D(_GrassTex);
             SAMPLER(sampler_GrassTex);
             TEXTURE2D(_RockTex);
@@ -166,6 +172,7 @@ Shader "Orbit/PlanetSurface"
                 surface.albedo = lerp(land, _Ocean.rgb * (.8 + grain * .2), water);
                 surface.metallic = 0;
                 surface.smoothness = lerp(.16 + snow * .16 + ice * seaLevel * .32, .92, water);
+                PaintDawnport(i.local, broad, grain, surface.albedo, surface.smoothness);
                 surface.occlusion = 1;
                 surface.normalTS = half3(0, 0, 1);
                 surface.alpha = 1;

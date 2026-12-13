@@ -357,7 +357,7 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
         return t;
     }
 
-    static Mesh Garment(SkinnedMeshRenderer renderer)
+    internal static Mesh Garment(SkinnedMeshRenderer renderer)
     {
         Mesh original = renderer.sharedMesh;
         if (garments.TryGetValue(original, out var cached))

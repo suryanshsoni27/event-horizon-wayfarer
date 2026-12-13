@@ -12,7 +12,8 @@ public sealed class VoyagerAudio : MonoBehaviour
         combat,
         engine,
         wind,
-        tires;
+        tires,
+        port;
     int voice;
     float footClock,
         battleMix;
@@ -25,6 +26,7 @@ public sealed class VoyagerAudio : MonoBehaviour
         clips["engine"] = Noise("Plasma engine", 1, 76, .48f);
         clips["wind"] = Noise("Planetary wind", 2, 38, .84f);
         clips["tires"] = Noise("Regolith tire contact", 1, 115, .74f);
+        clips["port"] = Noise("Dawnport ventilation and freight hum", 3, 108, .31f);
         foreach (
             string cue in new[]
             {
@@ -47,6 +49,7 @@ public sealed class VoyagerAudio : MonoBehaviour
         engine = Loop(clips["engine"]);
         wind = Loop(clips["wind"]);
         tires = Loop(clips["tires"]);
+        port = Loop(clips["port"]);
         for (int i = 0; i < 16; i++)
         {
             var go = new GameObject("Audio / pooled spatial voice " + i);
@@ -206,7 +209,8 @@ public sealed class VoyagerAudio : MonoBehaviour
         float thrust,
         float atmosphere,
         bool fighting,
-        Vector3 listener
+        Vector3 listener,
+        float portPresence = 0
     )
     {
         if (settings == null)
@@ -230,6 +234,7 @@ public sealed class VoyagerAudio : MonoBehaviour
                 ? settings.effects * Mathf.Clamp01(shipSpeed / 10) * .23f
                 : 0;
         tires.pitch = .7f + shipSpeed * .04f;
+        port.volume = running ? settings.effects * portPresence * .18f : 0;
         footClock -= dt;
         if (running && boots && walkSpeed > .8f && footClock <= 0)
         {
@@ -247,6 +252,8 @@ public sealed class VoyagerAudio : MonoBehaviour
             wind.volume = 0;
         if (tires != null)
             tires.volume = 0;
+        if (port != null)
+            port.volume = 0;
         if (combat != null)
             combat.volume = 0;
         if (ambience != null)

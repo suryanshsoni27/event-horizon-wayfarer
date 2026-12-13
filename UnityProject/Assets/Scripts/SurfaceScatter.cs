@@ -21,8 +21,8 @@ public sealed class SurfaceScatter : MonoBehaviour
 
     public static SurfaceScatter Current;
     PlanetExpedition expedition;
+    DefenseGame game;
     PlanetExpedition.Planet planet;
-    Camera view;
     Mesh mesh,
         combinedMesh;
     GameObject field;
@@ -58,7 +58,7 @@ public sealed class SurfaceScatter : MonoBehaviour
     {
         Current = this;
         expedition = owner;
-        view = Camera.main;
+        game = owner.GetComponent<DefenseGame>();
         var g = new SurfaceArt.Geometry();
         g.Ellipsoid(Vector3.zero, Vector3.one, Color.white, 40, 26);
         mesh = g.Mesh("Eroded boulder / smooth sculpted normals");
@@ -263,7 +263,8 @@ public sealed class SurfaceScatter : MonoBehaviour
     {
         if (expedition == null)
             return;
-        Vector3 p = view.transform.position;
+        // The collision field must follow the actor, including when an orbit camera looks away.
+        Vector3 p = expedition.OnFoot ? expedition.Focus : game.GroundShipPosition;
         var nearest = expedition.Nearest(p);
         if (nearest == null || expedition.Alt(p) > 200)
         {

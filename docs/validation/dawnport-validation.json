@@ -1,0 +1,28 @@
+{
+  "finishedUtc": "2026-12-13T01:36:38.637393+00:00",
+  "platform": "Apple Silicon macOS / Unity 6000.6.10f1",
+  "totalChecks": 683,
+  "suites": {
+    "animation": 29,
+    "inhabited-worlds": 50,
+    "cinematic-art": 42,
+    "ecology": 49,
+    "head-pilot": 50,
+    "production": 33,
+    "voyager": 87,
+    "civilization": 64,
+    "game": 29,
+    "planet": 20,
+    "expanse": 33,
+    "surface": 33,
+    "cosmos": 28,
+    "input-controller": 51,
+    "input-campaign": 44
+  },
+  "version": "0.10.0",
+  "regressionChecks": 642,
+  "dawnportChecks": 41,
+  "syntheticControllerChecks": 95,
+  "originalV03CheckpointLoadsWithShipAndCrewPositions": true,
+  "physicalControllerPlaytest": false
+}

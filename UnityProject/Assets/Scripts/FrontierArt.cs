@@ -228,6 +228,11 @@ public sealed class FrontierArt : IDisposable
         return root;
     }
 
+    public Transform Render(Transform parent, Batch batch, string name)
+    {
+        return Render(parent, Compile(batch, name), name);
+    }
+
     public Material Coating(int palette)
     {
         return Material(Paints[Mathf.Clamp(palette, 0, 3)], .18f);

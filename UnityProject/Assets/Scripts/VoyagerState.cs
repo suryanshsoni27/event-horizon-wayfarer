@@ -53,6 +53,7 @@ public sealed class VoyagerState
     public List<FactionAgenda> agendas = new List<FactionAgenda>();
     public List<SupplyRoute> routes = new List<SupplyRoute>();
     public Crisis crisis = new Crisis();
+    public DawnportJobs.Progress dawnport;
 
     [Serializable]
     public sealed class ColonyPolicy
@@ -608,6 +609,7 @@ public sealed class VoyagerState
             || recordedWars.Count > 10000
             || victories == null
             || crisis == null
+            || !dawnport.Validate()
         )
             return false;
         foreach (

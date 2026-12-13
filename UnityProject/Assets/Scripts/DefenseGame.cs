@@ -1004,6 +1004,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearDawnport();
         CivilResetFlight();
         ResetRover();
         if (surface != null)
@@ -1658,8 +1659,11 @@ public sealed partial class DefenseGame : MonoBehaviour
         shotCooldown -= delta;
         noticeTime -= delta;
         flash = Mathf.Max(0, flash - delta * 2);
+        float surfaceDelta = Mathf.Min(delta, .1f);
+        bool surfaceActive = !paused && !upgradeOpen && outcome == "";
+        DawnportTick(surfaceDelta, surfaceActive);
         if (surface != null)
-            surface.Tick(Mathf.Min(delta, .1f), !paused && !upgradeOpen && outcome == "");
+            surface.Tick(surfaceDelta, surfaceActive);
         if (!paused && outcome == "")
         {
             if (recording)
@@ -1678,6 +1682,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             }
             else if (
                 !SurfaceVehicle
+                && !PortAirspace
                 && !orbit
                 && (!PointerUI() || PadMode)
                 && !releaseFire
@@ -1696,7 +1701,7 @@ public sealed partial class DefenseGame : MonoBehaviour
                 accumulator -= .01f;
             }
             foreach (var a in agents)
-                if (a.status == 0 && !SurfaceVehicle)
+                if (a.status == 0 && !SurfaceVehicle && !PortAirspace)
                 {
                     a.planTime -= delta;
                     if (a.planTime <= 0)
@@ -1721,8 +1726,8 @@ public sealed partial class DefenseGame : MonoBehaviour
         for (int i = 0; i < agents.Length; i++)
         {
             var a = agents[i];
-            a.root.gameObject.SetActive(a.status == 0 && !SurfaceVehicle);
-            a.trail.enabled = ShowTelemetry && !SurfaceVehicle;
+            a.root.gameObject.SetActive(a.status == 0 && !SurfaceVehicle && !PortAirspace);
+            a.trail.enabled = ShowTelemetry && !SurfaceVehicle && !PortAirspace;
             if (i != 0)
             {
                 a.root.position = Pos(a.state);
@@ -1841,6 +1846,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         }
         expedition.FootStep(dt);
         CivilContacts();
+        DawnportContacts();
         if (!legacyUniverse)
             cam.transform.position +=
                 (expedition.OnFoot ? expedition.Focus : Pos(player)) - cameraFocusBefore;
@@ -1850,7 +1856,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             surface.Step(dt);
             return;
         }
-        if (RoverDeployed)
+        if (RoverDeployed || PortAirspace)
             return;
         for (int i = 0; i < agents.Length; i++)
         {
@@ -2316,7 +2322,10 @@ public sealed partial class DefenseGame : MonoBehaviour
                 1 - Mathf.Exp(-6 * Mathf.Min(dt, .1f))
             );
         }
+        if (GroundActive || RoverDeployed)
+            cam.transform.position = ClearDawnportCamera(p, cam.transform.position);
         expedition.CameraClearance();
+        dawnport?.Architecture.UpdateKioskLabels(cam.transform.position);
         foreach (var h in world.holes)
             if (Vector3.Distance(cam.transform.position, h.P) < (float)h.capture * 1.23f)
                 cam.transform.position =
@@ -2488,7 +2497,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
-        if (!ready || beautyShot)
+        if (!ready || beautyShot || dawnportPhoto)
             return;
         if (ecologyShowcase)
         {

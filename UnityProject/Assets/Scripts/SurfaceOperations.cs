@@ -348,6 +348,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     // Keep approaches and objective-to-objective walking corridors free of large generated props.
     public bool ReservedApproach(PlanetExpedition.Planet p, Vector3 local, float radius)
     {
+        if (p != null && game.DawnportEnabled && DawnportLayout.Reserves(p, local, radius))
+            return true;
         if (p == null || !records.TryGetValue(p.key, out var e))
             return false;
         if (Vector3.Distance(local, e.anchor) < 8 + radius)
@@ -379,15 +381,18 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 Planet = p;
                 if (!records.TryGetValue(p.key, out var state))
                 {
+                    Vector3 landing = ground.Focus - p.body.P;
                     state = new Expedition
                     {
                         key = p.key,
                         name = p.name,
-                        anchor = ground.Focus - p.body.P,
+                        anchor = game.DawnportEnabled
+                            ? DawnportLayout.ExpeditionAnchor(p, landing)
+                            : landing,
                     };
                     records.Add(p.key, state);
                     Current = state;
-                    Vector3 t = PlanetExpedition.SurfaceTangent(Up(ground.Focus), game.ShipForward);
+                    Vector3 t = ExpeditionHeading(state.anchor);
                     Vector3 anchor = p.body.P + state.anchor;
                     AddSite("RECORDER", Offset(anchor, t, -13, 21));
                     AddSite("SPECIMEN", Offset(anchor, t, 13, 26));
@@ -424,7 +429,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             Planet = null;
         }
         wasOnFoot = ground.OnFoot;
-        rifle.gameObject.SetActive(ground.OnFoot);
+        rifle.gameObject.SetActive(ground.OnFoot && !game.InDawnportSafety);
         if (!ground.OnFoot)
         {
             HoldProgress = 0;
@@ -457,10 +462,19 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         {
             Current.initialSpawned = true;
             Vector3 anchor = Planet.body.P + Current.anchor;
-            Vector3 t = PlanetExpedition.SurfaceTangent(Up(anchor), game.ShipForward);
+            Vector3 t = ExpeditionHeading(Current.anchor);
             Spawn(0, Offset(anchor, t, -21, 36));
             Spawn(1, Offset(anchor, t, 31, 49));
         }
+    }
+
+    Vector3 ExpeditionHeading(Vector3 anchor)
+    {
+        Vector3 heading =
+            game.DawnportEnabled && DawnportLayout.Near(Planet, anchor, 225)
+                ? DawnportLayout.Forward
+                : game.ShipForward;
+        return PlanetExpedition.SurfaceTangent(anchor.normalized, heading);
     }
 
     void Detach()
@@ -644,12 +658,13 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             Scripted && ScriptAim.sqrMagnitude > .1f
                 ? (ScriptAim - camera.transform.position).normalized
                 : camera.transform.forward;
+        bool armed = !game.InDawnportSafety;
         ground.CombatPose(
-            true,
+            armed,
             ReloadTime,
             HoldProgress > 0,
-            aim,
-            Scripted ? ScriptFire : game.CrewFire || game.CrewAim
+            armed ? aim : Vector3.zero,
+            armed && (Scripted ? ScriptFire : game.CrewFire || game.CrewAim)
         );
         if (ground.Motion == null)
         {
@@ -672,7 +687,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             if (ReloadTime == 0)
                 Ammo = 24;
         }
-        if (!Scripted)
+        if (armed && !Scripted)
         {
             if (game.CrewReload)
                 Reload();
@@ -681,9 +696,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             if (!game.GroundFireBlocked && game.CrewFire)
                 Shoot(camera.transform.position, camera.transform.forward);
         }
-        else if (ScriptFire)
+        else if (armed && ScriptFire)
             Shoot(camera.transform.position, aim);
-        Interact(Scripted ? ScriptInteract : game.CrewInteract, dt);
+        Interact(armed && (Scripted ? ScriptInteract : game.CrewInteract), dt);
         for (int i = effects.Count - 1; i >= 0; i--)
         {
             var e = effects[i];
@@ -711,6 +726,12 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             return;
         ReloadTime = 1.45f;
         game.GroundNotice("RELOADING / 1.45s");
+    }
+
+    public void Resupply()
+    {
+        Ammo = 24;
+        ReloadTime = 0;
     }
 
     public float RayLimit(Vector3 origin, Vector3 direction, float length)
@@ -1078,7 +1099,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
 
     public void Step(float dt)
     {
-        if (Current == null || !ground.OnFoot)
+        if (Current == null || !ground.OnFoot || game.InDawnportSafety)
             return;
         Current.age += dt;
         var relay = Current.sites[4];

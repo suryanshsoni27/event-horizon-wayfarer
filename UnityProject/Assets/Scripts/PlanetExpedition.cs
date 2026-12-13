@@ -474,6 +474,8 @@ public sealed class PlanetExpedition : MonoBehaviour
         mat.SetTexture("_RockTex", Resources.Load<Texture2D>("Surfaces/rock_diff"));
         mat.SetTexture("_GrassNormal", Resources.Load<Texture2D>("Surfaces/grass_normal"));
         mat.SetTexture("_RockNormal", Resources.Load<Texture2D>("Surfaces/rock_normal"));
+        if (key == "HOME" && radius > 100)
+            DawnportLayout.PaintTerrain(mat);
         PlanetTerrainLOD lod = null;
         if (radius > 100)
         {
@@ -941,7 +943,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             f = Quaternion.AngleAxis(footYaw, up0) * f;
             Vector3 side = Vector3.Cross(up0, f).normalized,
                 aim = Quaternion.AngleAxis(footPitch, side) * f;
-            bool aiming = game.CrewAim,
+            bool aiming = game.CrewAim && !game.InDawnportSafety,
                 running = Sprinting && Speed > 2;
             float range =
                 aiming ? 3

@@ -1,0 +1,14 @@
+{
+  "device": "Apple M4",
+  "width": 1920,
+  "height": 1080,
+  "quality": 2,
+  "residents": 48,
+  "samples": 360,
+  "fps": 59.66803741455078,
+  "p95Ms": 16.997249603271484,
+  "worstMs": 32.34421157836914,
+  "travelledMetres": 11.265580177307129,
+  "crowdMetres": 348.19573974609375,
+  "trafficMetres": 72.49307250976562
+}

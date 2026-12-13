@@ -434,6 +434,17 @@ public sealed partial class DefenseGame
         landingAssist = false;
         cruiseBraking = false;
         Port port = Chosen;
+        if (DawnportEnabled && port.key == "HOME")
+        {
+            Vector3 normal = DawnportLayout.Direction(port.radius, DawnportLayout.LandingPad);
+            CivilRoute(
+                port.global + normal * (port.radius + 350),
+                "PELAGOS / DAWNPORT",
+                port,
+                normal
+            );
+            return;
+        }
         routeWaypoints.Clear();
         routeLeg = 0;
         GalacticPoint current = GlobalPosition;
@@ -498,7 +509,11 @@ public sealed partial class DefenseGame
             cruising = false;
             arrivalCount++;
             throttle = 0;
-            Notice("Arrived at " + destinationName + ". Manual flight restored.");
+            Notice(
+                destinationName == "PELAGOS / DAWNPORT"
+                    ? "Above the Dawnport landing pad. K / D-pad up engages VTOL descent."
+                    : "Arrived at " + destinationName + ". Manual flight restored."
+            );
         }
 
         return space == null
@@ -625,9 +640,11 @@ public sealed partial class DefenseGame
                     (chartPort == i ? "● " : "")
                         + port.name
                         + (
-                            SurfaceEcology.Civilization(port.key) == SurfaceEcology.Society.Wildlife
+                            DawnportEnabled && port.key == "HOME" ? " / DAWNPORT"
+                            : SurfaceEcology.Civilization(port.key)
+                            == SurfaceEcology.Society.Wildlife
                                 ? ""
-                                : " [INHABITED]"
+                            : " [INHABITED]"
                         )
                         + " / "
                         + Range(WorldDistance(GlobalPosition, port.global)),
@@ -641,8 +658,9 @@ public sealed partial class DefenseGame
         Label(
             930,
             650,
-            target.hole
-                ? "Black-hole approach. Stay outside the capture boundary."
+            target.hole ? "Black-hole approach. Stay outside the capture boundary."
+                : DawnportEnabled && target.key == "HOME"
+                    ? "Dawnport approach / dispatch, rover freight and repairs"
                 : "Whole planet / "
                     + (
                         SurfaceEcology.Civilization(target.key) == SurfaceEcology.Society.Wildlife

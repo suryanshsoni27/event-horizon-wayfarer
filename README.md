@@ -2,11 +2,17 @@
 
 A Unity space-adventure and civilization prototype with a custom C++ physics core, locally trained NPC motion predictions, whole planets, alien expeditions, a crew rover, ship design, city construction, native rocket launches, planetary wars and a Dyson collector project. Built while learning Unity and experimenting with AI-assisted development.
 
-[![Skinned expedition character](docs/media/animation-walk.png)](docs/media/wayfarer-animation.mp4)
+[![Dawnport, the inhabited spaceport on Pelagos](docs/media/dawnport-approach.jpg)](docs/DAWNPORT.md)
 
-**[Download the Mac game — v0.9.2](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.9.2)** · **[Watch the character animation demo](docs/media/wayfarer-animation.mp4)** · **[Player guide](docs/TWELVE_HORIZONS.md)**
+**[Download v0.10.0 for Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.10.0)** · **[Explore Dawnport](docs/DAWNPORT.md)** · **[Campaign guide](docs/TWELVE_HORIZONS.md)**
 
 macOS / Apple Silicon · Keyboard/mouse or DualSense · Local play with no API key
+
+## v0.10.0 · Dawnport
+
+Land at a staffed coastal spaceport on Pelagos. Up to 48 residents walk between the stalls, freight desks, and workshops, with time to stop and talk. Hover haulers yield to pedestrians and courier drones fly overhead. Take four local jobs, run freight in the six-wheel rover, or spend alloy at the service garage.
+
+The port adds a skyline with a traffic-control tower and skybridge, a working market, reflective facades, paved crossings, planted streets, and an illustrated arrivals gate. New campaigns open above the landing pad. Existing campaigns can return via **Pelagos / Dawnport** in the atlas. Pause Back resumes play, surface contacts follow the player, and the on-foot camera clears solid buildings. [Controls, screenshots, and validation](docs/DAWNPORT.md).
 
 ## v0.9.2: controller and campaign input repairs
 

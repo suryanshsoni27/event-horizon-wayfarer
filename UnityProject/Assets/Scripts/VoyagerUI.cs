@@ -224,10 +224,13 @@ public sealed partial class DefenseGame
         if (
             voyagerPanel != VoyagerPanel.Home
             && voyagerPanel != VoyagerPanel.Defeat
+            && rebindAction < 0
+            && rebindKey < 0
             && VButton(new Rect(1270, 59, 270, 54), "CIRCLE / BACK")
         )
         {
-            OpenVoyager(campaignStarted ? VoyagerPanel.Pause : VoyagerPanel.Home);
+            BackVoyager();
+            return true;
         }
         if (voyagerRecord)
             VText(
@@ -1082,7 +1085,7 @@ public sealed partial class DefenseGame
         if (voyager.chapter == 0)
         {
             if (!voyager.landed)
-                return "VTOL approach / descend to Pelagos. K / D-pad up toggles assistance.";
+                return "VTOL approach to Dawnport. K / D-pad up toggles assistance.";
             if (!voyager.tires)
                 return "Park, then deploy tires: 6 / D-pad down.";
             if (!voyager.walked)
@@ -1204,10 +1207,14 @@ public sealed partial class DefenseGame
             CampaignChapters.Progress(voyager.chapter, voyager, civilization),
             vCyan
         );
-        VBox(new Rect(1020, 130, 540, 143), new Color(.012f, .034f, .055f, .94f));
-        VText(new Rect(1040, 143, 495, 32), "CURRENT CHAPTER", VoyagerFont.Small, vGold);
-        VText(new Rect(1040, 182, 490, 86), JourneyInstruction(), VoyagerFont.Body);
-        if (surface != null && GroundActive)
+        bool inPort = DrawDawnportHUD();
+        if (!inPort)
+        {
+            VBox(new Rect(1020, 130, 540, 143), new Color(.012f, .034f, .055f, .94f));
+            VText(new Rect(1040, 143, 495, 32), "CURRENT CHAPTER", VoyagerFont.Small, vGold);
+            VText(new Rect(1040, 182, 490, 86), JourneyInstruction(), VoyagerFont.Body);
+        }
+        if (surface != null && GroundActive && !inPort)
             surface.Draw(false);
         if (GroundActive)
             VMarker(
@@ -1264,7 +1271,9 @@ public sealed partial class DefenseGame
         );
         VText(
             new Rect(45, 952, 1510, 35),
-            GroundActive
+            inPort && GroundActive
+                    ? "L3 run / R1 interact / Triangle board / L1 expedition journal / Options menu"
+                : GroundActive
                     ? "L3 run / Cross hop / R2 fire / R1 interact / Triangle board / D-pad down civilization / Options menu"
                 : RoverDeployed
                     ? "R2 drive / L2 reverse / left stick steer / Triangle exit / D-pad down tires / L3 civilization / Options menu"
