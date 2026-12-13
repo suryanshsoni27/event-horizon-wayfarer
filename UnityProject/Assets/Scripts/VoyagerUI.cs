@@ -216,6 +216,11 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (voyagerPanel == VoyagerPanel.Rally)
+        {
+            DrawRallyEntry();
+            return true;
+        }
         if (voyagerPanel == VoyagerPanel.Home || voyagerPanel == VoyagerPanel.Stormbreak)
         {
             DrawFlightCommand(voyagerPanel == VoyagerPanel.Home);
@@ -302,9 +307,11 @@ public sealed partial class DefenseGame
             "FACE FLIGHT / CAMERA SETUP",
             "SAVE & QUIT",
             "FLIGHT OPERATIONS / STORMBREAK",
+            "COAST CUP / ROVER RACING",
+            "UMBRA / ORBITAL SURVEY",
         };
         for (int i = 0; i < choices.Length; i++)
-            if (VButton(new Rect(78, 199 + i * 61, 610, 54), choices[i], voyagerSelection == i))
+            if (VButton(new Rect(78, 192 + i * 53, 610, 48), choices[i], voyagerSelection == i))
             {
                 voyagerSelection = i;
                 VoyagerPrimary();
@@ -1044,6 +1051,10 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (DrawSurveyInstruments())
+            return true;
+        if (DrawCoastDrivingHUD())
+            return true;
         if (flightFrameVisible && !paused && !inTidal)
         {
             DrawRescueInstruments(flightFrame);
@@ -1117,6 +1128,14 @@ public sealed partial class DefenseGame
             vCyan
         );
         bool inPort = DrawDawnportHUD();
+        if (AtCoastGrid())
+        {
+            string checkIn = PadMode
+                ? ControlHints("R1  Enter Coast Cup")
+                : preferences.Key(KeyCode.E) + "  Enter Coast Cup";
+            if (FlightButton(new Rect(564, 710, 470, 48), checkIn, true))
+                OpenRallyEntry();
+        }
         bool localStory = !inPort && DrawStoryHUD();
         if (!inPort && !localStory)
         {

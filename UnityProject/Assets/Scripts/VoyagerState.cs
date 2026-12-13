@@ -55,6 +55,11 @@ public sealed class VoyagerState
     public Crisis crisis = new Crisis();
     public DawnportJobs.Progress dawnport;
     public StormbreakRun stormbreak;
+    public RallyRecord rally;
+    public bool umbraSurvey,
+        umbraPublished;
+    public int umbraPlate;
+    public float umbraExposure;
     public bool regionalGravity;
     public List<PlanetStory.Visit> chronicles;
 
@@ -614,6 +619,14 @@ public sealed class VoyagerState
             || crisis == null
             || !dawnport.Validate()
             || !stormbreak.Validate()
+            || !rally.Validate()
+            || umbraPlate < 0
+            || umbraPlate > 3
+            || umbraSurvey && umbraPlate >= 3
+            || !Finite(umbraExposure)
+            || umbraExposure < 0
+            || umbraExposure > 1.8f
+            || (stormbreak.IsLive && rally.IsLive)
             || !PlanetStory.ValidVisits(chronicles)
         )
             return false;

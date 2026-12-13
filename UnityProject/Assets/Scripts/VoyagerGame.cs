@@ -21,6 +21,7 @@ public sealed partial class DefenseGame
         Defeat,
         HeadPilot,
         Stormbreak,
+        Rally,
     }
 
     VoyagerState voyager;
@@ -171,7 +172,10 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--stormbreak-qa") >= 0 ? StormbreakChecks()
+                Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
+                : Array.IndexOf(args, "--rally-film") >= 0 ? CoastCupCapture(false)
+                : Array.IndexOf(args, "--rally-qa") >= 0 ? RallyChecks()
+                : Array.IndexOf(args, "--stormbreak-qa") >= 0 ? StormbreakChecks()
                 : Array.IndexOf(args, "--chronicles-qa") >= 0 ? ChronicleChecks()
                 : Array.IndexOf(args, "--dawnport-qa") >= 0 ? DawnportChecks()
                 : Array.IndexOf(args, "--controller-campaign-qa") >= 0 ? ControllerCampaignChecks()
@@ -185,7 +189,8 @@ public sealed partial class DefenseGame
             );
         else if (voyagerBenchmark)
             StartCoroutine(
-                Array.IndexOf(args, "--stormbreak-benchmark") >= 0 ? StormbreakBenchmark()
+                Array.IndexOf(args, "--rally-benchmark") >= 0 ? CoastCupCapture(true)
+                : Array.IndexOf(args, "--stormbreak-benchmark") >= 0 ? StormbreakBenchmark()
                 : Array.IndexOf(args, "--chronicles-benchmark") >= 0 ? ChronicleBenchmark()
                 : Array.IndexOf(args, "--dawnport-benchmark") >= 0 ? DawnportBenchmark()
                 : Array.IndexOf(args, "--inhabited-worlds-benchmark") >= 0
@@ -230,6 +235,7 @@ public sealed partial class DefenseGame
             salvageCount = salvageCount,
             wheels = wheelsRequested,
             wheelDeployment = wheelDeployment,
+            roverCameraMode = roverCameraMode,
             roverYaw = roverCameraYaw,
             roverPitch = roverCameraPitch,
             flightAssist = flightAssist,
@@ -368,6 +374,7 @@ public sealed partial class DefenseGame
         arrivalCount = data.arrivals;
         wheelsRequested = data.wheels;
         wheelDeployment = data.wheelDeployment;
+        roverCameraMode = data.roverCameraMode;
         roverCameraYaw = data.roverYaw;
         roverCameraPitch = data.roverPitch;
         roverBrake = true;
@@ -425,14 +432,8 @@ public sealed partial class DefenseGame
             Vector3.up,
             (root.position - planet.body.P).normalized
         );
-        var flame = new GameObject("Rocket / restored exhaust").AddComponent<LineRenderer>();
-        flame.transform.SetParent(root, false);
-        flame.useWorldSpace = false;
-        flame.positionCount = 2;
-        flame.SetPositions(new[] { Vector3.up, Vector3.down * 12 });
-        flame.startWidth = 1.2f;
-        flame.endWidth = 4;
-        flame.sharedMaterial = frontierArt.beamOrange;
+        var visual = root.GetComponent<AuroraLaunchArt>();
+        visual.Power(saved.age, expedition.Alt(root.position), Vel(saved.state).magnitude, quality);
         civilRockets.Add(
             new CivilRocket
             {
@@ -442,7 +443,7 @@ public sealed partial class DefenseGame
                 maxAltitude = saved.altitude,
                 credited = saved.credited,
                 root = root,
-                flame = flame,
+                art = visual,
             }
         );
     }
@@ -569,6 +570,11 @@ public sealed partial class DefenseGame
 
     void BackVoyager()
     {
+        if (voyagerPanel == VoyagerPanel.Rally)
+        {
+            BackRallyEntry();
+            return;
+        }
         if (voyagerPanel == VoyagerPanel.Stormbreak)
         {
             BackOperation();
@@ -625,6 +631,11 @@ public sealed partial class DefenseGame
             OpenVoyager(VoyagerPanel.Defeat);
         if (voyagerPanel == VoyagerPanel.None)
         {
+            if (AtCoastGrid() && (GameKeyDown(KeyCode.E) || PadDown(PilotInput.Button.R1)))
+            {
+                OpenRallyEntry();
+                return true;
+            }
             if (GameKeyDown(KeyCode.F5))
             {
                 Toast(SaveCampaign() ? "Checkpoint saved" : saveStatus);
@@ -690,7 +701,12 @@ public sealed partial class DefenseGame
                 HeadPilotAction(voyagerSelection, direction);
         }
         if (voyagerPanel == VoyagerPanel.Pause)
-            voyagerSelection = (voyagerSelection + 11) % 11;
+            voyagerSelection = (voyagerSelection + 13) % 13;
+        if (voyagerPanel == VoyagerPanel.Rally)
+        {
+            int count = RallyEntryRows();
+            voyagerSelection = (voyagerSelection + count) % count;
+        }
         if (voyagerPanel == VoyagerPanel.Stormbreak)
         {
             int count = OperationRows();
@@ -762,6 +778,11 @@ public sealed partial class DefenseGame
             HeadPilotAction(voyagerSelection);
             return;
         }
+        if (voyagerPanel == VoyagerPanel.Rally)
+        {
+            RallyEntryPrimary();
+            return;
+        }
         if (voyagerPanel == VoyagerPanel.Stormbreak)
         {
             OperationPrimary();
@@ -808,6 +829,12 @@ public sealed partial class DefenseGame
                     break;
                 case 8:
                     OpenVoyager(VoyagerPanel.HeadPilot);
+                    break;
+                case 12:
+                    EnterUmbraOrbit();
+                    break;
+                case 11:
+                    OpenRallyEntry();
                     break;
                 case 10:
                     OpenOperation();
@@ -995,9 +1022,19 @@ public sealed partial class DefenseGame
 
     public float CityAltitude(Vector3 point, float native)
     {
-        return voyager != null && civilizationScene != null
-            ? civilizationScene.FloorAltitude(point, native)
-            : native;
+        float altitude =
+            voyager != null && civilizationScene != null
+                ? civilizationScene.FloorAltitude(point, native)
+                : native;
+        if (
+            coastDistrict != null
+            && DawnportRallyCourse.RoadPoint(coastPlanet, point, out var road)
+        )
+            altitude = Mathf.Min(
+                altitude,
+                Vector3.Dot(point - road, (point - coastPlanet.body.P).normalized)
+            );
+        return altitude;
     }
 
     public float EffectsVolume
@@ -1035,11 +1072,25 @@ public sealed partial class DefenseGame
         chapterBanner = Mathf.Max(0, chapterBanner - dt);
         hitFeedback = Mathf.Max(0, hitFeedback - dt);
         if (hitFeedback <= 0)
-            StopRumble();
+        {
+            if (!paused && RoverReady && !GroundActive && roverSlip > 0.25f)
+                Rumble(roverSlip * 0.18f, roverSlip * 0.28f);
+            else
+                StopRumble();
+        }
         else if (preferences.motion)
             cam.transform.position +=
                 cam.transform.right * (Mathf.Sin(Time.unscaledTime * 58) * hitFeedback * .04f);
         if (voyagerAudio != null)
+        {
+            voyagerAudio.DriveMix(
+                !paused && RoverReady && !GroundActive,
+                Vel(player).magnitude,
+                roverDrive,
+                roverSlip,
+                roverSurface,
+                elapsed
+            );
             voyagerAudio.Tick(
                 elapsed,
                 !paused && campaignStarted,
@@ -1064,6 +1115,7 @@ public sealed partial class DefenseGame
                             )
                         )
             );
+        }
         if (!campaignStarted || paused || outcome != "" || inTidal)
             return;
         if (frameTimes.Count >= 3600)

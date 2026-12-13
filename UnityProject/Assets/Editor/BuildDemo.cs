@@ -7,6 +7,9 @@ using UnityEngine.Rendering.Universal;
 
 public static class BuildDemo
 {
+    static bool SurfaceDataMap(string path) =>
+        path.Contains("_normal") || path.Contains("_arm") || path.Contains("_surface");
+
     public static void Build()
     {
         PlayerSettings.colorSpace = ColorSpace.Linear;
@@ -22,7 +25,7 @@ public static class BuildDemo
             if (importer == null)
                 continue;
             importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = !path.Contains("_normal");
+            importer.sRGBTexture = !SurfaceDataMap(path);
             importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.filterMode = FilterMode.Trilinear;
@@ -189,8 +192,7 @@ public static class BuildDemo
             if (importer == null)
                 continue;
             int maxSize = importer.assetPath.EndsWith("_v1.png") ? 2048 : 1024;
-            bool dataMap =
-                importer.assetPath.Contains("normal") || importer.assetPath.Contains("_arm");
+            bool dataMap = SurfaceDataMap(importer.assetPath);
             bool changed =
                 importer.sRGBTexture == dataMap
                 || importer.anisoLevel != 8
@@ -205,7 +207,7 @@ public static class BuildDemo
             if (changed)
                 importer.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion = "0.12.0";
+        PlayerSettings.bundleVersion = "0.13.0";
         PlayerSettings.enableFrameTimingStats = true;
         PlayerSettings.companyName = "Orbital Field Lab";
         PlayerSettings.productName = "Event Horizon";

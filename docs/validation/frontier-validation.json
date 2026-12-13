@@ -1,0 +1,69 @@
+{
+  "version": "0.13.0",
+  "platform": "Apple Silicon macOS / Unity 6000.6.10f1",
+  "finishedUtc": "2026-12-13T04:17:33.286052+00:00",
+  "totalChecks": 864,
+  "suites": {
+    "animation": 29,
+    "inhabited-worlds": 50,
+    "cinematic-art": 42,
+    "ecology": 49,
+    "head-pilot": 50,
+    "production": 33,
+    "voyager": 87,
+    "civilization": 64,
+    "game": 29,
+    "planet": 20,
+    "expanse": 33,
+    "surface": 33,
+    "cosmos": 28,
+    "input-controller": 51,
+    "input-campaign": 44,
+    "dawnport": 41,
+    "planet-chronicles": 74,
+    "stormbreak": 66,
+    "coast-cup": 23,
+    "frontier-art-and-survey": 18
+  },
+  "physicalControllerVerified": false,
+  "tour": {
+    "capture": "Packaged Unity player. Continuous gamepad-driven race with ordinary driving cameras and HUD, a playable survey, and directed photomode views. Stereo sound comes from each source frame.",
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "frames": 1140,
+    "seconds": 47.5,
+    "stereoChannels": 2,
+    "raceSourceFrames": 900,
+    "worldSourceFrames": 735
+  },
+  "benchmark": {
+    "device": "Apple M4",
+    "width": 1920,
+    "height": 1080,
+    "frames": 420,
+    "visibleRivalFrames": 420,
+    "renderScale": 1.0,
+    "fps": 51.223445892333984,
+    "p95Ms": 33.695220947265625,
+    "p99Ms": 52.677154541015625,
+    "worstMs": 69.88525390625
+  },
+  "race": {
+    "gates": 17,
+    "place": 1,
+    "seconds": 85.86993408203125,
+    "travel": 1577.068115234375,
+    "peakSpeed": 19.284557342529297,
+    "lowestPlace": 2,
+    "firstPrizeAlloy": 125.0,
+    "firstPrizeScience": 20.0
+  },
+  "residents": {
+    "residents": 48,
+    "visibleRoles": 6,
+    "heldEquipment": 26,
+    "atWork": 5,
+    "interacting": 10
+  }
+}

@@ -199,7 +199,8 @@ public sealed class CivilizationScene : MonoBehaviour
                     if (show && view.rocket == null)
                     {
                         view.rocket = art.Rocket(view.root);
-                        view.rocket.localPosition = Vector3.up * .6f;
+                        view.rocket.localPosition = Vector3.up * AuroraGroundSupport.IgnitionHeight;
+                        view.rocket.localRotation = Quaternion.Euler(0, -d.yaw, 0);
                     }
                     if (view.rocket != null)
                     {
@@ -216,15 +217,32 @@ public sealed class CivilizationScene : MonoBehaviour
             if (p != null && cityRoots.TryGetValue(c.key, out var r))
                 foreach (var d in c.districts)
                     if (d.kind != 0 && roadsBuilt.Add(d.id))
-                        BuildRoad(r, p, c.anchor, d.normal);
+                        BuildRoad(r, p, c.anchor, d);
         }
         SyncRivals(model, focus);
         SyncTraffic(model, focus);
         SyncDyson(model);
     }
 
-    void BuildRoad(Transform parent, PlanetExpedition.Planet p, Vector3 from, Vector3 to)
+    void BuildRoad(
+        Transform parent,
+        PlanetExpedition.Planet p,
+        Vector3 from,
+        CivilizationModel.District destination
+    )
     {
+        Vector3 to = destination.normal;
+        if (destination.kind == 5)
+        {
+            // The yard has its own service lanes. Incoming traffic stops at the concrete hardstand.
+            float arc =
+                Mathf.Atan2(Vector3.Cross(from, to).magnitude, Vector3.Dot(from, to))
+                * (float)p.body.radius;
+            float stop = Mathf.Clamp01(
+                1 - (art.Radius(destination.kind) - .7f) / Mathf.Max(.1f, arc)
+            );
+            to = Vector3.Slerp(from, to, stop).normalized;
+        }
         var vertices = new List<Vector3>();
         var normals = new List<Vector3>();
         var triangles = new List<int>();

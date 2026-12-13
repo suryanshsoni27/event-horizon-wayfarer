@@ -1,0 +1,20 @@
+{
+  "selected_umbra_survey_via_controller": true,
+  "native_close_orbit_and_live_light_solver": true,
+  "packed_accretion_map_in_player": true,
+  "controller_exposed_three_spectra_in_moving_orbit": true,
+  "survey_publication_persists": true,
+  "controller_cycles_cabin_bonnet_and_chase": true,
+  "six_contact_wheels_and_modelled_vehicle": true,
+  "coast_has_drivable_mesh_and_physical_set_pieces": true,
+  "port_citizens_present_at_street_level": true,
+  "street_portrait_tracks_live_named_skeleton": true,
+  "arid_planet_and_authored_site_stream": true,
+  "cinder_scanned_rock_and_arid_cover": true,
+  "frozen_planet_and_authored_site_stream": true,
+  "nivalis_scanned_rock_and_frozen_cover": true,
+  "fabricated_and_launched_native_survey_vehicle": true,
+  "launcher_nozzles_light_in_flight": true,
+  "strap_on_boosters_separated_in_powered_flight": true,
+  "rocket_gains_altitude_during_shots": true
+}

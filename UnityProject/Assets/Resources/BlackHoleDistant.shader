@@ -21,6 +21,7 @@ Shader "Orbit/BlackHoleDistant"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Accretion.hlsl"
             struct A
             {
                 float4 p : POSITION;
@@ -31,7 +32,7 @@ Shader "Orbit/BlackHoleDistant"
                 float4 p : SV_POSITION;
                 float2 uv : TEXCOORD0;
             };
-            float _Inclination;
+            float _Inclination, _ViewAzimuth;
             V vert(A i)
             {
                 V o;
@@ -46,23 +47,31 @@ Shader "Orbit/BlackHoleDistant"
                 if (r > 8.8)
                     discard;
                 // Angular LOD only: nearby views use the numerical Schwarzschild solver.
-                float tilt = max(.17, abs(_Inclination)), diskR = length(float2(p.x, p.y / tilt));
-                float phi = atan2(p.y / tilt, p.x) - _Time.y * .13;
-                float grain =
-                    .68 + .20 * sin(phi * 17 + diskR * 8 + sin(phi * 5)) + .1 * sin(phi * 37 - diskR * 19);
-                float annulus = smoothstep(2.8, 3.3, diskR) * (1 - smoothstep(6.9, 8.3, diskR)) * grain;
-                float lensR = length(float2(p.x, p.y * 1.05)), arc = exp(-pow((lensR - 3.05) / .25, 2)) *
-                                                                     smoothstep(.35, 1.3, p.y) *
-                                                                     (.3 + .7 * (1 - tilt));
-                float photon = exp(-pow((r - 2.62) / .065, 2));
-                float front = step(p.y, 0);
-                annulus *= r < 2.58 ? front : 1;
-                float energy = annulus + arc * .65 + photon * .8;
-                float3 heat = lerp(float3(1.8, .25, .04), float3(3.2, 1.7, .65), saturate(1 - (diskR - 3) / 5));
-                if (r < 2.56 && annulus < .02)
-                    return half4(0, 0, 0, 1);
-                float alpha = saturate(energy * 1.2);
-                return half4(heat * energy, alpha);
+                float tilt = max(.14, abs(_Inclination));
+                float diskR = length(float2(p.x, p.y / tilt));
+                float phi = atan2(-p.y / tilt, p.x) + _ViewAzimuth;
+                float projected = sqrt(saturate(1 - tilt * tilt));
+                float side = sign(_Inclination);
+                float apparentPixel = max(.004, length(fwidth(p)));
+                float mip = clamp(log2(max(1., apparentPixel * 44.)), 0., 5.);
+                float4 gas =
+                    AccretionGas(max(3.0001, diskR), phi, -projected * p.x / max(1., diskR), tilt, mip);
+                gas.a *= smoothstep(2.95, 3.15, diskR) * (1 - smoothstep(7.65, 8.1, diskR));
+                float front = step(p.y * side, 0);
+                float silhouette = 1 - smoothstep(2.565 - apparentPixel, 2.565 + apparentPixel, r);
+                gas.a *= 1 - silhouette * (1 - front);
+                float lensR = length(float2(p.x, p.y * 1.02));
+                float angle = atan2(p.y, p.x);
+                float rimWidth = max(.037, apparentPixel * .68);
+                float photon = exp(-pow((r - 2.60) / rimWidth, 2)) * min(1., .10 / rimWidth);
+                float backArc = exp(-pow((lensR - 3.03) / (.29 + tilt * .16), 2)) *
+                                smoothstep(.05, 1.24, p.y * side) * projected;
+                float4 ring = AccretionGas(4.5 + .38 * cos(angle * 2), angle + _ViewAzimuth,
+                                           -projected * p.x / max(1., r), .55, mip + .4);
+                float arc = (backArc * .86 + photon * .51);
+                float3 premul = gas.rgb * gas.a + (1 - gas.a) * arc * ring.rgb;
+                float alpha = saturate(gas.a + (1 - gas.a) * max(silhouette, arc));
+                return half4(premul / max(.005, alpha), alpha);
             }
             ENDHLSL
         }

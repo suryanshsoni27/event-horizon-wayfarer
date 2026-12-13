@@ -183,7 +183,17 @@ public sealed partial class DefenseGame
                 }
             if (landscapeRoot != null)
                 foreach (var part in landscapeRoot.GetComponentsInChildren<MeshFilter>())
-                    foliageNormals &= ValidArtNormals(part.sharedMesh);
+                {
+                    if (ValidArtNormals(part.sharedMesh))
+                        continue;
+                    Debug.LogWarning(
+                        "Landscape mesh has invalid normals or UVs: "
+                            + part.sharedMesh.name
+                            + " on "
+                            + suffix
+                    );
+                    foliageNormals = false;
+                }
             checks["scenery_surface_normals_face_the_visible_side_" + suffix] =
                 landscapeRoot != null && foliageNormals;
             checks["landscape_geometry_and_contacts_are_bounded_" + suffix] =

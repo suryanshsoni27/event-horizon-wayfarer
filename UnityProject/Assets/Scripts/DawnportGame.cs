@@ -19,6 +19,10 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        ClearCoast();
+        if (rallyMap != null)
+            Destroy(rallyMap);
+        roverTracks?.Dispose();
         DisposeFlightPresentation();
         ClearStorySite();
         ClearDawnport();

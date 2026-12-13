@@ -21,6 +21,8 @@ public sealed class DawnportArchitecture : IDisposable
     readonly List<Bounds> obstacles = new List<Bounds>();
     readonly List<MeshRenderer> kioskLabels = new List<MeshRenderer>();
     readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
+    readonly Font letteringFont;
+    readonly Material lettering;
     readonly PlanetExpedition.Planet planet;
     readonly Vector3 origin;
     readonly Quaternion inverse = Quaternion.Inverse(DawnportLayout.Rotation);
@@ -39,6 +41,18 @@ public sealed class DawnportArchitecture : IDisposable
         Root.SetParent(planet.root.transform, false);
         Root.localPosition = origin;
         Root.localRotation = DawnportLayout.Rotation;
+        letteringFont =
+            Resources.Load<Font>("WayfarerUI/BarlowCondensed-SemiBold")
+            ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        letteringFont.RequestCharactersInTexture(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /",
+            64,
+            FontStyle.Normal
+        );
+        lettering = new Material(Resources.Load<Shader>("DawnportLettering"));
+        RefreshFont(letteringFont);
+        Font.textureRebuilt += RefreshFont;
+        owned.Add(lettering);
         art.gold.SetColor("_BaseColor", new Color(0.71f, 0.26f, 0.04f));
         art.porcelain.SetColor("_BaseColor", new Color(0.49f, 0.57f, 0.56f));
         art.porcelain.SetFloat("_Wear", 0.32f);
@@ -583,21 +597,35 @@ public sealed class DawnportArchitecture : IDisposable
         float width = Mathf.Clamp(name.Length * 0.145f + 0.17f, 0.82f, 1.84f);
         Solid(batch, p + new Vector3(0, 1.64f, 0.10f), new Vector3(width, 0.29f, 0.22f), Charcoal);
         batch.Box(p + new Vector3(0, 1.5f, 0.214f), new Vector3(width, 0.032f, 0.023f), glow);
-        kioskLabels.Add(Label(name, p + new Vector3(0, 1.65f, 0.216f), 0.057f));
+        kioskLabels.Add(Label(name, p + new Vector3(0, 1.65f, 0.224f), 0.057f, width - .14f));
     }
 
-    MeshRenderer Label(string text, Vector3 p, float size)
+    void RefreshFont(Font updated)
+    {
+        if (updated == letteringFont)
+            lettering.mainTexture = updated.material.mainTexture;
+    }
+
+    MeshRenderer Label(string text, Vector3 p, float size, float width = float.PositiveInfinity)
     {
         var label = new GameObject(text).AddComponent<TextMesh>();
         label.transform.SetParent(Root, false);
         label.transform.SetLocalPositionAndRotation(p, Quaternion.Euler(0, 180, 0));
         label.anchor = TextAnchor.MiddleCenter;
         label.alignment = TextAlignment.Center;
+        label.font = letteringFont;
         label.fontSize = 64;
-        label.characterSize = size;
+        label.characterSize = 1;
         label.color = new Color(0.84f, 0.94f, 0.95f);
         label.text = text;
         var renderer = label.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = lettering;
+        Vector3 glyphs = renderer.localBounds.size;
+        float height = size * 2.5f;
+        float scale = height / (glyphs.y > .001f ? glyphs.y : 4.8f);
+        if (glyphs.x > .001f)
+            scale = Mathf.Min(scale, width / glyphs.x);
+        label.transform.localScale = Vector3.one * scale;
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         return renderer;
@@ -628,7 +656,7 @@ public sealed class DawnportArchitecture : IDisposable
         material.SetTexture("_EmissionMap", image);
         material.SetColor("_EmissionColor", Color.white * 0.45f);
         material.EnableKeyword("_EMISSION");
-        material.SetFloat("_Cull", (float)CullMode.Off);
+        material.SetFloat("_Cull", (float)CullMode.Back);
         material.SetFloat("_Smoothness", 0.32f);
         owned.Add(mesh);
         owned.Add(material);
@@ -711,7 +739,9 @@ public sealed class DawnportArchitecture : IDisposable
         {
             Vector3 offset = viewer - label.transform.position;
             label.enabled =
-                offset.sqrMagnitude > 4 * 4 && Vector3.Dot(offset, DawnportLayout.Forward) > 0;
+                offset.sqrMagnitude < 105 * 105
+                && offset.sqrMagnitude > .24f * .24f
+                && Vector3.Dot(offset, -label.transform.forward) > 0;
         }
     }
 
@@ -723,6 +753,7 @@ public sealed class DawnportArchitecture : IDisposable
 
     public void Dispose()
     {
+        Font.textureRebuilt -= RefreshFont;
         if (Root != null)
             UnityEngine.Object.Destroy(Root.gameObject);
         art.Dispose();

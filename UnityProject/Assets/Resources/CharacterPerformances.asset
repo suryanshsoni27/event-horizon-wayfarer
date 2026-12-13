@@ -16,6 +16,7 @@ MonoBehaviour:
   female: {fileID: 919132149155446097, guid: 17ea0d8b69a774565ba1c1f5cf9dfcbf, type: 3}
   hairMale: {fileID: 919132149155446097, guid: 329d8c01a9f3b46b7b69485d87e276ff, type: 3}
   hairFemale: {fileID: 919132149155446097, guid: 1fc2b428c549549d89d81b5843566668, type: 3}
+  hairCropped: {fileID: 919132149155446097, guid: 625a6c831237a452f8c75754b767eb97, type: 3}
   upperBody: {fileID: 31900000, guid: 92b768ed275194c49b232a6dca8d9b38, type: 2}
   clips:
   - {fileID: 6426452042675443912, guid: 74297eae06986473ebef7350f0bd1cdd, type: 3}
@@ -106,6 +107,8 @@ MonoBehaviour:
   - {fileID: -3608273057025826555, guid: 80387f99e17954c90bf025a0c7f36082, type: 3}
   skinMale: {fileID: 2800000, guid: 9cd49757aa3ea4ea5b05d9832138fa07, type: 3}
   skinFemale: {fileID: 2800000, guid: 0bf80414d76a342d38fc65fd1b4156a5, type: 3}
+  skinMaleDeep: {fileID: 2800000, guid: 8739eecf1c8e4434eb5ebc5aa059c516, type: 3}
+  skinFemaleDeep: {fileID: 2800000, guid: cb7d62ef5268843ffae57ad70f8c923e, type: 3}
   normalMale: {fileID: 2800000, guid: 77f355603012647919c85fe2f31e7cbd, type: 3}
   normalFemale: {fileID: 2800000, guid: 51ad7a1a554b645bd9c7df013a7bc376, type: 3}
   eyes: {fileID: 2800000, guid: aed52abc053c74158a464b0c06ec13fa, type: 3}

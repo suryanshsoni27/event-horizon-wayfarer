@@ -1,0 +1,23 @@
+{
+  "inputs": 2059,
+  "gates": 17,
+  "place": 1,
+  "finishes": 1,
+  "wins": 1,
+  "lowestPlace": 2,
+  "highestPlace": 1,
+  "phase": "Finished",
+  "reason": "None",
+  "seconds": 85.86993408203125,
+  "firstLap": 42.4287109375,
+  "secondLap": 42.401222229003906,
+  "travel": 1577.068115234375,
+  "maxStep": 3.033946990966797,
+  "peakSpeed": 19.284557342529297,
+  "maxLateral": 4.655192852020264,
+  "minRivalSpeed": 11.545770645141602,
+  "maxRivalSpeed": 19.700000762939453,
+  "largestSteer": 1.0,
+  "firstPrizeAlloy": 125.0,
+  "firstPrizeScience": 20.0
+}

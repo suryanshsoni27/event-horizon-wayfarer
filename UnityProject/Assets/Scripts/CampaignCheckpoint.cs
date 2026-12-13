@@ -95,6 +95,7 @@ public static class CampaignFiles
 [Serializable]
 public sealed class CampaignCheckpoint
 {
+    public int roverCameraMode;
     public int landscapeVersion; // Missing in v0.3-v0.7 checkpoints: zero keeps their original terrain.
     public int version = 1,
         slot = 1,
@@ -168,7 +169,9 @@ public sealed class CampaignCheckpoint
     public bool Validate()
     {
         if (
-            landscapeVersion < 0
+            roverCameraMode < 0
+            || roverCameraMode > 2
+            || landscapeVersion < 0
             || landscapeVersion > 1
             || version != 1
             || slot < 1

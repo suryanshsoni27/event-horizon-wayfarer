@@ -22,6 +22,9 @@ public sealed class FrontierArt : IDisposable
         alienMetal;
     readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
     readonly Dictionary<string, Mesh[]> cached = new Dictionary<string, Mesh[]>();
+    Mesh surveyEngineSleeve,
+        launchPad;
+    Material launchPadFinish;
     static Mesh cube,
         cylinder,
         sphere,
@@ -252,6 +255,28 @@ public sealed class FrontierArt : IDisposable
 
     public Transform District(Transform parent, int kind, int layer = 0)
     {
+        if (kind == 5)
+        {
+            if (launchPad == null)
+            {
+                launchPad = Own(AuroraGroundSupport.Build());
+                launchPadFinish = Own(new Material(Resources.Load<Shader>("RoverCoachwork")));
+                launchPadFinish.SetTexture(
+                    "_Marks",
+                    Resources.Load<Texture2D>("WayfarerUI/AuroraHullMarks")
+                );
+                launchPadFinish.SetTexture(
+                    "_Deck",
+                    Resources.Load<Texture2D>("Surfaces/dawnport_pavement_v1")
+                );
+            }
+            var pad = new GameObject(CivilizationModel.DistrictNames[kind]);
+            pad.transform.SetParent(parent, false);
+            pad.layer = layer;
+            pad.AddComponent<MeshFilter>().sharedMesh = launchPad;
+            pad.AddComponent<MeshRenderer>().sharedMaterial = launchPadFinish;
+            return pad.transform;
+        }
         string key = "district" + kind;
         if (cached.TryGetValue(key, out var old))
             return Render(parent, old, CivilizationModel.DistrictNames[kind], layer);
@@ -346,20 +371,6 @@ public sealed class FrontierArt : IDisposable
             b.Cylinder(new Vector3(12, 10, 6), 1, 20, 0);
             b.Orb(new Vector3(12, 20, 6), new Vector3(5, 1.4f, 5), 4);
             b.Beam(new Vector3(-12, 1, 0), new Vector3(-12, 12, 0), .45f, 5);
-        }
-        else if (kind == 5)
-        {
-            b.Cylinder(new Vector3(0, .2f, 0), 16, .4f, 2);
-            b.Ring(new Vector3(0, .5f, 0), 13, .3f, 5);
-            b.Ring(new Vector3(0, .55f, 0), 7, .2f, 4);
-            for (int i = -1; i <= 1; i += 2)
-            {
-                b.Box(new Vector3(i * 19, 13, -12), new Vector3(2, 26, 3), 0);
-                b.Beam(new Vector3(i * 19, 25, -12), new Vector3(i * 5, 25, -12), 1, 5);
-                for (int j = 2; j < 26; j += 4)
-                    b.Box(new Vector3(i * 19, j, -12), new Vector3(2.4f, .3f, 3.4f), 1);
-            }
-            b.Box(new Vector3(0, 6, -19), new Vector3(18, 10, 6), 3);
         }
         else if (kind == 6)
         {
@@ -513,6 +524,9 @@ public sealed class FrontierArt : IDisposable
             b.Box(new Vector3(0, -.5f, -.45f), new Vector3(1.0f, .35f, 2.7f), 1);
         }
         HullDetail(b, type, length, width);
+        if (surveyEngineSleeve == null)
+            surveyEngineSleeve = Own(AuroraFlightMesh.ShipNozzle());
+        AuroraFlightMesh.DetailShip(b, surveyEngineSleeve, width, length, type);
         return Render(parent, Compile(b, key), CivilizationModel.HullNames[type], layer, coating);
     }
 
@@ -598,32 +612,8 @@ public sealed class FrontierArt : IDisposable
             );
     }
 
-    public Transform Rocket(Transform parent, int layer = 0)
-    {
-        string key = "rocket";
-        if (cached.TryGetValue(key, out var old))
-            return Render(parent, old, "AURORA / survey rocket", layer);
-        var b = new Batch();
-        b.Cylinder(new Vector3(0, 7, 0), 1.35f, 11, 1);
-        b.Cylinder(new Vector3(0, 9, 0), 1.4f, .55f, 2);
-        b.Cylinder(new Vector3(0, 2.4f, 0), 1.42f, .7f, 5);
-        b.Orb(new Vector3(0, 12.4f, 0), new Vector3(2.6f, 5.0f, 2.6f), 1);
-        b.Cylinder(new Vector3(0, 12.2f, 0), 1.4f, .35f, 4);
-        for (int s = -1; s <= 1; s += 2)
-        {
-            b.Cylinder(new Vector3(s * 2, 4, 0), .65f, 6, 1);
-            b.Orb(new Vector3(s * 2, 7, 0), new Vector3(1.25f, 1.8f, 1.25f), 5);
-            b.Box(
-                new Vector3(s * 1.8f, 2, 0),
-                new Vector3(2, .12f, 2.5f),
-                0,
-                Quaternion.Euler(0, 0, s * 40)
-            );
-            b.Cylinder(new Vector3(s * 2, .6f, 0), .68f, .3f, 2);
-        }
-        b.Cylinder(new Vector3(0, 1, 0), .9f, 1.3f, 2);
-        return Render(parent, Compile(b, key), "AURORA / survey rocket", layer);
-    }
+    public Transform Rocket(Transform parent, int layer = 0) =>
+        AuroraLaunchArt.Create(parent, layer);
 
     public Transform Collector(Transform parent, int sector, int count, float radius, int layer = 0)
     {

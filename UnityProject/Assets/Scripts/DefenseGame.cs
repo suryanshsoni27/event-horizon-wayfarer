@@ -1004,6 +1004,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearCoast();
+        observatoryDebrief = 0;
         ClearFlightPresentation();
         ClearStormbreakCache();
         ClearDawnport();
@@ -1465,7 +1467,14 @@ public sealed partial class DefenseGame : MonoBehaviour
             else if (!paused)
                 ResumeFlight();
         }
-        if (GameKeyDown(KeyCode.V))
+        if (
+            RoverReady
+            && !GroundActive
+            && !paused
+            && (GameKeyDown(KeyCode.V) || PadDown(PilotInput.Button.R3))
+        )
+            CycleRoverCamera();
+        else if (GameKeyDown(KeyCode.V))
         {
             orbit = false;
             cam.transform.position =
@@ -1794,6 +1803,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         CameraTick(shipRotation, delta);
         CivilCamera(delta);
         StepFlightPresentation(delta);
+        CoastTick(delta);
         VoyagerTick(delta);
         if (surface != null)
             surface.LatePose();
@@ -1853,7 +1863,10 @@ public sealed partial class DefenseGame : MonoBehaviour
         CivilContacts();
         DawnportContacts();
         StoryContacts(dt);
+        SurveyTick(dt);
         StormbreakTick(dt);
+        RallyPhysicsTick(dt, shipBefore);
+        CoastFootContact();
         if (!legacyUniverse)
             cam.transform.position +=
                 (expedition.OnFoot ? expedition.Focus : Pos(player)) - cameraFocusBefore;
@@ -2331,6 +2344,12 @@ public sealed partial class DefenseGame : MonoBehaviour
         }
         if (GroundActive || RoverDeployed)
             cam.transform.position = ClearDawnportCamera(p, cam.transform.position);
+        if (
+            (GroundActive || RoverDeployed)
+            && coastDistrict != null
+            && coastDistrict.Constrain(p, cam.transform.position, 0.21f, out var coastCamera, out _)
+        )
+            cam.transform.position = coastCamera;
         if ((GroundActive || RoverDeployed) && storyStation != null)
             cam.transform.position = storyStation.ClearCamera(p, cam.transform.position);
         expedition.CameraClearance();
@@ -2352,6 +2371,8 @@ public sealed partial class DefenseGame : MonoBehaviour
         }
         float rs = (float)world.holes[near].capture / 1.8f;
         bool traced = r < 45 * rs;
+        Shader.SetGlobalFloat("_DiskClock", simSeconds);
+        rays.SetFloat("_DiskSeed", Mathf.Repeat(rs * 0.071f, 1));
         rays.SetFloat("_Rs", rs);
         rays.SetVector("_HoleCenter", world.holes[near].P);
         rays.SetFloat("_RayEnabled", traced ? 1 : 0);
@@ -2506,7 +2527,14 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
-        if (!ready || beautyShot || dawnportPhoto || storyPhoto || stormbreakCleanCapture)
+        if (
+            !ready
+            || beautyShot
+            || dawnportPhoto
+            || storyPhoto
+            || stormbreakCleanCapture
+            || coastCleanCapture
+        )
             return;
         if (ecologyShowcase)
         {

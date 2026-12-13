@@ -21,6 +21,8 @@ public sealed class VoyagerAudio : MonoBehaviour
         engine,
         wind,
         tires,
+        motor,
+        scrub,
         port;
     int voice;
     float footClock,
@@ -41,6 +43,9 @@ public sealed class VoyagerAudio : MonoBehaviour
                 "impact",
                 "shield",
                 "step",
+                "count",
+                "start",
+                "timing",
                 "ui",
                 "success",
                 "chapter",
@@ -57,6 +62,8 @@ public sealed class VoyagerAudio : MonoBehaviour
         wind = Loop(clips["wind"]);
         tires = Loop(clips["tires"]);
         port = Loop(clips["port"]);
+        motor = Loop(clips["motor"] = MotorLoop());
+        scrub = Loop(clips["rubber"] = RubberLoop());
         field = new StormbreakAudio(gameObject);
         for (int i = 0; i < fieldVoices.Length; i++)
         {
@@ -104,7 +111,10 @@ public sealed class VoyagerAudio : MonoBehaviour
     AudioClip Effect(string cue)
     {
         float duration =
-            cue == "chapter" ? 2.2f
+            cue == "start" ? 0.42f
+            : cue == "count" ? 0.12f
+            : cue == "timing" ? 0.16f
+            : cue == "chapter" ? 2.2f
             : cue == "launch" ? 2.4f
             : cue == "success" ? 1
             : cue == "impact" ? .55f
@@ -128,6 +138,9 @@ public sealed class VoyagerAudio : MonoBehaviour
                 : cue == "impact" ? Mathf.Lerp(95, 28, u)
                 : cue == "launch" ? Mathf.Lerp(45, 90, u)
                 : cue == "alien" ? Mathf.Lerp(110, 220, Mathf.Sin(u * 7))
+                : cue == "count" ? 440
+                : cue == "start" ? 880
+                : cue == "timing" ? (t < 0.07f ? 494 : 659)
                 : cue == "ui" ? 660
                 : cue == "success"
                     ? SuccessNotes[
@@ -252,6 +265,70 @@ public sealed class VoyagerAudio : MonoBehaviour
         }
     }
 
+    // A two-stage electric reduction drive. All tones span whole cycles for seamless looping.
+    static AudioClip MotorLoop()
+    {
+        const int rate = 24000;
+        var samples = new float[rate];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float t = i * (2 * Mathf.PI / rate);
+            float carrier = t * 72 + 0.17f * Mathf.Sin(t * 12);
+            samples[i] =
+                0.21f * Mathf.Sin(carrier)
+                + 0.11f * Mathf.Sin(carrier * 2)
+                + 0.07f * Mathf.Sin(t * 222)
+                + 0.023f * Mathf.Sin(t * 576) * (1 + 0.4f * Mathf.Sin(t * 24));
+        }
+        var clip = AudioClip.Create("Wheel motor and reduction gears", rate, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    static AudioClip RubberLoop()
+    {
+        const int rate = 22050;
+        var rng = new System.Random(73);
+        var samples = new float[rate];
+        float slow = 0,
+            fast = 0;
+        for (int i = 0; i < rate; i++)
+        {
+            float n = (float)rng.NextDouble() * 2 - 1;
+            slow += (n - slow) * 0.08f;
+            fast += (n - fast) * 0.52f;
+            float t = i * (2 * Mathf.PI / rate);
+            samples[i] =
+                ((fast - slow) * 0.49f + 0.075f * Mathf.Sin(612 * t + 2 * Mathf.Sin(7 * t)))
+                * Mathf.Clamp01(Mathf.Min(i, rate - 1 - i) / 128f);
+        }
+        var clip = AudioClip.Create("Loaded tire contact patch", rate, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    public void DriveMix(bool driving, float speed, float drive, float slip, int surface, float dt)
+    {
+        if (motor == null || settings == null)
+            return;
+        float pace = Mathf.Clamp01(speed / 23);
+        float gain = driving ? settings.effects : 0;
+        motor.pitch = Mathf.Lerp(
+            motor.pitch,
+            0.63f + pace * 1.75f + Mathf.Abs(drive) * 0.16f,
+            1 - Mathf.Exp(-12 * dt)
+        );
+        motor.volume = gain * (0.09f + pace * 0.22f + Mathf.Abs(drive) * 0.17f);
+        scrub.pitch =
+            (
+                surface == 3 ? 0.78f
+                : surface == 0 ? 1.10f
+                : 0.62f
+            )
+            + 0.30f * pace;
+        scrub.volume = gain * Mathf.Clamp01(slip) * (surface == 0 ? 0.59f : 0.37f);
+    }
+
     public void FieldMix(
         bool playing,
         float weatherIntensity,
@@ -291,6 +368,10 @@ public sealed class VoyagerAudio : MonoBehaviour
         SilenceField();
         if (engine != null)
             engine.volume = 0;
+        if (motor != null)
+            motor.volume = 0;
+        if (scrub != null)
+            scrub.volume = 0;
         if (wind != null)
             wind.volume = 0;
         if (tires != null)
@@ -321,7 +402,15 @@ public sealed class VoyagerAudio : MonoBehaviour
         source.Stop();
         source.transform.position = world;
         source.spatialBlend =
-            fieldCue || cue == "chapter" || cue == "success" || cue == "ui" ? 0 : 1;
+            fieldCue
+            || cue == "start"
+            || cue == "count"
+            || cue == "timing"
+            || cue == "chapter"
+            || cue == "success"
+            || cue == "ui"
+                ? 0
+                : 1;
         source.volume =
             settings.effects
             * (

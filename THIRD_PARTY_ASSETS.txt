@@ -116,3 +116,9 @@ the Poly Haven asset pages. tools/build_canopy_atlas.py reproduces the atlas.
 https://polyhaven.com/a/fern_02
 https://polyhaven.com/a/shrub_02
 https://polyhaven.com/license
+
+Planetary cliffs and tidal riprap use Rock Face 03 from Poly Haven under CC0.
+Dario Barresi photographed the rock, and Rico Cilliers processed the scan.
+The material combines the original albedo, tangent normal and displacement maps.
+https://polyhaven.com/a/rock_face_03
+https://polyhaven.com/license

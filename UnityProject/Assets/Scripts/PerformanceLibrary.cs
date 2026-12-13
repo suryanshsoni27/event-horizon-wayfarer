@@ -6,11 +6,14 @@ public sealed class PerformanceLibrary : ScriptableObject
     public GameObject male,
         female;
     public GameObject hairMale,
-        hairFemale;
+        hairFemale,
+        hairCropped;
     public AvatarMask upperBody;
     public AnimationClip[] clips;
     public Texture2D skinMale,
         skinFemale,
+        skinMaleDeep,
+        skinFemaleDeep,
         normalMale,
         normalFemale,
         eyes;

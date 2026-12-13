@@ -27,6 +27,7 @@ Shader "Orbit/Schwarzschild"
             #pragma fragment frag
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Accretion.hlsl"
             struct A
             {
                 float4 positionOS : POSITION;
@@ -121,25 +122,6 @@ Shader "Orbit/Schwarzschild"
                 float r2 = dot(p, p);
                 return -1.5 * _Rs * L2 * p / (r2 * r2 * sqrt(r2));
             }
-            float3 disk(float3 p, float3 direction)
-            {
-                float r = length(p.xz), inner = 3 * _Rs, outer = 8 * _Rs;
-                float scaledRadius = r / _Rs;
-                float phi = atan2(p.z, p.x), flow = phi - _Time.y * .7 * pow(inner / r, 1.5);
-                float turbulence = .52 + .16 * sin(flow * 7 + scaledRadius * 5 + sin(flow * 3) * 2) +
-                                   .13 * sin(flow * 19 - scaledRadius * 11 + sin(scaledRadius * 4)) +
-                                   .08 * sin(flow * 43 + scaledRadius * 23);
-                float temp = pow(inner / r, .75) * pow(max(.001, 1 - sqrt(inner / r)), .25);
-                float emissivity = smoothstep(inner, inner + .45 * _Rs, r) *
-                                   (1 - smoothstep(outer - 1.5 * _Rs, outer, r)) * max(.12, turbulence) *
-                                   (.4 + 1.9 * pow(inner / r, 1.9));
-                float3 tangent = float3(-p.z, 0, p.x) / r;
-                float orbitalSpeed = sqrt(_Rs / (2 * (r - _Rs)));
-                float shift = sqrt(1 - _Rs / r) * sqrt(1 - orbitalSpeed * orbitalSpeed) /
-                              (1 + orbitalSpeed * dot(tangent, normalize(direction)));
-                float3 emission = lerp(float3(1, .12, .018), float3(1, .78, .42), saturate(temp * 2.5));
-                return emission * emissivity * pow(clamp(shift, .35, 2), 3) * 2.1;
-            }
             O frag(V i)
             {
                 O o;
@@ -163,6 +145,8 @@ Shader "Orbit/Schwarzschild"
                 float3 L = cross(p, v);
                 float L2 = dot(L, L);
                 float3 color = 0;
+                float transmittance = 1;
+                float diskLod = clamp(log2(max(1., r0 * 90. / (_Rs * _ScaledScreenParams.y))), 0., 4.);
                 float3 hit = 0;
                 bool surface = false, finished = false, capturedRay = false;
                 [loop] for (int j = 0; j < 320; j++)
@@ -175,12 +159,13 @@ Shader "Orbit/Schwarzschild"
                         capturedRay = true;
                         finished = true;
                         surface = true;
-                        hit = normalize(start) * 2.3 * _Rs;
+                        if (transmittance > .97)
+                            hit = normalize(start) * 2.3 * _Rs;
                         break;
                     }
                     if (r > r0 + 12 * _Rs && dot(p, v) > 0)
                     {
-                        color = sky(v);
+                        color += sky(v) * transmittance;
                         finished = true;
                         break;
                     }
@@ -196,11 +181,22 @@ Shader "Orbit/Schwarzschild"
                         float rr = length(q.xz);
                         if (rr >= 3 * _Rs && rr <= 8 * _Rs)
                         {
-                            color = disk(q, v);
-                            hit = q;
-                            surface = true;
-                            finished = true;
-                            break;
+                            float3 direction = normalize(v);
+                            float3 tangent = float3(-q.z, 0, q.x) / rr;
+                            float4 gas = AccretionGas(rr / _Rs, atan2(q.z, q.x), dot(tangent, direction),
+                                                      direction.y, diskLod);
+                            if (!surface && gas.a > .025)
+                            {
+                                hit = q;
+                                surface = true;
+                            }
+                            color += transmittance * gas.rgb * gas.a;
+                            transmittance *= 1 - gas.a;
+                            if (transmittance < .035)
+                            {
+                                finished = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -209,7 +205,8 @@ Shader "Orbit/Schwarzschild"
                 {
                     capturedRay = true;
                     surface = true;
-                    hit = normalize(start) * 2.3 * _Rs;
+                    if (transmittance > .97)
+                        hit = normalize(start) * 2.3 * _Rs;
                 }
                 o.color = half4(color, 1);
             #if UNITY_REVERSED_Z

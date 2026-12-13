@@ -1,223 +1,220 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
-// Six folding wheel arms, steering knuckles, axle rotation and terrain-following travel.
 public sealed class RoverView : MonoBehaviour
 {
+    // These anchors are used by the native ground-contact and floating-origin paths.
     public readonly Transform[] mounts = new Transform[6],
         steering = new Transform[6],
         tires = new Transform[6];
     public readonly Vector3[] anchors = new Vector3[6];
+    readonly Transform[] arms = new Transform[6],
+        dampers = new Transform[6],
+        pistons = new Transform[6];
+    readonly float[] travel = new float[6];
+    readonly Dictionary<Renderer, bool> flightRenderers = new Dictionary<Renderer, bool>();
+    readonly List<Renderer> search = new List<Renderer>();
+    readonly MaterialPropertyBlock lamps = new MaterialPropertyBlock();
+    static readonly int BrakeId = Shader.PropertyToID("_Brake"),
+        ReverseId = Shader.PropertyToID("_Reverse"),
+        WetId = Shader.PropertyToID("_Wet");
+    RoverVehicleArt art;
     Transform deck,
-        wheel;
-    readonly List<Material> owned = new List<Material>();
-    float spin;
+        yoke;
+    MeshRenderer shell;
+    Light headlight;
+    TextMesh dash;
+    Material dashInk;
+    int lastDashSpeed = int.MinValue;
+    bool inCabin;
+    readonly List<Renderer> hiddenDriver = new List<Renderer>();
+    ParticleSystem trail;
+    Material sprayMaterial;
+    float spin,
+        lastSpeed,
+        roll,
+        pitch,
+        refresh,
+        emission,
+        slip;
+    int id,
+        surface,
+        quality = 1,
+        sprayWheel;
+    bool built,
+        braking,
+        stowed;
+    public int VehicleTriangles { get; private set; }
+    public int ContactWheels { get; private set; }
+    public float SuspensionTravel { get; private set; }
+    public float SteerDegrees { get; private set; }
+    public bool BrakeLamps { get; private set; }
+    public int Livery => id - 1;
+    public int TrailParticles => trail == null ? 0 : trail.particleCount;
 
-    Material M(Color c, float metallic = .2f)
+    static Transform Node(Transform parent, string label)
     {
-        var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        m.SetColor("_BaseColor", c);
-        m.SetFloat("_Metallic", metallic);
-        m.SetFloat("_Smoothness", .32f);
-        owned.Add(m);
-        return m;
-    }
-
-    Transform Part(
-        Transform parent,
-        string name,
-        PrimitiveType type,
-        Vector3 p,
-        Vector3 size,
-        Material m
-    )
-    {
-        var g = GameObject.CreatePrimitive(type);
-        g.name = name;
-        g.transform.SetParent(parent, false);
-        g.transform.localPosition = p;
-        g.transform.localScale = size;
-        g.GetComponent<Renderer>().sharedMaterial = m;
-        if (type == PrimitiveType.Cube)
-            g.GetComponent<MeshFilter>().sharedMesh = ProductionGeometry.BeveledBox;
-        Destroy(g.GetComponent<Collider>());
-        return g.transform;
-    }
-
-    Transform Joint(string name, Transform parent, Vector3 p)
-    {
-        var t = new GameObject(name).transform;
+        var t = new GameObject(label).transform;
         t.SetParent(parent, false);
-        t.localPosition = p;
         return t;
+    }
+
+    MeshRenderer Surface(Transform t, Mesh mesh, Material material)
+    {
+        t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = t.gameObject.AddComponent<MeshRenderer>();
+        r.sharedMaterial = material;
+        VehicleTriangles += (int)mesh.GetIndexCount(0) / 3;
+        return r;
     }
 
     public void Build()
     {
-        Material rubber = M(new Color(.022f, .029f, .034f)),
-            metal = M(new Color(.4f, .46f, .47f), .75f),
-            ceramic = M(new Color(.72f, .73f, .65f)),
-            orange = M(new Color(.84f, .26f, .04f)),
-            seat = M(new Color(.06f, .09f, .10f));
-        deck = Joint("Deployable crew deck / four riding seats", transform, Vector3.zero);
-        Part(
-            deck,
-            "Pressure deck",
-            PrimitiveType.Cube,
-            new Vector3(0, .42f, -.12f),
-            new Vector3(2.05f, .14f, 2.9f),
-            metal
+        for (int i = 0; i < anchors.Length; i++)
+            anchors[i] = new Vector3(i % 2 == 0 ? -1.80f : 1.80f, -.43f, 1.35f - i / 2 * 1.35f);
+        gameObject.SetActive(false);
+    }
+
+    public static RoverView CreateRival(Transform parent, int livery)
+    {
+        var view = Node(parent, "Coast Cup / rival rover").gameObject.AddComponent<RoverView>();
+        view.id = 1 + Mathf.Clamp(livery, 0, 2);
+        view.Build();
+        return view;
+    }
+
+    void Assemble()
+    {
+        if (built)
+            return;
+        built = true;
+        art = RoverVehicleArt.Acquire();
+        bool player = id == 0;
+        deck = Node(transform, "Sprung chassis / cabin");
+        shell = Surface(deck, art.Body(id), art.paint);
+        var panes = Surface(
+            Node(deck, "Laminated windshield, doors and skylight"),
+            art.Glazing(player),
+            art.window
         );
-        for (int row = 0; row < 2; row++)
-        for (int side = -1; side <= 1; side += 2)
+        panes.shadowCastingMode = ShadowCastingMode.Off;
+        if (player)
         {
-            Vector3 p = new Vector3(side * .53f, .74f, row == 0 ? .57f : -.82f);
-            Part(
-                deck,
-                "Crew seat cushion",
-                PrimitiveType.Cube,
-                p,
-                new Vector3(.5f, .13f, .52f),
-                seat
+            yoke = Node(deck, "Driver steering wheel");
+            yoke.localPosition = new Vector3(-.53f, 1.19f, .97f);
+            Surface(yoke, art.steeringRim, art.paint);
+            dash = Node(deck, "Driver / digital speedometer").gameObject.AddComponent<TextMesh>();
+            dash.transform.SetLocalPositionAndRotation(
+                new Vector3(-.07f, 1.22f, 1.147f),
+                Quaternion.Euler(15, 0, 0)
             );
-            Part(
-                deck,
-                "Seat back",
-                PrimitiveType.Cube,
-                p + new Vector3(0, .25f, -.25f),
-                new Vector3(.51f, .52f, .12f),
-                seat
-            );
-            Part(
-                deck,
-                "Seat safety frame",
-                PrimitiveType.Cube,
-                p + new Vector3(0, .05f, -.32f),
-                new Vector3(.55f, .70f, .08f),
-                orange
-            );
+            dash.font = Resources.Load<Font>("WayfarerUI/BarlowCondensed-SemiBold");
+            dash.fontSize = 64;
+            dash.characterSize = .016f;
+            dash.anchor = TextAnchor.MiddleCenter;
+            dash.color = new Color(.47f, .97f, .88f);
+            var display = dash.GetComponent<MeshRenderer>();
+            dashInk = new Material(Resources.Load<Shader>("DawnportLettering"));
+            RefreshDashFont(dash.font);
+            Font.textureRebuilt += RefreshDashFont;
+            display.sharedMaterial = dashInk;
+            display.shadowCastingMode = ShadowCastingMode.Off;
+            display.receiveShadows = false;
+            headlight = Node(deck, "LED driving beam").gameObject.AddComponent<Light>();
+            headlight.type = LightType.Spot;
+            headlight.color = new Color(.83f, .94f, 1);
+            headlight.range = 25;
+            headlight.intensity = 12;
+            headlight.spotAngle = 65;
+            headlight.innerSpotAngle = 34;
+            headlight.shadows = LightShadows.None;
+            headlight.transform.localPosition = new Vector3(0, .52f, 2.13f);
+            headlight.transform.localRotation = Quaternion.Euler(8, 0, 0);
+            CreateTrail();
         }
-        for (int side = -1; side <= 1; side += 2)
+        var wheelMesh = art.Wheel(player);
+        for (int i = 0; i < anchors.Length; i++)
         {
-            Part(
-                deck,
-                "Roof frame",
-                PrimitiveType.Cylinder,
-                new Vector3(side * .98f, 1.28f, -1.32f),
-                new Vector3(.065f, .82f, .065f),
-                metal
-            );
-            Part(
-                deck,
-                "Forward roll bar",
-                PrimitiveType.Cylinder,
-                new Vector3(side * .98f, 1.28f, 1.13f),
-                new Vector3(.065f, .82f, .065f),
-                metal
-            );
-            var rail = Part(
-                deck,
-                "Overhead roll rail",
-                PrimitiveType.Cylinder,
-                new Vector3(side * .98f, 2.06f, -.1f),
-                new Vector3(.065f, 1.26f, .065f),
-                ceramic
-            );
-            rail.localRotation = Quaternion.Euler(90, 0, 0);
-            Part(
-                deck,
-                "Side step",
-                PrimitiveType.Cube,
-                new Vector3(side * 1.26f, .08f, -.25f),
-                new Vector3(.45f, .09f, 2.2f),
-                metal
-            );
+            mounts[i] = Node(transform, "Wheel station " + (i + 1));
+            steering[i] = Node(mounts[i], "Steering knuckle");
+            tires[i] = Node(steering[i], "Beadlock wheel and chevron tread");
+            Surface(tires[i], wheelMesh, art.paint);
+            if (!player)
+                continue;
+            arms[i] = Node(transform, "Triangulated folding wishbone");
+            Surface(arms[i], art.arm, art.paint);
+            dampers[i] = Node(transform, "Damped coil-over");
+            Surface(dampers[i], art.barrel, art.paint);
+            pistons[i] = Node(transform, "Sliding shock piston");
+            Surface(pistons[i], art.piston, art.paint);
         }
-        Part(
-            deck,
-            "Instrument binnacle",
-            PrimitiveType.Cube,
-            new Vector3(0, .99f, 1.03f),
-            new Vector3(1.5f, .14f, .15f),
-            metal
-        );
-        wheel = Joint("Driver steering wheel", deck, new Vector3(-.53f, 1.21f, 1.02f));
-        var rim = wheel.gameObject.AddComponent<LineRenderer>();
-        rim.useWorldSpace = false;
-        rim.loop = true;
-        rim.positionCount = 32;
-        rim.widthMultiplier = .035f;
-        rim.sharedMaterial = seat;
-        for (int i = 0; i < 32; i++)
+    }
+
+    void RefreshDashFont(Font updated)
+    {
+        if (dash != null && updated == dash.font)
+            dashInk.mainTexture = updated.material.mainTexture;
+    }
+
+    public void SetCabinView(Transform driver, bool inside)
+    {
+        if (inside == inCabin)
+            return;
+        inCabin = inside;
+        if (inside && driver != null)
         {
-            float a = i * Mathf.PI / 16;
-            rim.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * .25f);
-        }
-        Part(
-            wheel,
-            "Steering spoke",
-            PrimitiveType.Cube,
-            Vector3.zero,
-            new Vector3(.45f, .035f, .04f),
-            metal
-        );
-        for (int i = 0; i < 6; i++)
-        {
-            int side = i % 2 == 0 ? -1 : 1;
-            float z = 1.35f - (i / 2) * 1.35f;
-            anchors[i] = new Vector3(side * 1.80f, -.43f, z);
-            mounts[i] = Joint("Folding wheel arm " + i, transform, anchors[i]);
-            Part(
-                mounts[i],
-                "Suspension piston",
-                PrimitiveType.Cube,
-                new Vector3(-side * .40f, .24f, 0),
-                new Vector3(.82f, .12f, .12f),
-                metal
-            );
-            Part(
-                mounts[i],
-                "Suspension travel collar",
-                PrimitiveType.Cylinder,
-                Vector3.up * .1f,
-                new Vector3(.12f, .22f, .12f),
-                orange
-            );
-            steering[i] = Joint("Steering knuckle", mounts[i], Vector3.zero);
-            tires[i] = Joint("Rotating tire / visible tread", steering[i], Vector3.zero);
-            var tire = Part(
-                tires[i],
-                "All terrain tire",
-                PrimitiveType.Cylinder,
-                Vector3.zero,
-                new Vector3(1.04f, .19f, 1.04f),
-                rubber
-            );
-            tire.localRotation = Quaternion.Euler(0, 0, 90);
-            var hub = Part(
-                tires[i],
-                "Wheel hub",
-                PrimitiveType.Cylinder,
-                new Vector3(side * .20f, 0, 0),
-                new Vector3(.54f, .025f, .54f),
-                metal
-            );
-            hub.localRotation = Quaternion.Euler(0, 0, 90);
-            for (int t = 0; t < 20; t++)
+            foreach (var renderer in driver.GetComponentsInChildren<Renderer>(true))
             {
-                float a = t * Mathf.PI / 10;
-                var tread = Part(
-                    tires[i],
-                    "Raised chevron tread",
-                    PrimitiveType.Cube,
-                    new Vector3(0, Mathf.Cos(a) * .51f, Mathf.Sin(a) * .51f),
-                    new Vector3(.42f, .055f, .13f),
-                    rubber
-                );
-                tread.localRotation = Quaternion.Euler(a * Mathf.Rad2Deg, 0, t % 2 == 0 ? 12 : -12);
+                if (renderer.forceRenderingOff)
+                    continue;
+                renderer.forceRenderingOff = true;
+                hiddenDriver.Add(renderer);
             }
         }
-        gameObject.SetActive(false);
+        else
+        {
+            foreach (var renderer in hiddenDriver)
+                if (renderer != null)
+                    renderer.forceRenderingOff = false;
+            hiddenDriver.Clear();
+        }
+    }
+
+    public void SetDrivingState(bool brake, float slip, int surface, int quality)
+    {
+        braking = brake;
+        this.slip = Mathf.Clamp01(slip);
+        this.surface = surface;
+        this.quality = quality;
+    }
+
+    // Positions are in the same local-world frame as the active camera and are never integrated here.
+    public void PoseRival(
+        Vector3 position,
+        Vector3 forward,
+        Vector3 up,
+        float speed,
+        float steer,
+        bool braking,
+        float dt,
+        bool visible
+    )
+    {
+        if (!visible)
+        {
+            if (gameObject.activeSelf)
+                gameObject.SetActive(false);
+            return;
+        }
+        transform.SetPositionAndRotation(
+            position,
+            forward.sqrMagnitude > .00001f && Vector3.Cross(forward, up).sqrMagnitude > .00001f
+                ? Quaternion.LookRotation(forward, up)
+                : transform.rotation
+        );
+        this.braking = braking;
+        Pose(1, steer, speed, dt, null, true);
     }
 
     public void Pose(
@@ -229,50 +226,262 @@ public sealed class RoverView : MonoBehaviour
         bool active
     )
     {
-        gameObject.SetActive(fraction > .001f);
         if (fraction <= .001f)
+        {
+            if (gameObject.activeSelf)
+                ResetView();
             return;
+        }
+        bool first = !gameObject.activeSelf;
+        if (first)
+            gameObject.SetActive(true);
+        Assemble();
+        float step = active ? Mathf.Clamp(dt, 0, .1f) : 0;
         float t = Mathf.SmoothStep(0, 1, fraction);
-        deck.localScale = new Vector3(t, Mathf.Max(.05f, t), t);
+        float open = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.10f, .96f, fraction));
+        float follow = first ? 1 : 1 - Mathf.Exp(-step * 16);
+        if (id == 0)
+            StowFlight(fraction > .30f, step);
         if (active)
-            spin += speed * dt / .52f * Mathf.Rad2Deg;
-        wheel.localRotation = Quaternion.Euler(0, 0, -steer * 65);
+            spin = Mathf.Repeat(spin + speed * step / .52f * Mathf.Rad2Deg, 360);
+        SteerDegrees = Mathf.Clamp(steer, -1, 1) * 32;
+        float change = (speed - lastSpeed) / Mathf.Max(.012f, step);
+        if (step > 0)
+            lastSpeed = speed;
+        float speedFactor = Mathf.Clamp01(Mathf.Abs(speed) / 11);
+        roll = Mathf.Lerp(roll, Mathf.Clamp(steer * speedFactor * 2.7f, -2.7f, 2.7f), follow);
+        pitch = Mathf.Lerp(pitch, Mathf.Clamp(-.12f * change, -1.9f, 2.1f), follow);
+        deck.localPosition = new Vector3(0, Mathf.Lerp(-.22f, 0, open), 0);
+        deck.localScale = new Vector3(
+            Mathf.Lerp(.48f, 1, open),
+            Mathf.Lerp(.085f, 1, open),
+            Mathf.Lerp(.67f, 1, open)
+        );
+        deck.localRotation = Quaternion.Euler(pitch * open, 0, roll * open);
+        if (dash != null)
+        {
+            int kph = Mathf.RoundToInt(speed * 3.6f);
+            if (lastDashSpeed != kph)
+            {
+                dash.text = (kph < 0 ? "R  " : "") + Mathf.Abs(kph) + "  KM/H";
+                lastDashSpeed = kph;
+            }
+        }
+        if (yoke != null)
+            yoke.localRotation = Quaternion.Euler(-13, 0, -steer * 76);
+        ContactWheels = 0;
+        SuspensionTravel = 0;
         for (int i = 0; i < 6; i++)
         {
-            Vector3 p = Vector3.Lerp(
-                new Vector3(anchors[i].x * .36f, -.05f, anchors[i].z * .58f),
-                anchors[i],
+            int side = i % 2 == 0 ? -1 : 1;
+            var stored = new Vector3(anchors[i].x * .35f, -.055f, anchors[i].z * .68f);
+            Vector3 p = Vector3.Lerp(stored, anchors[i], t);
+            float offset =
+                terrain != null
+                    ? Mathf.Clamp(.52f - terrain.Alt(transform.TransformPoint(p)), -.21f, .23f)
+                    : 0;
+            travel[i] = Mathf.Lerp(travel[i], offset * t, follow);
+            p.y += travel[i];
+            SuspensionTravel = Mathf.Max(SuspensionTravel, Mathf.Abs(travel[i]));
+            if (terrain == null || offset > -.20f)
+                ContactWheels++;
+            mounts[i].localPosition = p;
+            mounts[i].localScale = Vector3.one * Mathf.Lerp(.34f, 1, t);
+            float rowSteer =
+                i < 2 ? SteerDegrees
+                : i >= 4 ? -.32f * SteerDegrees
+                : 0;
+            steering[i].localRotation = Quaternion.Euler(0, rowSteer, side * (1 - t) * 62);
+            tires[i].localRotation = Quaternion.Euler(spin, 0, 0);
+            if (id != 0)
+                continue;
+            Vector3 root = Vector3.Lerp(
+                stored,
+                new Vector3(side * 1.06f, -.16f, anchors[i].z + .08f),
                 t
             );
-            Vector3 world = transform.TransformPoint(p);
-            float travel = Mathf.Clamp(.52f - terrain.Alt(world), -.20f, .20f) * t;
-            p.y += travel;
-            mounts[i].localPosition = p;
-            mounts[i].localScale = Vector3.one * Mathf.Lerp(.26f, 1, t);
-            steering[i].localRotation = Quaternion.Euler(
-                0,
-                steer
-                    * (
-                        i < 2 ? 32
-                        : i >= 4 ? -12
-                        : 0
-                    ),
-                0
+            Vector3 axle = p + new Vector3(-side * .16f, .015f, 0);
+            Span(arms[i], root, axle, t);
+            Vector3 top = Vector3.Lerp(
+                stored + Vector3.up * .1f,
+                new Vector3(side * 1.12f, .38f, anchors[i].z + .16f),
+                t
             );
-            tires[i].localRotation = Quaternion.Euler(spin, 0, 0);
+            Vector3 join = Vector3.Lerp(
+                top,
+                axle,
+                Mathf.Clamp(.47f / Mathf.Max(.08f, Vector3.Distance(top, axle)), .40f, .86f)
+            );
+            Span(dampers[i], top, join, t);
+            Span(pistons[i], join, axle, t);
+        }
+        BrakeLamps = braking && t > .70f;
+        lamps.SetFloat(BrakeId, BrakeLamps ? 1 : 0);
+        lamps.SetFloat(ReverseId, speed < -.3f ? 1 : 0);
+        lamps.SetFloat(
+            WetId,
+            surface == 3 ? .78f
+                : surface == 2 ? .23f
+                : 0
+        );
+        shell.SetPropertyBlock(lamps);
+        if (headlight != null)
+            headlight.enabled = quality > 0 && fraction > .75f;
+        Spray(speed, t, step);
+    }
+
+    static void Span(Transform beam, Vector3 from, Vector3 to, float size)
+    {
+        Vector3 delta = to - from;
+        if (delta.sqrMagnitude < .000001f)
+        {
+            beam.localScale = Vector3.zero;
+            return;
+        }
+        beam.localPosition = from;
+        beam.localRotation = Quaternion.LookRotation(delta, Vector3.up);
+        beam.localScale = new Vector3(
+            Mathf.Lerp(.35f, 1, size),
+            Mathf.Lerp(.35f, 1, size),
+            delta.magnitude
+        );
+    }
+
+    void StowFlight(bool hide, float dt)
+    {
+        if (!hide)
+        {
+            if (stowed)
+                RestoreFlight();
+            return;
+        }
+        refresh -= dt;
+        if (stowed && refresh > 0)
+            return;
+        stowed = true;
+        refresh = .6f;
+        var flight = transform.parent;
+        if (flight == null)
+            return;
+        // Preserve aircraft paint/modules and renderer state across upgrades, checkpoint loads and retraction.
+        foreach (Transform child in flight)
+        {
+            if (child == transform)
+                continue;
+            search.Clear();
+            child.GetComponentsInChildren(true, search);
+            foreach (var r in search)
+            {
+                if (!flightRenderers.ContainsKey(r))
+                    flightRenderers.Add(r, r.forceRenderingOff);
+                r.forceRenderingOff = true;
+            }
+        }
+    }
+
+    void RestoreFlight()
+    {
+        foreach (var entry in flightRenderers)
+            if (entry.Key != null)
+                entry.Key.forceRenderingOff = entry.Value;
+        flightRenderers.Clear();
+        search.Clear();
+        stowed = false;
+        refresh = 0;
+    }
+
+    void CreateTrail()
+    {
+        trail = Node(transform, "Wheel spray / tire contact")
+            .gameObject.AddComponent<ParticleSystem>();
+        trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = trail.main;
+        main.playOnAwake = false;
+        main.loop = false;
+        main.maxParticles = 72;
+        main.startSpeed = 0;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        var emissionModule = trail.emission;
+        emissionModule.enabled = false;
+        var shape = trail.shape;
+        shape.enabled = false;
+        var fade = trail.colorOverLifetime;
+        fade.enabled = true;
+        var gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+            new[]
+            {
+                new GradientAlphaKey(0, 0),
+                new GradientAlphaKey(1, .16f),
+                new GradientAlphaKey(0, 1),
+            }
+        );
+        fade.color = gradient;
+        sprayMaterial = new Material(Shader.Find("Orbit/VoyagerParticle"));
+        var r = trail.GetComponent<ParticleSystemRenderer>();
+        r.sharedMaterial = sprayMaterial;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+    }
+
+    void Spray(float speed, float fraction, float dt)
+    {
+        if (trail == null || dt <= 0 || fraction < .97f || ContactWheels < 2)
+            return;
+        float v = Mathf.Abs(speed);
+        if (v < 1.9f)
+            return;
+        float surfaceScale = surface == 0 ? .22f : 1;
+        emission += dt * (5 + v * (.72f + slip * 1.25f)) * surfaceScale * (quality == 0 ? .40f : 1);
+        while (emission >= 1)
+        {
+            emission--;
+            int k = sprayWheel++ % 2 + (speed < 0 ? 0 : 4);
+            float wobble = Mathf.Sin(sprayWheel * 2.36f);
+            var p = new ParticleSystem.EmitParams
+            {
+                position = mounts[k].localPosition + new Vector3(0, -.39f, -.03f),
+                velocity = new Vector3(
+                    (k % 2 == 0 ? -1 : 1) * (.44f + wobble * .22f),
+                    .75f + slip * .72f,
+                    -speed * .48f
+                ),
+                startLifetime = surface == 3 ? .41f : .63f,
+                startSize = surface == 3 ? .24f : .34f + slip * .2f,
+                startColor =
+                    surface == 3 ? new Color(.72f, .84f, .88f, .46f)
+                    : surface == 2 ? new Color(.85f, .93f, 1, .65f)
+                    : new Color(.58f, .47f, .32f, .52f),
+            };
+            trail.Emit(p, 1);
         }
     }
 
     public void ResetView()
     {
-        spin = 0;
+        if (stowed)
+            RestoreFlight();
+        if (trail != null)
+            trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        spin = lastSpeed = pitch = roll = emission = 0;
+        BrakeLamps = false;
+        System.Array.Clear(travel, 0, travel.Length);
         gameObject.SetActive(false);
     }
 
     void OnDestroy()
     {
-        foreach (var m in owned)
-            if (m != null)
-                Destroy(m);
+        SetCabinView(null, false);
+        if (stowed)
+            RestoreFlight();
+        if (dashInk != null)
+        {
+            Font.textureRebuilt -= RefreshDashFont;
+            Destroy(dashInk);
+        }
+        if (sprayMaterial != null)
+            Destroy(sprayMaterial);
+        art?.Dispose();
     }
 }

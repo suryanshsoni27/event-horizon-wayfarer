@@ -252,10 +252,25 @@ public sealed partial class DefenseGame
         var dispatch = dawnport.Architecture.Root.Find("DISPATCH").GetComponent<MeshRenderer>();
         Vector3 signSide = dispatch.transform.position + DawnportLayout.Forward * .75f;
         dawnport.Architecture.UpdateKioskLabels(signSide + DawnportLayout.Forward * 2.5f);
-        bool hiddenCloseUp = !dispatch.enabled;
+        // The old overlay disappeared within 3.5 metres. A fitted, depth-tested label now
+        // remains physically on the plaque when approached. Measure its actual projected size.
+        float pixelsPerMetreAtOne =
+            cam.pixelHeight / (2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad));
+        Vector3 inkSize = Vector3.Scale(dispatch.localBounds.size, dispatch.transform.lossyScale);
+        float closeWidth = pixelsPerMetreAtOne * Mathf.Abs(inkSize.x) / 3.25f;
+        bool fittedClose =
+            dispatch.enabled && closeWidth >= 28 && closeWidth <= cam.pixelWidth * .32f;
+        dawnport.Architecture.UpdateKioskLabels(
+            dispatch.transform.position - DawnportLayout.Forward * 3
+        );
+        bool opaqueBack = !dispatch.enabled;
         dawnport.Architecture.UpdateKioskLabels(signSide + DawnportLayout.Forward * 4);
+        float readableHeight = pixelsPerMetreAtOne * Mathf.Abs(inkSize.y) / 4.75f;
         checks["dispatch_sign_remains_readable_without_filling_camera"] =
-            hiddenCloseUp && dispatch.enabled;
+            fittedClose && opaqueBack && dispatch.enabled && readableHeight >= 8;
+        Debug.Log(
+            $"Dispatch plaque: close width {closeWidth:F1} px, street glyph height {readableHeight:F1} px, front {dispatch.enabled}, solid back {opaqueBack}."
+        );
         Vector3 signFocus = signSide + DawnportLayout.Forward * 2;
         checks["dispatch_panel_blocks_third_person_camera"] =
             Vector3.Distance(

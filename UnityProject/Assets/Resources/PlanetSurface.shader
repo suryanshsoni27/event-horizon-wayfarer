@@ -159,10 +159,6 @@ Shader "Orbit/PlanetSurface"
                 float3 snowpack = grassPhoto * lerp(float3(.67, .79, .88), float3(.98, 1.0, 1.01), grain);
                 land = lerp(land, lerp(riverbed, snowpack, ice), _FieldGround * (.89 - rockAmount * .75));
                 land *= .94 + .06 * grain;
-                float fissure = pow(1 - abs(sin(i.local.x * .32 + sin(i.local.z * .19) * 2.1) *
-                                            sin(i.local.y * .29 + i.local.z * .23)),
-                                    18);
-                land = lerp(land, float3(.15, .32, .38), ice * seaLevel * fissure * .45);
                 land =
                     lerp(land, land * .72,
                          (1 - arid) * (1 - ice) * (1 - water) * (1 - smoothstep(.3, 2.2, scaledHeight)) * .5);
@@ -180,7 +176,43 @@ Shader "Orbit/PlanetSurface"
                 float weight = lerp(lichen, .27 + .44 * layer, arid);
                 weight = lerp(weight, .19 + crevice * .58, ice);
                 land = lerp(land, deposit, weight * _RegionDetail * (1 - water));
-                float detailFade = 1 - smoothstep(30, 130, length(_WorldSpaceCameraPos - i.world));
+                // Wind lays sediment along the province bearing. Wide coherent beds frame the
+                // scanned outcrops, with shallow ripples that disappear as their pixels get smaller.
+                float distance = length(_WorldSpaceCameraPos - i.world);
+                float inField = (1 - smoothstep(190, 880, distance)) * (1 - water) * _RegionDetail;
+                float sweep = bearing * .083 + height * .071 + broad * 5.7;
+                float fan = smoothstep(.21, .83, .54 + .40 * sin(sweep) + (grain - .5) * .20);
+                float channel = abs(sin(sweep * .81 + sin(sweep * .39) + broad * 2.6));
+                float driftEdge = 1 - smoothstep(.09, .38, channel);
+                float ripplePhase = bearing * 4.7 + broad * 13 + sin(sweep) * 1.8;
+                float rippleBand = sin(ripplePhase) * (1 - smoothstep(.4, 2.8, fwidth(ripplePhase)));
+                float pebble = saturate(dot(rockPhoto, float3(.31, .54, .15)) * 1.8);
+                if (arid > .5)
+                {
+                    float3 fanColor = lerp(land * float3(.66, .60, .54), land * float3(1.30, 1.19, .97), fan);
+                    fanColor += lerp(float3(.042, .020, .010), float3(.100, .064, .032), pebble) * driftEdge *
+                                (1 - rockAmount);
+                    land = lerp(land, fanColor * (1 + .041 * rippleBand), inField);
+                }
+                else if (ice > .5)
+                {
+                    float blue = driftEdge * (.42 + .58 * (1 - fan)) * (1 - rockAmount);
+                    float3 firn = land * lerp(float3(.82, .91, 1.01), float3(1.045, 1.045, 1.035), fan);
+                    firn =
+                        lerp(firn, float3(.15, .34, .41) * (.66 + .44 * pebble), blue * (.23 + seaLevel * .15));
+                    land = lerp(land, firn * (1 + .038 * rippleBand), inField);
+                }
+                else
+                {
+                    float beach = 1 - smoothstep(.45, 4.3, scaledHeight + (broad - .5) * 1.6);
+                    float marsh = beach * smoothstep(.21, .67, broad) * (1 - rockAmount);
+                    float3 strand =
+                        lerp(float3(.17, .14, .096), float3(.35, .27, .17), fan * .65 + pebble * .35);
+                    float3 shore = lerp(land, strand * (.75 + mineral * .64), beach * .54);
+                    shore = lerp(shore, land * float3(.61, .76, .57), marsh * .63);
+                    land = lerp(land, shore, inField);
+                }
+                float detailFade = 1 - smoothstep(30, 130, distance);
                 float4 fieldSurface =
                     lerp(triDetail(TEXTURE2D_ARGS(_GrassNormal, sampler_GrassNormal), i.local * .28, weights),
                          triDetail(TEXTURE2D_ARGS(_RockNormal, sampler_RockNormal), i.local * .12, weights),
@@ -222,8 +254,7 @@ Shader "Orbit/PlanetSurface"
                 input.shadowMask = half4(1, 1, 1, 1);
                 input.vertexLighting = VertexLighting(i.world, n);
                 half4 color = UniversalFragmentPBR(input, surface);
-                float day = saturate(dot(radial, GetMainLight().direction) * 3 + .2),
-                      distance = length(_WorldSpaceCameraPos - i.world);
+                float day = saturate(dot(radial, GetMainLight().direction) * 3 + .2);
                 color.rgb *= FrontShadow(i.world);
                 float haze = (1 - exp(-distance / max(250, _Radius * 1.1))) * .20 * day;
                 color.rgb = lerp(

@@ -59,13 +59,24 @@ Shader "Orbit/Clouds"
             {
                 float3 n = normalize(i.dir), p = n * 13 + float3(_Time.y * .006, 0, _Seed);
                 float cloud = noise(p) * .55 + noise(p * 2.1) * .28 + noise(p * 4.3) * .12 + noise(p * 9) * .05;
-                float alpha = smoothstep(.55, .73, cloud) * .65 * _Coverage;
+                float surface = smoothstep(.505, .665, cloud);
+                float alpha = surface * .78 * _Coverage;
                 float3 cameraLocal = TransformWorldToObject(_WorldSpaceCameraPos);
                 float worldScale = length(UNITY_MATRIX_M[0].xyz);
                 alpha *= smoothstep(2, 25, abs(length(cameraLocal) - .5) * worldScale);
                 Light sun = GetMainLight();
-                float light = saturate(dot(n, sun.direction) * 1.5 + .15);
-                float3 color = lerp(float3(.05, .07, .11), float3(.93, .92, .86), light);
+                float sunlight = smoothstep(-.12, .46, dot(n, sun.direction));
+                float3 tangentLight = sun.direction - n * dot(sun.direction, n);
+                float3 windward = p + tangentLight * .24;
+                float litLobe = noise(windward) * .55 + noise(windward * 2.1) * .28 +
+                                noise(windward * 4.3) * .12 + noise(windward * 9) * .05;
+                float depth = saturate((cloud - .48) * 3.8);
+                float lighting = saturate(.63 - depth * .43 + (cloud - litLobe) * 4.2);
+                float3 shadowColor = lerp(float3(.018, .03, .064), float3(.21, .28, .37), sunlight);
+                float3 cloudLight = lerp(float3(.09, .12, .18), float3(1.05, .98, .85), sunlight);
+                float3 color = lerp(shadowColor, cloudLight, lighting);
+                float towards = saturate(dot(normalize(i.world - _WorldSpaceCameraPos), sun.direction));
+                color += sunlight * pow(towards, 12) * (1 - depth) * float3(.57, .35, .16);
                 return half4(color, alpha);
             }
             ENDHLSL

@@ -1,10 +1,16 @@
 # Event Horizon / Wayfarer
 
-An offline space adventure built in Unity with a custom C++ flight model. Fly an emergency rescue over Pelagos, investigate stories across 96 named worlds, build a settlement, upgrade your ship and take a civilization through a twelve-chapter campaign.
+An offline Unity space adventure with a native C++ flight and surface simulation. Race the Pelagos coast, fly a survey around a black hole, and take a colony from its first landing to its first rocket launch. The campaign spans twelve chapters and 96 named worlds.
 
-**[Download Stormbreak v0.12.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.12.0)** · **[Watch the rescue in game](docs/media/stormbreak-tour.mp4)** · **[Flight controls and guide](docs/STORMBREAK.md)**
+**[Download Frontier v0.13.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.13.0)** · **[Watch the in-game tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.13.0/frontier-tour.mp4)** · **[Frontier guide and captures](docs/FRONTIER.md)**
 
-[![Lantern 07 under tow during the coastal rescue](docs/media/stormbreak-flight.jpg)](docs/STORMBREAK.md)
+[![Light from Umbra’s accretion disk bends over the black-hole shadow in the running game](docs/media/frontier-umbra.jpg)](docs/FRONTIER.md)
+
+## v0.13.0 · Frontier
+
+Choose **Race the Coast Cup** for a two-lap race against three rival crews, or **Fly the Umbra survey** to photograph the black-hole shadow and both sides of its disk from a moving ship. The six-wheel rover now carries a crew of four under glass, loads its suspension as it corners and leaves marks as grip breaks. Switch between the driver's seat, hood and chase cameras with R3 or V.
+
+Dawnport's traders, mechanics and other residents carry equipment and stop to work or talk. The port road leads out to the estuary, tidal works and lighthouse. Cinder's eroded cliffs and Nivalis's ice shelves give the field stations distinct approaches. Back at your colony, build the orbital launch complex to assemble an Aurora rocket and watch the two boosters separate under power. [Controls, screenshots and measured results](docs/FRONTIER.md).
 
 ## v0.12.0 · Stormbreak
 

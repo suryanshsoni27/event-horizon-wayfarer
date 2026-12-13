@@ -33,7 +33,7 @@ public sealed partial class DefenseGame
         public OrbitDemo.State state;
         public string key;
         public Transform root;
-        public LineRenderer flame;
+        public AuroraLaunchArt art;
         public float age,
             maxAltitude;
         public bool credited;
@@ -856,24 +856,20 @@ public sealed partial class DefenseGame
         }
         var pad = colony.districts.Find(d => d.kind == 5 && d.ready);
         Vector3 up = pad.normal;
-        Vector3 at = civilizationScene.DistrictPosition(pad.id) + up * 2.5f;
+        Vector3 at =
+            civilizationScene.DistrictPosition(pad.id) + up * AuroraGroundSupport.IgnitionHeight;
         var root = frontierArt.Rocket(null);
         root.position = at;
         root.rotation = Quaternion.FromToRotation(Vector3.up, up);
-        var flame = new GameObject("Native rocket / exhaust plume").AddComponent<LineRenderer>();
-        flame.transform.SetParent(root, false);
-        flame.useWorldSpace = false;
-        flame.positionCount = 2;
-        flame.SetPositions(new[] { Vector3.up, Vector3.down * 12 });
-        flame.startWidth = 1.2f;
-        flame.endWidth = 4;
-        flame.sharedMaterial = frontierArt.beamOrange;
+        var visual = root.GetComponent<AuroraLaunchArt>();
+        visual.Power(0, expedition.Alt(at), 0, quality);
+        voyagerAudio?.Cue("launch", at);
         var flight = new CivilRocket
         {
             state = Make(at, Vector3.zero),
             key = p.key,
             root = root,
-            flame = flame,
+            art = visual,
         };
         civilRockets.Add(flight);
         civilFollow = flight;
@@ -908,7 +904,7 @@ public sealed partial class DefenseGame
             r.root.rotation = Quaternion.FromToRotation(Vector3.up, up);
             float altitude = expedition.Alt(Pos(r.state));
             r.maxAltitude = Mathf.Max(altitude, r.maxAltitude);
-            r.flame.SetPosition(1, Vector3.down * (10 + Mathf.Sin(r.age * 44) * 2));
+            r.art.Power(r.age, altitude, Vel(r.state).magnitude, quality);
             if (!r.credited && altitude > 1000)
             {
                 r.credited = true;

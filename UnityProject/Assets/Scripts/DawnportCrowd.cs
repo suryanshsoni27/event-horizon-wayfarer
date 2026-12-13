@@ -111,12 +111,12 @@ public sealed class DawnportCrowd : IDisposable
     };
     static readonly Color[] Fabrics =
     {
-        new Color(.18f, .34f, .40f),
-        new Color(.48f, .20f, .060f),
-        new Color(.43f, .30f, .19f),
-        new Color(.13f, .25f, .21f),
-        new Color(.35f, .36f, .30f),
-        new Color(.23f, .17f, .34f),
+        new Color(.33f, .47f, .55f),
+        new Color(.72f, .38f, .18f),
+        new Color(.56f, .40f, .24f),
+        new Color(.26f, .43f, .35f),
+        new Color(.53f, .51f, .38f),
+        new Color(.42f, .33f, .49f),
     };
 
     sealed class Resident
@@ -135,7 +135,7 @@ public sealed class DawnportCrowd : IDisposable
         public Rig View;
     }
 
-    sealed class Rig : IDisposable
+    internal sealed class Rig : IDisposable
     {
         public Transform Root { get; }
         public int Poses { get; private set; }
@@ -146,6 +146,10 @@ public sealed class DawnportCrowd : IDisposable
             walk,
             talk;
         readonly float walkLength;
+        readonly DawnportWorkwear workwear;
+        public Vector3 Eyes => workwear.Eyes;
+        public bool Working => workwear.Working;
+        public bool HasHandContact => workwear.HasHandContact;
         float poseClock,
             walkWeight,
             talkWeight;
@@ -158,18 +162,27 @@ public sealed class DawnportCrowd : IDisposable
             Material face,
             Material trim,
             Material eyes,
-            Material hair
+            Material hair,
+            bool seated = false,
+            Material trousers = null
         )
         {
             var library = PerformanceLibrary.Current;
-            bool female = id % 2 == 0;
+            bool female = DawnportWorkwear.Female(id);
+            int role = id % 6,
+                variant = (id / 6) % 3;
             Root = new GameObject("Dawnport resident / " + id).transform;
             Root.SetParent(parent, false);
             Transform model = UnityEngine
                 .Object.Instantiate(female ? library.female : library.male, Root)
                 .transform;
             // The authored anatomy faces -Z in its imported bind pose.
-            model.localScale = Vector3.one * (.88f + id % 5 * .035f);
+            float height = .91f + id % 5 * .035f;
+            model.localScale = new Vector3(
+                height * (.91f + variant * .085f),
+                height,
+                height * (.93f + id % 3 * .07f)
+            );
             model.localRotation = Quaternion.Euler(0, 180, 0);
             var animator = model.GetComponent<Animator>();
             animator.applyRootMotion = false;
@@ -183,8 +196,14 @@ public sealed class DawnportCrowd : IDisposable
                     renderer.sharedMaterial = trim;
                 else
                 {
-                    renderer.sharedMesh = SkinnedCharacterArt.Garment(renderer);
-                    renderer.sharedMaterials = new[] { uniform, face, trim };
+                    renderer.sharedMesh = DawnportWorkwear.Tailor(renderer, model, role, variant);
+                    renderer.sharedMaterials = new[]
+                    {
+                        uniform,
+                        face,
+                        trim,
+                        trousers == null ? trim : trousers,
+                    };
                 }
                 renderer.quality = SkinQuality.Bone4;
             }
@@ -195,7 +214,13 @@ public sealed class DawnportCrowd : IDisposable
                 socket.SetParent(head, false);
                 socket.rotation = model.rotation;
                 var cut = UnityEngine.Object.Instantiate(
-                    female ? library.hairFemale : library.hairMale,
+                    female
+                        ? (
+                            role == 0 || role == 2 || library.hairCropped == null
+                                ? library.hairFemale
+                                : library.hairCropped
+                        )
+                        : library.hairMale,
                     socket
                 );
                 cut.transform.localPosition = Vector3.down * (female ? 1.55f : 1.60f);
@@ -207,32 +232,30 @@ public sealed class DawnportCrowd : IDisposable
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
             }
-            var chest = animator.GetBoneTransform(HumanBodyBones.UpperChest);
-            if (chest == null)
-                chest = animator.GetBoneTransform(HumanBodyBones.Chest);
-            if (chest != null)
-            {
-                var harness = new GameObject("Workwear utility harness").transform;
-                harness.SetParent(chest, false);
-                harness.rotation = model.rotation;
-                var panel = new GameObject(id % 3 == 0 ? "Dispatch pad" : "Workwear chest pocket");
-                panel.transform.SetParent(harness, false);
-                panel.transform.localPosition = new Vector3(-.087f, -.035f, -.127f);
-                panel.transform.localScale = new Vector3(.108f, .115f, .043f);
-                panel.AddComponent<MeshFilter>().sharedMesh = ProductionGeometry.BeveledBox;
-                var renderer = panel.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = id % 3 == 0 ? uniform : trim;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-            }
+            workwear = new DawnportWorkwear(Root, animator, id, seated);
 
             graph = PlayableGraph.Create("Dawnport resident locomotion");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             mixer = AnimationMixerPlayable.Create(graph, 3);
-            var walkClip = library.Clip("Walk_Loop");
+            var walkClip = library.Clip(
+                role == 2 || role == 4 ? "Walk_Carry_Loop"
+                : role == 0 || role == 5 ? "Walk_Formal_Loop"
+                : "Walk_Loop"
+            );
             walkLength = walkClip.length;
-            idle = AnimationClipPlayable.Create(graph, library.Clip("Idle_Loop"));
+            idle = AnimationClipPlayable.Create(
+                graph,
+                library.Clip(
+                    seated ? "Sitting_Idle_Loop"
+                    : role == 3 ? "Idle_FoldArms_Loop"
+                    : "Idle_Loop"
+                )
+            );
             walk = AnimationClipPlayable.Create(graph, walkClip);
-            talk = AnimationClipPlayable.Create(graph, library.Clip("Idle_Talking_Loop"));
+            talk = AnimationClipPlayable.Create(
+                graph,
+                library.Clip(seated ? "Sitting_Talking_Loop" : "Idle_Talking_Loop")
+            );
             mixer.ConnectInput(0, idle, 0, 1);
             mixer.ConnectInput(1, walk, 0, 0);
             mixer.ConnectInput(2, talk, 0, 0);
@@ -294,6 +317,7 @@ public sealed class DawnportCrowd : IDisposable
             mixer.SetInputWeight(2, talkWeight);
             walk.SetTime(Mathf.Repeat(phase, 1) * walkLength);
             graph.Evaluate(elapsed);
+            workwear.Pose(elapsed, speed, talking, distance);
             Poses++;
         }
 
@@ -301,6 +325,7 @@ public sealed class DawnportCrowd : IDisposable
         {
             if (graph.IsValid())
                 graph.Destroy();
+            workwear.Dispose();
             if (Root != null)
                 UnityEngine.Object.Destroy(Root.gameObject);
         }
@@ -311,11 +336,13 @@ public sealed class DawnportCrowd : IDisposable
     readonly List<Resident> residents = new List<Resident>(MaxResidents);
     readonly Vector2[] previous = new Vector2[MaxResidents];
     readonly Material[] uniforms = new Material[Fabrics.Length];
-    readonly Material[] faces = new Material[6];
+    readonly Material[] faces = new Material[6],
+        trousers = new Material[3],
+        hairColors = new Material[4];
     readonly Material trim,
-        eyes,
-        hair;
+        eyes;
     int activeCount;
+    Vector2 lastFocus;
     public int Population => activeCount;
     public int AnimatedCount
     {
@@ -330,33 +357,69 @@ public sealed class DawnportCrowd : IDisposable
     }
     public int ShelteringCount { get; private set; }
     public int YieldingCount { get; private set; }
+    public int VisibleOccupations { get; private set; }
+    public int WorkingCount { get; private set; }
+    public int EquipmentInHandCount { get; private set; }
+    public int SocialCount { get; private set; }
     public float Travel { get; private set; }
+
+    static Material Textile(Color dye, Color panels, int layer)
+    {
+        var material = new Material(Resources.Load<Shader>("DawnportPeople"));
+        material.SetColor("_BaseColor", dye);
+        material.SetColor("_Accent", panels);
+        material.SetFloat("_Mode", layer);
+        return material;
+    }
 
     public DawnportCrowd(DawnportArchitecture city)
     {
         this.city = city;
         for (int i = 0; i < uniforms.Length; i++)
-            uniforms[i] = ProductionMaterials.Create(Fabrics[i], .05f, .35f, fabric: true);
-        trim = ProductionMaterials.Create(new Color(.026f, .036f, .041f), .12f, .36f, fabric: true);
+            uniforms[i] = Textile(
+                Fabrics[i],
+                Color.Lerp(Fabrics[i], new Color(.81f, .75f, .59f), i % 2 == 0 ? .48f : .37f),
+                1
+            );
+        trim = Textile(new Color(.145f, .16f, .165f), new Color(.28f, .27f, .23f), 3);
         var library = PerformanceLibrary.Current;
         var lit = Shader.Find("Universal Render Pipeline/Lit");
         eyes = new Material(lit);
         eyes.SetTexture("_BaseMap", library.eyes);
         eyes.SetFloat("_Smoothness", .6f);
-        hair = new Material(lit);
-        hair.SetTexture("_BaseMap", library.hairColor);
-        hair.SetColor("_BaseColor", new Color(.17f, .15f, .13f));
-        hair.SetFloat("_Smoothness", .28f);
+        var colors = new[]
+        {
+            new Color(.19f, .14f, .09f),
+            new Color(.076f, .066f, .061f),
+            new Color(.56f, .43f, .32f),
+            new Color(.61f, .57f, .50f),
+        };
+        for (int i = 0; i < hairColors.Length; i++)
+        {
+            var hair = hairColors[i] = new Material(lit);
+            hair.SetTexture("_BaseMap", library.hairColor);
+            hair.SetColor("_BaseColor", colors[i]);
+            hair.SetTexture("_BumpMap", library.hairNormal);
+            hair.EnableKeyword("_NORMALMAP");
+            hair.SetFloat("_Smoothness", .32f);
+        }
+        trousers[0] = Textile(new Color(.24f, .29f, .33f), new Color(.42f, .45f, .44f), 2);
+        trousers[1] = Textile(new Color(.43f, .365f, .28f), new Color(.60f, .54f, .41f), 2);
+        trousers[2] = Textile(new Color(.29f, .335f, .29f), new Color(.46f, .49f, .42f), 2);
         for (int i = 0; i < faces.Length; i++)
         {
             bool female = i % 2 == 0;
-            faces[i] = new Material(lit);
-            faces[i].SetTexture("_BaseMap", female ? library.skinFemale : library.skinMale);
+            faces[i] = new Material(Resources.Load<Shader>("DawnportPeople"));
+            faces[i]
+                .SetTexture(
+                    "_BaseMap",
+                    i >= 4 && library.skinMaleDeep != null
+                        ? (female ? library.skinFemaleDeep : library.skinMaleDeep)
+                        : (female ? library.skinFemale : library.skinMale)
+                );
             faces[i].SetTexture("_BumpMap", female ? library.normalFemale : library.normalMale);
-            faces[i].EnableKeyword("_NORMALMAP");
-            float t = 1 - (i / 2) * .16f;
-            faces[i].SetColor("_BaseColor", new Color(t, t * .97f, t * .91f));
-            faces[i].SetFloat("_Smoothness", .37f);
+            float t = i / 2 == 1 ? .945f : 1;
+            faces[i].SetColor("_BaseColor", new Color(t, t * .985f, t * .965f));
         }
     }
 
@@ -382,10 +445,11 @@ public sealed class DawnportCrowd : IDisposable
                 city.Root,
                 id,
                 uniforms[(route + id / 6) % uniforms.Length],
-                faces[id % faces.Length],
+                faces[((id / 2 + id / 6) % 3) * 2 + (DawnportWorkwear.Female(id) ? 0 : 1)],
                 trim,
                 eyes,
-                hair
+                hairColors[(id + id / 6) % hairColors.Length],
+                trousers: trousers[(route + id / 6) % trousers.Length]
             ),
         };
         residents.Add(resident);
@@ -400,6 +464,7 @@ public sealed class DawnportCrowd : IDisposable
         float weather = 0
     )
     {
+        lastFocus = focus;
         int target =
             quality == 0 ? 24
             : quality == 1 ? 36
@@ -415,6 +480,8 @@ public sealed class DawnportCrowd : IDisposable
             previous[i] = residents[i].Position;
         ShelteringCount = 0;
         YieldingCount = 0;
+        int occupationMask = 0;
+        WorkingCount = EquipmentInHandCount = SocialCount = 0;
         Vector2 predicted = focus + Vector2.ClampMagnitude(travel * .62f, 5);
         for (int i = 0; i < activeCount; i++)
         {
@@ -442,7 +509,7 @@ public sealed class DawnportCrowd : IDisposable
                     resident.Rest = 1.15f + i % 5 * .62f;
                 difference = route[resident.Next] + resident.Lane - resident.Position;
             }
-            bool talking = resident.Conversation > 0 || resident.Rest > .45f && i % 3 == 0;
+            bool talking = resident.Conversation > 0;
             Vector2 desired =
                 resident.Sheltering || resident.Rest > 0 || resident.Conversation > 0
                     ? Vector2.zero
@@ -450,15 +517,44 @@ public sealed class DawnportCrowd : IDisposable
                         * resident.Speed
                         * (1 + 0.34f * Mathf.InverseLerp(0.48f, 1, weather));
 
+            int listener = -1;
+            Vector2 bodyCorrection = Vector2.zero;
+            float nearestListener = 2.7f * 2.7f;
+            bool available = !talking && (resident.Sheltering || resident.Rest > .35f);
             for (int j = 0; j < activeCount; j++)
             {
                 if (j == i)
                     continue;
                 Vector2 separation = resident.Position - previous[j];
                 float d2 = separation.sqrMagnitude;
+                if (d2 < .71f * .71f)
+                {
+                    float d = Mathf.Sqrt(d2);
+                    Vector2 away =
+                        d > .0001f
+                            ? separation / d
+                            : new Vector2(Mathf.Cos((i + j) * 2.17f), Mathf.Sin((i + j) * 2.17f))
+                                * (i < j ? 1 : -1);
+                    bodyCorrection += away * ((.71f - d) * .5f);
+                }
                 if (d2 > .00001f && d2 < 1.15f * 1.15f)
                     desired += separation.normalized * (1.15f - Mathf.Sqrt(d2)) * 1.25f;
+                if (
+                    available
+                    && d2 > .55f
+                    && d2 < nearestListener
+                    && residents[j].Conversation <= 0
+                    && (residents[j].Sheltering || residents[j].Rest > .35f)
+                )
+                {
+                    nearestListener = d2;
+                    listener = j;
+                }
             }
+            // Neighbors already waiting under an awning or at a scheduled stop turn to one
+            // another. Alternate the speaker while the listener keeps hold of their work.
+            if (listener >= 0)
+                talking = (i < listener) == (Mathf.FloorToInt(Time.time * .55f) % 2 == 0);
             Vector2 yield = resident.Position - predicted;
             float range = rover ? 4.2f : 1.3f;
             if (yield.sqrMagnitude > .00001f && yield.sqrMagnitude < range * range)
@@ -466,13 +562,19 @@ public sealed class DawnportCrowd : IDisposable
                 desired += yield.normalized * (range - yield.magnitude) * (rover ? 1.25f : 1.1f);
                 YieldingCount++;
                 talking = false;
+                listener = -1;
             }
             resident.Velocity = Vector2.Lerp(
                 resident.Velocity,
                 Vector2.ClampMagnitude(desired, 2.7f),
                 1 - Mathf.Exp(-dt * 7)
             );
-            Vector2 next = resident.Position + resident.Velocity * dt;
+            // Correct half the shoulder overlap per actor, from the same start-of-step
+            // snapshots. The cap keeps pedestrians steady and the obstacle pass handles walls.
+            Vector2 next =
+                resident.Position
+                + resident.Velocity * dt
+                + Vector2.ClampMagnitude(bodyCorrection, dt * 1.55f);
             Vector3 local = city.Local(next, .055f);
             Vector3 world = city.Root.TransformPoint(local);
             Vector3 clear = city.Resolve(world + city.Root.up * .92f, .27f) - city.Root.up * .92f;
@@ -493,8 +595,11 @@ public sealed class DawnportCrowd : IDisposable
             Travel += step;
             resident.Phase += step / 1.55f;
             resident.Position = next;
-            Vector2 heading = resident.Conversation > 0 ? focus - next : resident.Velocity;
-            if (resident.Rest > 0 && heading.sqrMagnitude < .03f)
+            Vector2 heading =
+                resident.Conversation > 0 ? focus - next
+                : listener >= 0 ? previous[listener] - next
+                : resident.Velocity;
+            if (resident.Rest > 0 && listener < 0 && heading.sqrMagnitude < .03f)
                 heading = new Vector2(Mathf.Sin(i * 2.4f), Mathf.Cos(i * 2.4f));
             resident.View.Render(
                 local,
@@ -505,7 +610,21 @@ public sealed class DawnportCrowd : IDisposable
                 dt,
                 Vector2.Distance(focus, next)
             );
+            if (resident.View.Root.gameObject.activeSelf)
+            {
+                occupationMask |= 1 << resident.Route;
+                if (resident.View.HasHandContact)
+                    EquipmentInHandCount++;
+                if (resident.View.Working && resident.View.HasHandContact)
+                    WorkingCount++;
+                if (listener >= 0)
+                    SocialCount++;
+            }
         }
+        VisibleOccupations = 0;
+        for (int i = 0; i < Roles.Length; i++)
+            if ((occupationMask & (1 << i)) != 0)
+                VisibleOccupations++;
     }
 
     public int Nearest(Vector2 focus, float range)
@@ -522,6 +641,121 @@ public sealed class DawnportCrowd : IDisposable
             }
         }
         return nearest;
+    }
+
+    public bool TryPortrait(int role, out Vector3 feet, out Vector3 eyes, out Vector3 forward)
+    {
+        for (int i = 0; i < activeCount; i++)
+        {
+            var citizen = residents[i];
+            if (
+                citizen.Route != role
+                || citizen.View.Poses == 0
+                || !citizen.View.Root.gameObject.activeInHierarchy
+            )
+                continue;
+            feet = citizen.View.Root.position;
+            eyes = citizen.View.Eyes;
+            forward = citizen.View.Root.forward;
+            return true;
+        }
+        feet = eyes = Vector3.zero;
+        forward = Vector3.forward;
+        return false;
+    }
+
+    public bool TryPortraitShot(
+        int preferredRole,
+        ref int residentId,
+        ref int cameraSide,
+        float progress,
+        out Vector3 camera,
+        out Vector3 look,
+        out Vector3 up
+    )
+    {
+        up = city.Root.up;
+        camera = look = Vector3.zero;
+        // Keep the same moving person and shoulder until something actually crosses the shot.
+        if (PortraitView(residentId, cameraSide, progress, out camera, out look) > -5)
+            return true;
+        float best = -5;
+        int selected = -1,
+            side = 1;
+        for (int i = 0; i < activeCount; i++)
+        for (int s = -1; s <= 1; s += 2)
+        {
+            float score = PortraitView(i, s, progress, out var eye, out var target);
+            if (score <= -5)
+                continue;
+            if (residents[i].Route == preferredRole)
+                score += 4.2f;
+            if (score <= best)
+                continue;
+            best = score;
+            selected = i;
+            side = s;
+            camera = eye;
+            look = target;
+        }
+        residentId = selected;
+        cameraSide = side;
+        return selected >= 0;
+    }
+
+    float PortraitView(int id, int side, float progress, out Vector3 camera, out Vector3 look)
+    {
+        camera = look = Vector3.zero;
+        if (id < 0 || id >= activeCount)
+            return -100;
+        var person = residents[id];
+        if (
+            person.View.Poses == 0
+            || !person.View.Root.gameObject.activeInHierarchy
+            || (person.Position - lastFocus).sqrMagnitude > 32 * 32
+        )
+            return -100;
+        var root = person.View.Root;
+        Vector3 up = city.Root.up,
+            eye = person.View.Eyes;
+        camera =
+            eye
+            + root.forward * 1.60f
+            + root.right * side * Mathf.Lerp(.38f, .49f, Mathf.Clamp01(progress))
+            + up * .035f;
+        look = eye - up * .235f;
+        if (
+            (city.ClearCamera(look, camera) - camera).sqrMagnitude > .035f
+            || (city.Resolve(camera, .24f) - camera).sqrMagnitude > .022f
+        )
+            return -100;
+        Vector3 lens = city.Root.InverseTransformPoint(camera);
+        Vector2 at = new Vector2(lens.x, lens.z);
+        Vector2 sight = person.Position - at;
+        float length = sight.magnitude;
+        if (length < .4f)
+            return -100;
+        Vector2 ray = sight / length;
+        float room = 3.2f,
+            future = 3.0f;
+        for (int j = 0; j < activeCount; j++)
+        {
+            if (j == id)
+                continue;
+            Vector2 fromLens = residents[j].Position - at;
+            float along = Vector2.Dot(fromLens, ray);
+            float clearance = Mathf.Abs(fromLens.x * ray.y - fromLens.y * ray.x);
+            if (along > -.42f && along < length + .18f && clearance < .58f)
+                return -100;
+            if (along > -.5f && along < length + 1.6f)
+                room = Mathf.Min(room, clearance);
+            Vector2 predicted = fromLens + (residents[j].Velocity - person.Velocity) * 1.5f;
+            along = Vector2.Dot(predicted, ray);
+            if (along > -.25f && along < length + .85f)
+                future = Mathf.Min(future, Mathf.Abs(predicted.x * ray.y - predicted.y * ray.x));
+        }
+        float light = Vector3.Dot((camera - eye).normalized, CinematicPresentation.DirectionToSun);
+        return room * .85f + future * .52f + light * 1.5f + (person.View.HasHandContact ? .35f : 0);
     }
 
     public string Name(int id) =>
@@ -549,7 +783,10 @@ public sealed class DawnportCrowd : IDisposable
             UnityEngine.Object.Destroy(material);
         UnityEngine.Object.Destroy(trim);
         UnityEngine.Object.Destroy(eyes);
-        UnityEngine.Object.Destroy(hair);
+        foreach (var dye in hairColors)
+            UnityEngine.Object.Destroy(dye);
+        foreach (var cloth in trousers)
+            UnityEngine.Object.Destroy(cloth);
         residents.Clear();
     }
 }

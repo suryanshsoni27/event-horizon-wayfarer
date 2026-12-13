@@ -6,6 +6,8 @@ public sealed partial class DefenseGame
     {
         Continue,
         Operation,
+        Rally,
+        Umbra,
         NewCampaign,
         Import,
         Settings,
@@ -16,6 +18,8 @@ public sealed partial class DefenseGame
     static readonly HomeAction[] FreshFlightRows =
     {
         HomeAction.Operation,
+        HomeAction.Rally,
+        HomeAction.Umbra,
         HomeAction.NewCampaign,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -24,6 +28,8 @@ public sealed partial class DefenseGame
     static readonly HomeAction[] ImportFlightRows =
     {
         HomeAction.Operation,
+        HomeAction.Rally,
+        HomeAction.Umbra,
         HomeAction.NewCampaign,
         HomeAction.Import,
         HomeAction.Settings,
@@ -34,6 +40,8 @@ public sealed partial class DefenseGame
     {
         HomeAction.Continue,
         HomeAction.Operation,
+        HomeAction.Rally,
+        HomeAction.Umbra,
         HomeAction.NewCampaign,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -63,8 +71,14 @@ public sealed partial class DefenseGame
         var rows = HomeRows();
         switch (rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)])
         {
+            case HomeAction.Umbra:
+                EnterUmbraOrbit();
+                break;
             case HomeAction.Operation:
                 OpenOperation();
+                break;
+            case HomeAction.Rally:
+                OpenRallyEntry();
                 break;
             case HomeAction.Continue:
                 LoadCampaign(slotSelection);
@@ -276,10 +290,18 @@ public sealed partial class DefenseGame
         return pressed;
     }
 
-    void FlightBackdrop()
+    void FlightBackdrop(bool coast = false, bool umbra = false)
     {
         if (flightKeyArt == null)
             flightKeyArt = Resources.Load<Texture2D>("WayfarerUI/Stormbreak");
+        if (coast && rallyKeyArt == null)
+            rallyKeyArt = Resources.Load<Texture2D>("WayfarerUI/CoastCup");
+        if (umbra && umbraKeyArt == null)
+            umbraKeyArt = Resources.Load<Texture2D>("WayfarerUI/Umbra");
+        var art =
+            umbra && umbraKeyArt != null ? umbraKeyArt
+            : coast && rallyKeyArt != null ? rallyKeyArt
+            : flightKeyArt;
         if (flightShade == null)
         {
             flightShade = new Texture2D(128, 1, TextureFormat.RGBA32, false, true)
@@ -301,19 +323,19 @@ public sealed partial class DefenseGame
         GUI.matrix = Matrix4x4.identity;
         var screen = new Rect(0, 0, Screen.width, Screen.height);
         VBox(screen, fieldInk);
-        if (flightKeyArt != null)
+        if (art != null)
         {
             float pan = preferences.motion
                 ? (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 0.075f))
                 : 0.5f;
             GUI.DrawTexture(
                 new Rect(
-                    -Screen.width * 0.018f * pan,
+                    ((umbra || coast) ? Screen.width * 0.13f : 0) - Screen.width * 0.018f * pan,
                     -Screen.height * 0.009f,
                     Screen.width * 1.018f,
                     Screen.height * 1.018f
                 ),
-                flightKeyArt,
+                art,
                 ScaleMode.ScaleAndCrop,
                 false
             );
@@ -330,6 +352,10 @@ public sealed partial class DefenseGame
                 return "Continue campaign";
             case HomeAction.Operation:
                 return "Fly Stormbreak";
+            case HomeAction.Umbra:
+                return "Fly the Umbra survey";
+            case HomeAction.Rally:
+                return "Race the Coast Cup";
             case HomeAction.NewCampaign:
                 return overwriteSlot == slotSelection
                     ? "Confirm replacement of record " + slotSelection
@@ -347,7 +373,16 @@ public sealed partial class DefenseGame
 
     void DrawFlightCommand(bool home)
     {
-        FlightBackdrop();
+        bool coast =
+            home
+            && HomeRows()[Mathf.Clamp(voyagerSelection, 0, HomeRows().Length - 1)]
+                == HomeAction.Rally;
+        FlightBackdrop(
+            coast,
+            home
+                && HomeRows()[Mathf.Clamp(voyagerSelection, 0, HomeRows().Length - 1)]
+                    == HomeAction.Umbra
+        );
         if (home)
             DrawFlightHome();
         else
@@ -386,12 +421,15 @@ public sealed partial class DefenseGame
     {
         var rows = HomeRows();
         var saved = slotCache[slotSelection - 1];
+        bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
+        bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
         FlightKicker("EVENT HORIZON");
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            saved == null
-                ? "Pelagos coastal rescue"
+            umbra ? "Umbra    /    Orbital survey"
+                : coast ? "Coast Cup    /    Pelagos"
+                : saved == null ? "Pelagos coastal rescue"
                 : "Flight record "
                     + slotSelection
                     + "    /    "
@@ -403,7 +441,7 @@ public sealed partial class DefenseGame
         {
             if (
                 !FlightButton(
-                    new Rect(74, 340 + i * 65, 507, 56),
+                    new Rect(74, 317 + i * 54, 507, 49),
                     HomeLabel(rows[i]),
                     voyagerSelection == i
                 )
@@ -464,15 +502,22 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            saved == null ? "DAWNPORT DISPATCH" : "LAST CHECKPOINT",
+            umbra ? "UMBRA OBSERVATORY"
+                : coast ? "SOUTH COAST CIRCUIT"
+                : saved == null ? "DAWNPORT DISPATCH"
+                : "LAST CHECKPOINT",
             19,
             fieldAmber,
             true
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            saved == null
-                ? "Lantern 07 has six surveyors aboard. The storm is closing the coastal approach."
+            umbra
+                    ? "Take three telescope exposures from close orbit. The observatory awards 35 science for the first complete set."
+                : coast
+                    ? "Race three local crews through the salt bends and turbine works. The grid is open."
+                : saved == null
+                    ? "Lantern 07 has six surveyors aboard. The storm is closing the coastal approach."
                 : CampaignChapters.Titles[saved.campaign.chapter]
                     + "\n"
                     + FriendlySaveTime(saved.savedUtc),

@@ -45,6 +45,11 @@ public sealed partial class DefenseGame
 
     public bool StartStormbreak(bool restart = false)
     {
+        if (RallyActive)
+        {
+            Toast("Withdraw from the Coast Cup before taking a rescue dispatch.");
+            return false;
+        }
         if (
             !campaignStarted
             || voyager == null
@@ -77,6 +82,9 @@ public sealed partial class DefenseGame
         }
         else
             expedition.ResetCrew();
+        voyager.umbraSurvey = false;
+        voyager.umbraExposure = 0;
+        observatoryDebrief = 0;
         ResetRover();
         chartSystem = chartPort = 0;
         cruising =

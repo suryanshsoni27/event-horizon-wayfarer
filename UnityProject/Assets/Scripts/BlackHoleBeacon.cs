@@ -5,6 +5,7 @@ public sealed class BlackHoleBeacon : MonoBehaviour
 {
     Transform image;
     Material material;
+    Renderer lens;
     MaterialPropertyBlock block = new MaterialPropertyBlock();
 
     public void Initialize(float rs)
@@ -19,7 +20,9 @@ public sealed class BlackHoleBeacon : MonoBehaviour
         image.SetParent(transform, false);
         image.localScale = Vector3.one * rs * 18;
         material = new Material(Shader.Find("Orbit/BlackHoleDistant"));
-        q.GetComponent<Renderer>().sharedMaterial = material;
+        lens = q.GetComponent<Renderer>();
+        material.SetFloat("_DiskSeed", Mathf.Repeat(rs * .071f, 1));
+        lens.sharedMaterial = material;
         q.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
@@ -33,8 +36,9 @@ public sealed class BlackHoleBeacon : MonoBehaviour
             right = Vector3.right;
         Vector3 up = Vector3.Cross(view, right).normalized;
         image.rotation = Quaternion.LookRotation(-view, up);
-        block.SetFloat("_Inclination", Mathf.Abs(Vector3.Dot(view, Vector3.up)));
-        image.GetComponent<Renderer>().SetPropertyBlock(block);
+        block.SetFloat("_Inclination", Vector3.Dot(view, Vector3.up));
+        block.SetFloat("_ViewAzimuth", Mathf.Atan2(view.z, view.x));
+        lens.SetPropertyBlock(block);
     }
 
     void OnDestroy()

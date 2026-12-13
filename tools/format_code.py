@@ -194,6 +194,9 @@ def main():
     paths = source_files()
     csharp = [str(p) for p in paths if p.suffix == ".cs" and p.as_posix().startswith(CSHARP_ROOTS)]
     native = [p for p in paths if p.parts[0] == "native" and p.suffix in NATIVE_EXTENSIONS]
+    shader_includes = [
+        p for p in paths if p.as_posix().startswith("UnityProject/Assets/") and p.suffix == ".hlsl"
+    ]
     python = [str(p) for p in paths if p.parts[0] == "tools" and p.suffix == ".py"]
     shaders = [
         p
@@ -216,11 +219,11 @@ def main():
                 (ROOT / path).write_bytes(content)
         raise
     run([sys.executable, "-m", "black", "--quiet", *(["--check"] if args.check else []), *python])
-    for path in native:
+    for path in [*native, *shader_includes]:
         original = (ROOT / path).read_text()
         formatted = run([clang, str(path)], text=True, capture_output=True).stdout
         if code_tokens(original) != code_tokens(formatted):
-            raise ValueError(f"Formatter changed native code tokens: {path}")
+            raise ValueError(f"Formatter changed code tokens: {path}")
         if args.check:
             if original != formatted:
                 raise SystemExit(f"Needs formatting: {path}")
@@ -240,7 +243,7 @@ def main():
             run(["zsh", "-n", str(path)])
     print(
         f"{'Checked' if args.check else 'Formatted'} {len(csharp)} C#, {len(native)} native, "
-        f"{len(shaders)} shaders, {len(python)} Python and {len(cmake)} CMake files; Zsh syntax checked."
+        f"{len(shaders)} shaders and {len(shader_includes)} shader includes, {len(python)} Python and {len(cmake)} CMake files; Zsh syntax checked."
     )
 
 

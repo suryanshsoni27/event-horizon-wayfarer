@@ -5,6 +5,13 @@ public sealed partial class DefenseGame
     RoverView roverView;
     bool wheelsRequested,
         roverBrake;
+    bool roverOnRoad;
+    int roverSurface,
+        roverCameraMode;
+    RoverTireTracks roverTracks;
+    float tireAngle,
+        roverSlip,
+        cameraLookHold;
     float wheelDeployment,
         roverDrive,
         roverSteer,
@@ -35,10 +42,18 @@ public sealed partial class DefenseGame
     {
         wheelsRequested = false;
         wheelDeployment = roverDrive = roverSteer = roverCameraYaw = 0;
+        tireAngle = roverSlip = cameraLookHold = 0;
+        roverCameraMode = 0;
+        roverTracks?.Clear();
+        roverOnRoad = false;
+        roverSurface = 0;
         roverCameraPitch = 16;
         roverBrake = true;
         if (roverView != null)
+        {
+            roverView.SetCabinView(null, false);
             roverView.ResetView();
+        }
         if (rocket != null)
         {
             var canopy = rocket.Find("Canopy");
@@ -151,15 +166,19 @@ public sealed partial class DefenseGame
             }
             if (!expedition.OnFoot && !paused)
             {
-                roverCameraYaw +=
-                    (
-                        Controls.Look.x * 80
-                        + (
-                            (GameKey(KeyCode.RightArrow) ? 1 : 0)
-                            - (GameKey(KeyCode.LeftArrow) ? 1 : 0)
-                        ) * 65
-                    ) * dt
-                    + (!automatedPlayback ? Input.GetAxisRaw("Mouse X") * 1.5f * MouseLookX : 0);
+                float orbitInput =
+                    Controls.Look.x * 80
+                    + ((GameKey(KeyCode.RightArrow) ? 1 : 0) - (GameKey(KeyCode.LeftArrow) ? 1 : 0))
+                        * 65;
+                float mouseOrbit = !automatedPlayback
+                    ? Input.GetAxisRaw("Mouse X") * 1.5f * MouseLookX
+                    : 0;
+                if (Mathf.Abs(orbitInput) > 1 || Mathf.Abs(mouseOrbit) > 0.05f)
+                    cameraLookHold = 1.4f;
+                roverCameraYaw += orbitInput * dt + mouseOrbit;
+                cameraLookHold -= dt;
+                if (cameraLookHold <= 0 && Vel(player).magnitude > 3)
+                    roverCameraYaw = Mathf.LerpAngle(roverCameraYaw, 0, 1 - Mathf.Exp(-2.1f * dt));
                 roverCameraPitch = Mathf.Clamp(
                     roverCameraPitch
                         - Controls.Look.y * 60 * dt
@@ -191,44 +210,103 @@ public sealed partial class DefenseGame
         Vector3 p = Pos(player),
             v = Vel(player);
         var body = expedition.Nearest(p);
-        Vector3 radial = (p - body.body.P).normalized,
-            up = TerrainNormal(p),
-            forward = PlanetExpedition.SurfaceTangent(up, ShipForward),
-            right = Vector3.Cross(up, forward).normalized;
-        float speed = Vector3.Dot(v, forward),
-            alt = expedition.Alt(p);
-        bool contact = alt < 1.45f;
-        // Static parking brake: retain native terrain/boulder contact without downhill creep.
-        if (contact && (expedition.OnFoot || roverBrake && v.magnitude < .25f))
+        Vector3 radial = (p - body.body.P).normalized;
+        Vector3 roadPoint = default,
+            roadNormal = default;
+        roverOnRoad =
+            voyager != null
+            && DawnportRallyCourse.SampleRoad(body, p, out roadPoint, out roadNormal);
+        Vector3 up = roverOnRoad ? roadNormal : TerrainNormal(p);
+        float altitude = roverOnRoad ? Vector3.Dot(p - roadPoint, radial) : expedition.Alt(p);
+        bool contact = altitude < 1.45f;
+        var climate = SurfaceEcology.Climate(body.key);
+        bool wet =
+            climate == SurfaceEcology.Biome.Temperate
+            && flightWeather != null
+            && flightWeather.Intensity > 0.38f;
+        roverSurface =
+            climate == SurfaceEcology.Biome.Frozen ? 2
+            : wet ? 3
+            : roverOnRoad ? 0
+            : 1;
+        Vector3 forward = PlanetExpedition.SurfaceTangent(up, ShipForward);
+        float speed = Vector3.Dot(v, forward);
+        float steerLimit = Mathf.Lerp(32, 12, Mathf.InverseLerp(3, 23, Mathf.Abs(speed)));
+        tireAngle = Mathf.MoveTowards(tireAngle, roverSteer * steerLimit, dt * 110);
+        if (contact && (expedition.OnFoot || roverBrake && v.sqrMagnitude < 0.0625f))
         {
             player = Make(p, Vector3.zero);
-            PlanetExpedition.StepMode(ref player, -Gravity(p) / .9f, dt, 3);
+            PlanetExpedition.StepMode(ref player, -Gravity(p) / 0.9f, dt, 3);
+            SupportRoverOnRoad(body);
+            roverSlip = 0;
             return;
         }
-        float angle =
-            contact && RoverReady && !expedition.OnFoot
-                ? Mathf.Tan(roverSteer * 32 * Mathf.Deg2Rad) * speed / 2.7f * dt * Mathf.Rad2Deg
-                : 0;
-        forward = Quaternion.AngleAxis(angle, up) * forward;
-        shipRotation = desiredRotation = Quaternion.Slerp(
-            shipRotation,
-            Quaternion.LookRotation(forward, up),
-            1 - Mathf.Exp(-9 * dt)
-        );
+        float grip = roverOnRoad ? (wet ? 13.0f : 16.5f) : (roverSurface == 2 ? 7.6f : 11.2f);
+        if (contact && RoverReady && !expedition.OnFoot)
+        {
+            float yawRate = Mathf.Tan(tireAngle * Mathf.Deg2Rad) * speed / 2.85f;
+            float yawLimit = (grip + 4) / Mathf.Max(4, Mathf.Abs(speed));
+            float yaw = Mathf.Clamp(yawRate, -yawLimit, yawLimit) * dt * Mathf.Rad2Deg;
+            forward = Quaternion.AngleAxis(yaw, up) * forward;
+            // Integrate yaw once. Smooth pitch and roll independently as the axles cross a crest.
+            Vector3 sprungUp = Vector3.Slerp(ShipUp, up, 1 - Mathf.Exp(-12 * dt));
+            shipRotation = desiredRotation = Quaternion.LookRotation(
+                PlanetExpedition.SurfaceTangent(sprungUp, forward),
+                sprungUp
+            );
+        }
+        Vector3 right = Vector3.Cross(up, forward).normalized;
+        float sideways = Vector3.Dot(v, right);
         float drive = Vector3.Angle(up, radial) > 42 ? 0 : roverDrive;
-        float target = roverBrake ? 0 : drive * (drive >= 0 ? 10.5f : 4.5f);
+        // On small, low-gravity bodies the available normal load limits safe cornering speed.
+        float radialGravity = Mathf.Max(0, -Vector3.Dot(Gravity(p), radial));
+        float curvatureLimit = Mathf.Sqrt((float)body.body.radius * (radialGravity + 3f) * 0.8f);
+        float topSpeed = roverOnRoad ? 22.5f : Mathf.Min(13.5f, curvatureLimit);
+        float longitudinal;
+        if (roverBrake)
+            longitudinal = Mathf.Clamp(-speed * 8, -19, 19);
+        else if (Mathf.Abs(drive) < 0.035f)
+            longitudinal =
+                -Mathf.Sign(speed) * Mathf.Min(Mathf.Abs(speed) * 2, 0.6f + speed * speed * 0.005f);
+        else
+        {
+            float target = drive * (drive > 0 ? topSpeed : 5.5f);
+            float response = speed * drive < -0.2f ? 17.5f : 10.5f;
+            longitudinal = Mathf.Clamp((target - speed) * 2.5f, -response, response);
+        }
+        float sideGrip = roverBrake && Mathf.Abs(speed) > 3 ? grip * 0.59f : grip;
+        float lateral = Mathf.Clamp(-sideways * 8, -sideGrip, sideGrip);
         Vector3 force = Vector3.zero;
         if (contact)
         {
-            Vector3 tangent = Vector3.ProjectOnPlane(v, up);
-            force =
-                forward * (target - speed) * (roverBrake ? 9 : 3.8f)
-                - right * Vector3.Dot(tangent, right) * 9
-                - Vector3.ProjectOnPlane(Gravity(p), up);
-            force = Vector3.ClampMagnitude(force, roverBrake ? 18 : 12);
-            force -= radial * 3;
+            force = Vector3.ClampMagnitude(
+                forward * longitudinal + right * lateral,
+                roverBrake ? 20 : grip
+            );
+            force -= Vector3.ProjectOnPlane(Gravity(p), up);
         }
-        PlanetExpedition.StepMode(ref player, force / .9f, dt, 3);
+        // The surface-assist thrusters load the tires over a crest. Tire forces still require contact.
+        float groundEffect = 1 - Mathf.InverseLerp(1.2f, 4.0f, altitude);
+        float awayFromSurface = Mathf.Max(0, Vector3.Dot(v, up));
+        force -= radial * groundEffect * (3.0f + Mathf.Min(7f, 2.8f * awayFromSurface));
+        float slip = contact
+            ? Mathf.Clamp01(Mathf.Abs(sideways) / 5.0f + (roverBrake ? Mathf.Abs(speed) / 20 : 0))
+            : 0;
+        roverSlip = Mathf.Lerp(roverSlip, slip, 1 - Mathf.Exp(-12 * dt));
+        PlanetExpedition.StepMode(ref player, force / 0.9f, dt, 3);
+        SupportRoverOnRoad(body);
+        if (
+            coastDistrict != null
+            && coastDistrict.Constrain(p, Pos(player), 1.28f, out var clearChassis, out var inward)
+        )
+        {
+            Vector3 velocity = Vel(player);
+            player = Make(
+                clearChassis,
+                velocity - inward * Mathf.Min(0, Vector3.Dot(velocity, inward))
+            );
+            roverSlip = Mathf.Max(roverSlip, 0.45f);
+        }
         // The wide chassis also respects the same deterministic boulders as the native center contact.
         if (SurfaceScatter.Current != null)
         {
@@ -256,24 +334,68 @@ public sealed partial class DefenseGame
         }
     }
 
+    void SupportRoverOnRoad(PlanetExpedition.Planet planet)
+    {
+        if (!roverOnRoad)
+            return;
+        Vector3 point = Pos(player);
+        if (!DawnportRallyCourse.SampleRoad(planet, point, out var surfacePoint, out var normal))
+            return;
+        Vector3 radial = (point - planet.body.P).normalized;
+        float height = Vector3.Dot(point - surfacePoint, radial);
+        if (height >= 0.95f)
+            return;
+        Vector3 v = Vel(player);
+        player = Make(
+            point + radial * (0.95f - height),
+            v - normal * Mathf.Min(0, Vector3.Dot(v, normal))
+        );
+    }
+
     void RoverPose(float dt)
     {
         if (roverView == null)
             return;
         float speed = Vector3.Dot(Vel(player), ShipForward);
+        roverView.SetDrivingState(
+            roverBrake || roverDrive * speed < -0.3f,
+            roverSlip,
+            roverSurface,
+            quality
+        );
         roverView.Pose(
             wheelDeployment,
-            roverSteer,
+            tireAngle / 32f,
             speed,
             dt,
             expedition,
             !paused && outcome == ""
         );
+        if (RoverReady && !GroundActive && !paused && Vel(player).sqrMagnitude > 1)
+        {
+            if (roverTracks == null)
+                roverTracks = new RoverTireTracks();
+            roverTracks.Step(
+                expedition.Nearest(Pos(player)),
+                Pos(player),
+                shipRotation,
+                roverSlip,
+                roverSurface,
+                roverOnRoad,
+                simSeconds
+            );
+        }
+        else
+            roverTracks?.Lift(simSeconds);
         var canopy = rocket.Find("Canopy");
         if (canopy != null)
             canopy.gameObject.SetActive(wheelDeployment < .05f);
         if (RoverDeployed && !expedition.OnFoot && wheelDeployment > .1f)
             expedition.SeatCrew(rocket, Mathf.SmoothStep(0, 1, wheelDeployment));
+        roverView.SetCabinView(
+            expedition.Crew,
+            RoverReady && !expedition.OnFoot && !orbit && roverCameraMode == 1
+        );
     }
 
     void RoverCamera(float dt)
@@ -282,15 +404,54 @@ public sealed partial class DefenseGame
             up = ShipUp,
             f = Quaternion.AngleAxis(roverCameraYaw, up) * ShipForward,
             right = Vector3.Cross(up, f).normalized;
+        if (RoverReady && roverCameraMode != 0)
+        {
+            Vector3 eye =
+                roverCameraMode == 1
+                    ? new Vector3(-0.53f, 1.60f, 0.36f)
+                    : new Vector3(0, 0.96f, 1.59f);
+            Quaternion view =
+                shipRotation
+                * Quaternion.Euler(
+                    Mathf.Clamp(roverCameraPitch - 16, -9, 18) + (roverCameraMode == 1 ? 5.5f : 0),
+                    Mathf.Clamp(Mathf.DeltaAngle(0, roverCameraYaw), -54, 54),
+                    0
+                );
+            cam.transform.SetPositionAndRotation(p + shipRotation * eye, view);
+            cam.fieldOfView = CameraFov(roverCameraMode == 1 ? 77 : 69);
+            return;
+        }
+        float pace = Mathf.InverseLerp(2, 23, Vel(player).magnitude);
+        bool dynamic = preferences == null || preferences.motion;
         Vector3 look = Quaternion.AngleAxis(roverCameraPitch, right) * f;
-        Vector3 goal = p - look * 9.4f + up * 2.1f;
-        cam.transform.position = Vector3.Lerp(cam.transform.position, goal, 1 - Mathf.Exp(-8 * dt));
-        cam.transform.rotation = Quaternion.Slerp(
-            cam.transform.rotation,
-            Quaternion.LookRotation(p + up * .8f - cam.transform.position, up),
-            1 - Mathf.Exp(-10 * dt)
+        Vector3 goal = p - look * Mathf.Lerp(8.4f, dynamic ? 10.4f : 8.4f, pace) + up * 1.85f;
+        Vector3 aim = p + up * 0.88f + f * Mathf.Lerp(1.45f, 4.2f, pace);
+        cam.transform.position = Vector3.Lerp(
+            cam.transform.position,
+            goal,
+            1 - Mathf.Exp(-7.4f * dt)
         );
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, CameraFov(65), 1 - Mathf.Exp(-6 * dt));
+        if ((aim - cam.transform.position).sqrMagnitude > 0.01f)
+            cam.transform.rotation = Quaternion.Slerp(
+                cam.transform.rotation,
+                Quaternion.LookRotation(aim - cam.transform.position, up),
+                1 - Mathf.Exp(-9.5f * dt)
+            );
+        cam.fieldOfView = Mathf.Lerp(
+            cam.fieldOfView,
+            CameraFov(62 + (dynamic ? 7 * pace : 0)),
+            1 - Mathf.Exp(-3.5f * dt)
+        );
+    }
+
+    void CycleRoverCamera()
+    {
+        roverCameraMode = (roverCameraMode + 1) % 3;
+        roverCameraYaw = 0;
+        roverCameraPitch = 16;
+        orbit = false;
+        if (RoverReady)
+            RoverCamera(1);
     }
 
     void DrawRoverOptions(bool overlay)

@@ -2,21 +2,74 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Stable local scenery, anchored to the live planet. Two batches, bounded geometry and native contacts.
+// Stable local scenery anchored to the live planet, sharing visual populations and native contacts.
 [DefaultExecutionOrder(-70)]
 public sealed class SurfaceScenery : MonoBehaviour
 {
     public static SurfaceScenery Current { get; private set; }
     PlanetExpedition ground;
     SurfaceArt art;
-    PlanetExpedition.Planet planet;
-    Transform root;
-    Mesh structure,
-        leaves;
+
+    sealed class Patch
+    {
+        internal PlanetExpedition.Planet planet;
+        internal Vector3 focus;
+        internal Transform root;
+        internal Mesh structure,
+            leaves,
+            cover;
+        internal PlanetBiomes province;
+        internal readonly List<Vector3> contacts = new List<Vector3>(57);
+        internal readonly List<float> radii = new List<float>(57);
+        internal int landmarks;
+
+        internal void Clear()
+        {
+            if (root != null)
+            {
+                root.gameObject.SetActive(false);
+                Destroy(root.gameObject);
+            }
+            if (structure != null)
+                Destroy(structure);
+            if (leaves != null)
+                Destroy(leaves);
+            if (cover != null)
+                Destroy(cover);
+            province?.Clear();
+            root = null;
+            structure = leaves = cover = null;
+            planet = null;
+            contacts.Clear();
+            radii.Clear();
+            landmarks = 0;
+        }
+    }
+
+    Patch current = new Patch(),
+        replacement = new Patch();
+    IEnumerator<int> stream;
+    DefenseGame game;
+    bool refreshRequested;
+    readonly SurfaceArt.Geometry wood = new SurfaceArt.Geometry(),
+        foliage = new SurfaceArt.Geometry(),
+        cover = new SurfaceArt.Geometry();
+    readonly List<Candidate> candidates = new List<Candidate>(440);
+    static readonly Vector3[] Axes =
+    {
+        Vector3.right,
+        Vector3.left,
+        Vector3.up,
+        Vector3.down,
+        Vector3.forward,
+        Vector3.back,
+    };
+    public string ProvinceRegion => current.province?.Region ?? string.Empty;
+    public int ProvinceFormations => current.province?.Formations ?? 0;
+    public int ScannedOutcrops => current.province?.ScanCount ?? 0;
+    public int GroundCoverPatches => current.province?.CoverPatches ?? 0;
     Material bark,
-        mineral,
         canopy;
-    Vector3 last;
     float timer;
     public int Quality = 1;
 
@@ -29,34 +82,27 @@ public sealed class SurfaceScenery : MonoBehaviour
         }
     }
 
-    public readonly List<Vector3> Contacts = new List<Vector3>();
-    public readonly List<float> Radii = new List<float>();
-    public int Landmarks { get; private set; }
-    public int Vertices
-    {
-        get
-        {
-            return (structure == null ? 0 : structure.vertexCount)
-                + (leaves == null ? 0 : leaves.vertexCount);
-        }
-    }
-    public PlanetExpedition.Planet BoundPlanet
-    {
-        get
-        {
-            return
-                root != null
-                && planet != null
-                && planet.root != null
-                && root.parent == planet.root.transform
-                ? planet
-                : null;
-        }
-    }
+    public List<Vector3> Contacts => current.contacts;
+    public List<float> Radii => current.radii;
+    public int Landmarks => current.landmarks;
+    public int Vertices =>
+        (current.structure == null ? 0 : current.structure.vertexCount)
+        + (current.leaves == null ? 0 : current.leaves.vertexCount)
+        + (current.cover == null ? 0 : current.cover.vertexCount)
+        + (current.province?.ScanVertices ?? 0);
+    public PlanetExpedition.Planet BoundPlanet =>
+        current.root != null
+        && current.planet?.root != null
+        && current.root.parent == current.planet.root.transform
+            ? current.planet
+            : null;
 
     public void Initialize(PlanetExpedition expedition, SurfaceArt materials)
     {
         Current = this;
+        current.province = new PlanetBiomes();
+        replacement.province = new PlanetBiomes();
+        game = expedition.GetComponent<DefenseGame>();
         ground = expedition;
         art = materials;
         canopy = new Material(materials.vegetation);
@@ -64,31 +110,19 @@ public sealed class SurfaceScenery : MonoBehaviour
         canopy.EnableKeyword("_CANOPY_SPRIG");
         bark = new Material(Shader.Find("Orbit/XenoChitin"));
         bark.SetTexture("_AlbedoMap", Resources.Load<Texture2D>("Surfaces/alien_bark_v1"));
-        mineral = new Material(Shader.Find("Orbit/PlanetRock"));
-        mineral.SetTexture("_BaseMap", Resources.Load<Texture2D>("Surfaces/rock_diff"));
-        mineral.SetTexture("_BumpMap", Resources.Load<Texture2D>("Surfaces/rock_normal"));
     }
 
     public void Refresh()
     {
-        last = new Vector3(float.PositiveInfinity, 0, 0);
+        refreshRequested = true;
         timer = 0;
     }
 
-    void Clear()
+    void CancelStream()
     {
-        if (root != null)
-            Destroy(root.gameObject);
-        if (structure != null)
-            Destroy(structure);
-        if (leaves != null)
-            Destroy(leaves);
-        root = null;
-        structure = leaves = null;
-        planet = null;
-        Contacts.Clear();
-        Radii.Clear();
-        Landmarks = 0;
+        stream?.Dispose();
+        stream = null;
+        replacement.Clear();
     }
 
     // Alternating resistant caps and eroded beds give each butte a local silhouette.
@@ -218,7 +252,7 @@ public sealed class SurfaceScenery : MonoBehaviour
 
     // A single curved spray carries dozens of photographic leaflets. Its midrib and
     // outer leaflets bend at different rates; the alpha silhouette is shared by every pass.
-    static void CanopySpray(
+    internal static void CanopySpray(
         SurfaceArt.Geometry g,
         Vector3 at,
         Vector3 along,
@@ -273,19 +307,49 @@ public sealed class SurfaceScenery : MonoBehaviour
         if (ground == null)
             return;
         timer -= Time.deltaTime;
-        if (timer > 0)
+        if (timer > 0 && stream == null && !refreshRequested)
             return;
-        timer = .8f;
         Vector3 focus = ground.OnFoot ? ground.Focus : Camera.main.transform.position;
         var p = ground.Nearest(focus);
-        if (p == null || ground.Alt(focus) > 150)
+        if (p == null || p.root == null || ground.Alt(focus) > 150)
         {
-            if (root != null)
-                Clear();
+            if (stream != null)
+                CancelStream();
+            if (current.planet != null)
+                current.Clear();
+            refreshRequested = false;
+            timer = .8f;
             return;
         }
-        if (p != planet || root == null || (focus - last).sqrMagnitude > 22 * 22)
-            Rebuild(p, focus);
+        Vector3 localFocus = focus - p.body.P;
+        bool mustReplace = refreshRequested || p != BoundPlanet;
+        // A teleport cannot use the previous region's contact set while a replacement streams.
+        bool discontinuity = (localFocus - current.focus).sqrMagnitude > 90 * 90;
+        bool driving = game != null && game.RoverReady && !ground.OnFoot;
+        if (stream != null && (mustReplace || discontinuity))
+            CancelStream();
+        if (stream == null)
+        {
+            timer = .8f;
+            if (!mustReplace && (localFocus - current.focus).sqrMagnitude <= 22 * 22)
+                return;
+            stream = Generate(replacement, p, localFocus);
+        }
+        refreshRequested = false;
+        bool slice = driving && !mustReplace && !discontinuity;
+        long deadline =
+            System.Diagnostics.Stopwatch.GetTimestamp()
+            + System.Diagnostics.Stopwatch.Frequency / 450;
+        while (stream.MoveNext())
+            if (slice && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+                return;
+        stream.Dispose();
+        stream = null;
+        var retired = current;
+        current = replacement;
+        replacement = retired;
+        current.root.gameObject.SetActive(true);
+        replacement.Clear();
     }
 
     public float Altitude(PlanetExpedition.Planet p, Vector3 world, float alt)
@@ -323,94 +387,113 @@ public sealed class SurfaceScenery : MonoBehaviour
         public float distance;
     }
 
-    void Rebuild(PlanetExpedition.Planet p, Vector3 focus)
+    static void ResetGeometry(SurfaceArt.Geometry g)
     {
-        Clear();
-        planet = p;
-        last = focus;
+        g.vertices.Clear();
+        g.normals.Clear();
+        g.triangles.Clear();
+        g.colors.Clear();
+        g.uv.Clear();
+    }
+
+    IEnumerator<int> Generate(Patch target, PlanetExpedition.Planet p, Vector3 localFocus)
+    {
+        target.planet = p;
+        target.focus = localFocus;
+        var province = target.province;
+        var contacts = target.contacts;
+        var radii = target.radii;
         var biome = SurfaceEcology.Climate(p.key);
-        Vector3 dir = (focus - p.body.P).normalized;
-        var candidates = new List<Candidate>();
-        Vector3[] axes =
-        {
-            Vector3.right,
-            Vector3.left,
-            Vector3.up,
-            Vector3.down,
-            Vector3.forward,
-            Vector3.back,
-        };
+        province.Begin(p, biome, Quality);
+        Vector3 dir = localFocus.normalized;
+        candidates.Clear();
+        var operations = ground.GetComponent<SurfaceOperations>();
         for (int face = 0; face < 6; face++)
         {
-            Vector3 axis = axes[face];
+            Vector3 axis = Axes[face];
             float facing = Vector3.Dot(dir, axis);
             if (facing < .55f)
                 continue;
             Vector3 a = new Vector3(axis.y, axis.z, axis.x),
                 cube = dir / facing;
-            float tile = 16 / (float)p.body.radius;
+            float tile =
+                (biome == SurfaceEcology.Biome.Temperate ? 16f : 22f) / (float)p.body.radius;
             int cx = Mathf.FloorToInt((Vector3.Dot(cube, a) + 1) / tile),
                 cy = Mathf.FloorToInt((Vector3.Dot(cube, Vector3.Cross(axis, a)) + 1) / tile);
             for (int x = cx - 10; x <= cx + 10; x++)
-            for (int y = cy - 10; y <= cy + 10; y++)
             {
-                int seed = unchecked(
-                    x * 73856093 ^ y * 19349663 ^ face * 83492791 ^ (int)(p.body.seed % 1000) * 5371
-                );
-                var rng = new System.Random(seed);
-                if (rng.NextDouble() > .78)
-                    continue;
-                float u = (x + (float)rng.NextDouble()) * tile - 1,
-                    v = (y + (float)rng.NextDouble()) * tile - 1;
-                if (Mathf.Abs(u) > 1 || Mathf.Abs(v) > 1)
-                    continue;
-                Vector3 n = PlanetTerrainLOD.Direction(face, u, v);
-                float h = PlanetExpedition.Height(n, p.body.seed, p.body.radius);
-                if (h < 2.5f)
-                    continue;
-                Vector3 pos = n * ((float)p.body.radius + h - .18f);
-                var operations = ground.GetComponent<SurfaceOperations>();
-                if (
-                    operations != null
-                    && operations.ReservedApproach(
-                        p,
-                        pos,
-                        biome == SurfaceEcology.Biome.Temperate ? 1.1f : 3
+                yield return 0;
+                for (int y = cy - 10; y <= cy + 10; y++)
+                {
+                    int seed = unchecked(
+                        x * 73856093
+                        ^ y * 19349663
+                        ^ face * 83492791
+                        ^ (int)(p.body.seed % 1000) * 5371
+                    );
+                    var rng = new System.Random(seed);
+                    if (rng.NextDouble() > .78)
+                        continue;
+                    float u = (x + (float)rng.NextDouble()) * tile - 1,
+                        v = (y + (float)rng.NextDouble()) * tile - 1;
+                    if (Mathf.Abs(u) > 1 || Mathf.Abs(v) > 1)
+                        continue;
+                    Vector3 n = PlanetTerrainLOD.Direction(face, u, v);
+                    float h = PlanetExpedition.Height(n, p.body.seed, p.body.radius);
+                    if (h < 2.5f)
+                        continue;
+                    Vector3 pos = n * ((float)p.body.radius + h - .18f);
+                    if (
+                        operations != null
+                        && operations.ReservedApproach(
+                            p,
+                            pos,
+                            biome == SurfaceEcology.Biome.Temperate ? 1.1f : 9.8f
+                        )
                     )
-                )
-                    continue;
-                float dist = (p.body.P + pos - focus).sqrMagnitude;
-                if (dist > 190 * 190)
-                    continue;
-                // Trees choose stable sites before boulders stream; boulders yield to near trunks.
-                if (
-                    SurfaceSettlement.Current != null
-                    && SurfaceSettlement.Current.Altitude(p, p.body.P + pos, 0) < -.4f
-                )
-                    continue;
-                if (ground.GetComponent<DefenseGame>().CityAltitude(p.body.P + pos, 0) < -.4f)
-                    continue;
-                candidates.Add(
-                    new Candidate
-                    {
-                        normal = n,
-                        pos = pos,
-                        seed = seed,
-                        distance = dist,
-                    }
-                );
+                        continue;
+                    float dist = (pos - localFocus).sqrMagnitude;
+                    if (dist > 190 * 190)
+                        continue;
+                    // Trees choose stable sites before boulders stream; boulders yield to near trunks.
+                    if (
+                        SurfaceSettlement.Current != null
+                        && SurfaceSettlement.Current.Altitude(p, p.body.P + pos, 0) < -.4f
+                    )
+                        continue;
+                    if (game.CityAltitude(p.body.P + pos, 0) < -.4f)
+                        continue;
+                    candidates.Add(
+                        new Candidate
+                        {
+                            normal = n,
+                            pos = pos,
+                            seed = seed,
+                            distance = dist,
+                        }
+                    );
+                }
             }
         }
         candidates.Sort((a, b) => a.distance.CompareTo(b.distance));
-        var wood = new SurfaceArt.Geometry();
-        var foliage = new SurfaceArt.Geometry();
+        // Mesh.SetVertices copies its input into Unity. Refill these same buffers when the
+        // player drives into a neighbouring cell, avoiding per-cell multi-megabyte GC spikes.
+        ResetGeometry(wood);
+        ResetGeometry(foliage);
+        ResetGeometry(cover);
         foreach (var c in candidates)
         {
+            yield return 0;
             int budget =
                 Quality == 0 ? 48
                 : Quality == 1 ? 80
                 : 96;
-            if (Landmarks >= budget)
+            if (biome != SurfaceEcology.Biome.Temperate)
+                budget =
+                    Quality == 0 ? 36
+                    : Quality == 1 ? 51
+                    : 65;
+            if (target.landmarks >= budget)
                 break;
             var rng = new System.Random(c.seed);
             bool near = c.distance < 75 * 75,
@@ -430,6 +513,45 @@ public sealed class SurfaceScenery : MonoBehaviour
                 biome == SurfaceEcology.Biome.Temperate ? .55f
                 : biome == SurfaceEcology.Biome.Arid ? 1.9f
                 : 1.1f;
+            province.Dress(cover, at, n, t, side, c.seed, size, near);
+            if (biome != SurfaceEcology.Biome.Temperate && (c.seed & 7) != 0)
+            {
+                province.Formation(
+                    wood,
+                    at,
+                    n,
+                    t,
+                    side,
+                    c.seed,
+                    size,
+                    contacts,
+                    radii,
+                    target.landmarks < 19
+                );
+                target.landmarks++;
+                continue;
+            }
+            if (biome == SurfaceEcology.Biome.Temperate)
+            {
+                bool wetland = at.magnitude - p.body.radius < 22;
+                int variant = p.story?.Geology ?? 0;
+                if ((c.seed & 7) == 1 || (wetland && (c.seed & 7) == 3))
+                    province.TemperateGrove(
+                        wood,
+                        foliage,
+                        at,
+                        n,
+                        t,
+                        side,
+                        c.seed,
+                        size,
+                        wetland,
+                        near
+                    );
+                height *= wetland
+                    ? .70f + (c.seed >> 6 & 7) * .064f
+                    : .89f + variant * .06f + (c.seed >> 6 & 7) * .057f;
+            }
             if (biome == SurfaceEcology.Biome.Arid)
                 SandstonePillar(wood, at, n, t, side, size, height, c.seed, color, near);
             else
@@ -470,15 +592,15 @@ public sealed class SurfaceScenery : MonoBehaviour
                 }
             }
             // Rounded native contact envelopes occupy only the solid lower trunk or pillar.
-            if (Landmarks < 19)
+            if (target.landmarks < 19)
                 for (int j = 0; j < 3; j++)
                 {
-                    Contacts.Add(
+                    contacts.Add(
                         at
                             + n * (.45f + j * .72f) * size
                             + t * Mathf.Sin((.45f + j * .72f) / height * Mathf.PI) * size * .7f
                     );
-                    Radii.Add(thick * size * (1 - j * .06f));
+                    radii.Add(thick * size * (1 - j * .06f));
                 }
             for (
                 int branch = 0;
@@ -633,32 +755,81 @@ public sealed class SurfaceScenery : MonoBehaviour
                     near ? 8 : 4
                 );
             }
-            Landmarks++;
+            target.landmarks++;
         }
-        root = new GameObject("STREAMED LANDSCAPES / " + biome).transform;
-        root.SetParent(p.root.transform, false);
-        structure = wood.Mesh("Continuous branching " + biome + " landmarks");
+        target.root = new GameObject("STREAMED LANDSCAPES / " + biome).transform;
+        target.root.gameObject.SetActive(false);
+        target.root.SetParent(p.root.transform, false);
+        target.structure = SceneryMesh(wood, "Continuous branching " + biome + " landmarks");
+        foreach (int step in Upload(wood, target.structure))
+            yield return step;
         art.MeshObject(
             "Rooted canopy / weathered pillars",
-            root,
-            structure,
-            biome == SurfaceEcology.Biome.Temperate ? bark : mineral
+            target.root,
+            target.structure,
+            biome == SurfaceEcology.Biome.Temperate ? bark : province.Stone
         );
-        mineral.SetFloat("_Climate", (int)biome);
+        province.RenderScans(target.root);
+        yield return 0;
+        if (cover.vertices.Count > 0)
+        {
+            target.cover = SceneryMesh(cover, "Province understory and loose rock formations");
+            foreach (int step in Upload(cover, target.cover))
+                yield return step;
+            art.MeshObject(
+                "Ferns, succulent beds and broken ice",
+                target.root,
+                target.cover,
+                province.Stone
+            );
+        }
         if (foliage.vertices.Count > 0)
         {
-            leaves = foliage.Mesh("Veined alien canopy / rooted wind");
-            art.MeshObject("Scanned canopy sprays", root, leaves, canopy);
+            target.leaves = SceneryMesh(foliage, "Veined alien canopy / rooted wind");
+            foreach (int step in Upload(foliage, target.leaves))
+                yield return step;
+            art.MeshObject("Scanned canopy sprays", target.root, target.leaves, canopy);
         }
+    }
+
+    static Mesh SceneryMesh(SurfaceArt.Geometry geometry, string name) =>
+        new Mesh
+        {
+            name = name,
+            indexFormat =
+                geometry.vertices.Count > 65000
+                    ? UnityEngine.Rendering.IndexFormat.UInt32
+                    : UnityEngine.Rendering.IndexFormat.UInt16,
+        };
+
+    // Large native copies are separate work units as well. Bounds are evaluated once after indexing.
+    static IEnumerable<int> Upload(SurfaceArt.Geometry geometry, Mesh mesh)
+    {
+        mesh.SetVertices(geometry.vertices);
+        yield return 0;
+        mesh.SetColors(geometry.colors);
+        yield return 0;
+        if (geometry.uv.Count == geometry.vertices.Count)
+            mesh.SetUVs(0, geometry.uv);
+        yield return 0;
+        mesh.SetTriangles(geometry.triangles, 0, false);
+        yield return 0;
+        if (geometry.normals.Count == geometry.vertices.Count)
+            mesh.SetNormals(geometry.normals);
+        else
+            mesh.RecalculateNormals();
+        yield return 0;
+        mesh.RecalculateBounds();
     }
 
     void OnDestroy()
     {
-        Clear();
+        CancelStream();
+        current.Clear();
+        current.province?.Dispose();
+        replacement.province?.Dispose();
         if (bark != null)
             Destroy(bark);
-        if (mineral != null)
-            Destroy(mineral);
         if (canopy != null)
             Destroy(canopy);
         if (Current == this)

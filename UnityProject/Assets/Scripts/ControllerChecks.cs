@@ -206,13 +206,19 @@ public sealed partial class DefenseGame
             && throttle == 0;
         oldRotation = shipRotation;
         c["wheel_retraction_rejected_while_moving"] = !ToggleWheels() && wheelsRequested;
+        float turnStartSpeed = Vel(player).magnitude,
+            turnStartHeight = expedition.Alt(Pos(player));
         for (int i = 0; i < 35; i++)
             PadFeed(
                 pad,
                 new GamepadState { rightTrigger = .7f, leftStick = new Vector2(.6f, 0) },
                 .05f
             );
-        c["stick_steers_rover"] = Quaternion.Angle(oldRotation, shipRotation) > 12;
+        float yawChange = Quaternion.Angle(oldRotation, shipRotation);
+        Debug.Log(
+            $"Controller rover corner: rotation {yawChange:F2}, speed {turnStartSpeed:F2} to {Vel(player).magnitude:F2}, height {turnStartHeight:F2} to {expedition.Alt(Pos(player)):F2}, wheel {tireAngle:F1}, steer {roverSteer:F2}"
+        );
+        c["stick_steers_rover"] = yawChange > 12;
         Vector3 seatRelative = expedition.Crew.position - Pos(player),
             wheelRelative = roverView.tires[0].position - Pos(player);
         RebaseOrigin(new Vector3(320, 0, 0));

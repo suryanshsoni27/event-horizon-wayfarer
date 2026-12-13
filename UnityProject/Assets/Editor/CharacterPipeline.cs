@@ -78,6 +78,15 @@ public static class CharacterPipeline
             Source + "Superhero_Female_FullBody.fbx"
         );
         library.hairMale = AssetDatabase.LoadAssetAtPath<GameObject>(Source + "Hair_Buzzed.fbx");
+        library.hairCropped = AssetDatabase.LoadAssetAtPath<GameObject>(
+            Source + "Hair_BuzzedFemale.fbx"
+        );
+        library.skinMaleDeep = AssetDatabase.LoadAssetAtPath<Texture2D>(
+            Source + "Textures/T_Superhero_Male_Dark.png"
+        );
+        library.skinFemaleDeep = AssetDatabase.LoadAssetAtPath<Texture2D>(
+            Source + "Textures/T_Superhero_Female_Dark_BaseColor.png"
+        );
         library.hairFemale = AssetDatabase.LoadAssetAtPath<GameObject>(
             Source + "Hair_SimpleParted.fbx"
         );

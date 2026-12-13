@@ -18,7 +18,7 @@ Shader "Orbit/Atmosphere"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            ZTest LEqual
+            ZTest Always
             Cull Off
             HLSLPROGRAM
             #pragma vertex vert
@@ -73,23 +73,46 @@ Shader "Orbit/Atmosphere"
                 }
                 if (exit <= entry)
                     discard;
-                float stepSize = (exit - entry) / 12, optical = 0, lit = 0;
+                float thickness = max(0.1, _AtmosRadius - _GroundRadius);
+                float stepSize = (exit - entry) / 12;
+                float airColumn = 0, aerosolColumn = 0, litAir = 0, litAerosol = 0;
                 Light sun = GetMainLight();
                 [unroll] for (int k = 0; k < 12; k++)
                 {
-                    float3 p = camera + direction * (entry + (k + .5) * stepSize);
-                    float altitude = max(0, length(p) - _GroundRadius);
-                    float density = exp(-altitude / max(.1, (_AtmosRadius - _GroundRadius) * .24));
-                    float illumination = saturate(dot(normalize(p), sun.direction) * 3 + .3);
-                    optical += density * stepSize;
-                    lit += density * illumination * stepSize;
+                    float3 samplePos = camera + direction * (entry + (k + .5) * stepSize);
+                    float h = max(0, length(samplePos) - _GroundRadius) / thickness;
+                    float air = exp(-h * 4.4) * stepSize / thickness;
+                    float aerosol = exp(-h * 13.5) * stepSize / thickness;
+                    float cosZenith = dot(normalize(samplePos), sun.direction);
+                    // At altitude the geometric horizon drops below the local tangent.
+                    float horizonDip =
+                        sqrt(saturate(1 - _GroundRadius * _GroundRadius / max(dot(samplePos, samplePos), 1)));
+                    float daylight = smoothstep(-.085, .22, cosZenith + horizonDip);
+                    airColumn += air;
+                    aerosolColumn += aerosol;
+                    litAir += air * daylight;
+                    litAerosol += aerosol * daylight;
                 }
-                float phase = .75 * (1 + pow(dot(direction, sun.direction), 2));
-                float alpha = 1 - exp(-optical * (4.2 / max(8, _AtmosRadius - _GroundRadius)));
-                float lightRatio = lit / max(.001, optical);
-                float3 scatter = _Tint.rgb * (.025 + lightRatio * phase * .85);
-                scatter +=
-                    float3(1, .36, .1) * pow(saturate(dot(direction, sun.direction)), 24) * lightRatio * .3;
+                float mu = dot(direction, sun.direction);
+                float rayleighPhase = .75 * (1 + mu * mu);
+                float forwardPhase = .23 / pow(max(.09, 1.52 - 1.44 * mu), 1.25);
+                float transmission = exp(-airColumn * 4.3 - aerosolColumn * 1.8);
+                float alpha = 1 - transmission;
+                float daylight = litAir / max(.0001, airColumn);
+                float sunHeight = dot(normalize(camera), sun.direction);
+                float twilight = (1 - smoothstep(.0, .34, abs(sunHeight))) * smoothstep(-.18, .04, sunHeight);
+                float horizon = 1 - smoothstep(.04, .75, abs(dot(normalize(camera), direction)));
+                float3 skyTint = _Tint.rgb * float3(.79, 1.05, 1.35);
+                float3 scatter = skyTint * (.033 + daylight * (.72 + rayleighPhase * .42));
+                float3 horizonTint = lerp(float3(.69, .77, .81), float3(1.0, .52, .27), twilight * .77);
+                scatter = lerp(scatter, horizonTint * (.12 + daylight * .82),
+                               saturate((1 - transmission) * horizon * .72));
+                scatter += horizonTint * forwardPhase * min(litAerosol * 2.5, .60) * sun.color;
+                // Only the unobstructed ray can see the star through the local atmosphere.
+                float skyRay = step(-b + sqrt(disc) - .1, scene);
+                float discEdge = max(fwidth(mu), .000016);
+                float discLight = smoothstep(.999955 - discEdge, .999955 + discEdge, mu);
+                scatter += float3(1, .83, .60) * skyRay * daylight * discLight * 4.8;
                 return half4(scatter, alpha);
             }
             ENDHLSL
