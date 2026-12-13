@@ -2,11 +2,17 @@
 
 A Unity space-adventure and civilization prototype with a custom C++ physics core, locally trained NPC motion predictions, whole planets, alien expeditions, a crew rover, ship design, city construction, native rocket launches, planetary wars and a Dyson collector project. Built while learning Unity and experimenting with AI-assisted development.
 
-[![Dawnport, the inhabited spaceport on Pelagos](docs/media/dawnport-approach.jpg)](docs/DAWNPORT.md)
+[![Iona’s harbor bell at the coastal field station on Pelagos](docs/media/chronicles-pelagos.jpg)](docs/PLANET_CHRONICLES.md)
 
-**[Download v0.10.0 for Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.10.0)** · **[Explore Dawnport](docs/DAWNPORT.md)** · **[Campaign guide](docs/TWELVE_HORIZONS.md)**
+**[Download v0.11.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.11.0)** · **[Watch the planetary field tour](docs/media/planet-chronicles-tour.mp4)** · **[Planet guide and atlas](docs/PLANET_CHRONICLES.md)**
 
-macOS / Apple Silicon · Keyboard/mouse or DualSense · Local play with no API key
+macOS / Apple Silicon · Keyboard and mouse or DualSense · Offline campaign
+
+## v0.11.0 · Planet Chronicles
+
+Someone on Pelagos keeps ringing a harbor bell that was ordered demolished. On Cinder, a kiln pays wages to a shift nobody can find. Every one of the 96 charted planets has its own name, local mystery, physical exhibit, and two written outcomes. Visit the witness, launch a survey capsule, recover it where the local gravity takes it, and decide what the community learns. Your journal keeps the decision when you leave.
+
+Survey sites include moving tidewheels, glasshouses, kilns, solar sails, acoustic arrays, and ice mirrors. Field archivists work between the exhibits. Scanned riverbeds, wind-packed snow, and walkable rock formations add surface detail from the rover down to boot height. [Screenshots, controls, and complete atlas](docs/PLANET_CHRONICLES.md).
 
 ## v0.10.0 · Dawnport
 

@@ -52,6 +52,7 @@ public sealed partial class DefenseGame
         public float radius;
         public int seed;
         public bool hole;
+        public PlanetStory story;
     }
 
     bool expanseMainEngine;
@@ -124,21 +125,17 @@ public sealed partial class DefenseGame
                 : j == 1 ? new Vector3(32500, 2500, 15000)
                 : j == 2 ? new Vector3(-30000, 6000, 32500)
                 : new Vector3(47500, 7500, 55000);
-            string label =
-                id == 0
-                    ? (
-                        j == 0 ? "PELAGOS"
-                        : j == 1 ? "CINDER"
-                        : j == 2 ? "NIVALIS"
-                        : "UMBRA"
-                    )
-                    : name + (hole ? " / ABYSS" : " " + (j + 1));
+            var story = PlanetStory.For(key, j);
+            string label = hole
+                ? (id == 0 ? "UMBRA" : name + " / ABYSS")
+                : story.Text.name.ToUpperInvariant();
             var port = new Port
             {
                 system = id,
                 index = j,
                 key = id == 0 && j == 0 ? "HOME" : "S" + id + "P" + j,
                 name = label,
+                story = story,
                 global = center + delta,
                 radius =
                     hole ? 200
@@ -289,7 +286,8 @@ public sealed partial class DefenseGame
                         port.name,
                         port.global - OriginGlobal,
                         port.radius,
-                        port.seed
+                        port.seed,
+                        port.story
                     );
                 var planet = expedition.planets.Find(p => p.key == port.key);
                 var body = planet.body;
@@ -442,6 +440,23 @@ public sealed partial class DefenseGame
                 "PELAGOS / DAWNPORT",
                 port,
                 normal
+            );
+            return;
+        }
+        if (DawnportEnabled && port.story != null)
+        {
+            int seed = PlanetExpedition.SurfaceSeed(
+                port.seed,
+                port.radius,
+                expedition.LandscapeVersion
+            );
+            var site = port.story.Landing(port.radius, seed);
+            Vector3 pad = site.Point(StoryLanding.Pad);
+            CivilRoute(
+                port.global + pad + pad.normalized * 330,
+                port.name + " / " + port.story.Text.place,
+                port,
+                pad.normalized
             );
             return;
         }
@@ -602,7 +617,7 @@ public sealed partial class DefenseGame
                 (float)Math.Max(Math.Abs(system.location.x + 400000), Math.Abs(system.location.z))
                     * 1.1f
             );
-        Rect map = new Rect(130, 270, 750, 510);
+        Rect map = new Rect(130, 270, 750, Chosen.story == null ? 510 : 300);
         GUI.color = new Color(.08f, .15f, .23f);
         GUI.DrawTexture(map, Texture2D.whiteTexture);
         GUI.color = Color.white;
@@ -655,6 +670,8 @@ public sealed partial class DefenseGame
         }
 
         var target = Chosen;
+        if (target.story != null)
+            DrawStoryPreview(target);
         Label(
             930,
             650,

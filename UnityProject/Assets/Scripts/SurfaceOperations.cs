@@ -348,7 +348,14 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     // Keep approaches and objective-to-objective walking corridors free of large generated props.
     public bool ReservedApproach(PlanetExpedition.Planet p, Vector3 local, float radius)
     {
-        if (p != null && game.DawnportEnabled && DawnportLayout.Reserves(p, local, radius))
+        if (
+            p != null
+            && game.DawnportEnabled
+            && (
+                DawnportLayout.Reserves(p, local, radius)
+                || p.storySite != null && p.storySite.Reserved(local, radius)
+            )
+        )
             return true;
         if (p == null || !records.TryGetValue(p.key, out var e))
             return false;
@@ -382,6 +389,13 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 if (!records.TryGetValue(p.key, out var state))
                 {
                     Vector3 landing = ground.Focus - p.body.P;
+                    if (
+                        game.DawnportEnabled
+                        && p.key != "HOME"
+                        && p.storySite != null
+                        && Vector3.Distance(landing, p.storySite.Center) < 75
+                    )
+                        landing = p.storySite.Point(new Vector2(91, -39), 1.15f);
                     state = new Expedition
                     {
                         key = p.key,
@@ -403,6 +417,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 }
                 else
                     Current = state;
+                Current.name = p.name;
                 Attach();
                 game.GroundNotice(
                     Current.extracted ? "Expedition complete / explore or return to the stars."
@@ -698,7 +713,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         }
         else if (armed && ScriptFire)
             Shoot(camera.transform.position, aim);
-        Interact(armed && (Scripted ? ScriptInteract : game.CrewInteract), dt);
+        Interact(
+            armed && !game.StoryUsesInteract && (Scripted ? ScriptInteract : game.CrewInteract),
+            dt
+        );
         for (int i = effects.Count - 1; i >= 0; i--)
         {
             var e = effects[i];
@@ -1442,7 +1460,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         GUI.Label(new Rect(x, y, 740, 50), game.ControlHints(s), style ?? small);
     }
 
-    string TaskLine(int n)
+    internal string TaskLine(int n)
     {
         if (Current == null)
             return "";

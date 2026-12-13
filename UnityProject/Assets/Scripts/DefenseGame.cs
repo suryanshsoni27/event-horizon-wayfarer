@@ -88,7 +88,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         return new Vector3((float)s.vx, (float)s.vy, (float)s.vz);
     }
 
-    static OrbitDemo.State Make(Vector3 p, Vector3 v)
+    internal static OrbitDemo.State Make(Vector3 p, Vector3 v)
     {
         return new OrbitDemo.State
         {
@@ -1005,6 +1005,7 @@ public sealed partial class DefenseGame : MonoBehaviour
     public void ResetRound()
     {
         ClearDawnport();
+        ClearStorySite();
         CivilResetFlight();
         ResetRover();
         if (surface != null)
@@ -1662,6 +1663,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         float surfaceDelta = Mathf.Min(delta, .1f);
         bool surfaceActive = !paused && !upgradeOpen && outcome == "";
         DawnportTick(surfaceDelta, surfaceActive);
+        StoryTick(surfaceDelta, surfaceActive);
         if (surface != null)
             surface.Tick(surfaceDelta, surfaceActive);
         if (!paused && outcome == "")
@@ -1847,6 +1849,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         expedition.FootStep(dt);
         CivilContacts();
         DawnportContacts();
+        StoryContacts(dt);
         if (!legacyUniverse)
             cam.transform.position +=
                 (expedition.OnFoot ? expedition.Focus : Pos(player)) - cameraFocusBefore;
@@ -2324,6 +2327,8 @@ public sealed partial class DefenseGame : MonoBehaviour
         }
         if (GroundActive || RoverDeployed)
             cam.transform.position = ClearDawnportCamera(p, cam.transform.position);
+        if ((GroundActive || RoverDeployed) && storyStation != null)
+            cam.transform.position = storyStation.ClearCamera(p, cam.transform.position);
         expedition.CameraClearance();
         dawnport?.Architecture.UpdateKioskLabels(cam.transform.position);
         foreach (var h in world.holes)
@@ -2497,7 +2502,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
-        if (!ready || beautyShot || dawnportPhoto)
+        if (!ready || beautyShot || dawnportPhoto || storyPhoto)
             return;
         if (ecologyShowcase)
         {

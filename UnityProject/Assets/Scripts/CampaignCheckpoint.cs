@@ -252,10 +252,12 @@ public sealed class CampaignCheckpoint
         )
             return false;
         var keys = new HashSet<string>();
-        foreach (var c in catalogue)
+        for (int i = 0; i < catalogue.Count; i++)
+        {
+            var c = catalogue[i];
             if (
                 c == null
-                || string.IsNullOrEmpty(c.key)
+                || !PlanetStory.ValidSystem(c.key, i)
                 || !keys.Add(c.key)
                 || string.IsNullOrEmpty(c.name)
                 || !Finite(c.x)
@@ -263,6 +265,7 @@ public sealed class CampaignCheckpoint
                 || !Finite(c.z)
             )
                 return false;
+        }
         return true;
     }
 

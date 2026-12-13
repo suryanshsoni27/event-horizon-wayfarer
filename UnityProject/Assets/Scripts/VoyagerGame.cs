@@ -170,7 +170,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--dawnport-qa") >= 0 ? DawnportChecks()
+                Array.IndexOf(args, "--chronicles-qa") >= 0 ? ChronicleChecks()
+                : Array.IndexOf(args, "--dawnport-qa") >= 0 ? DawnportChecks()
                 : Array.IndexOf(args, "--controller-campaign-qa") >= 0 ? ControllerCampaignChecks()
                 : Array.IndexOf(args, "--animation-qa") >= 0 ? AnimationChecks()
                 : Array.IndexOf(args, "--inhabited-worlds-qa") >= 0 ? InhabitedWorldChecks()
@@ -182,7 +183,8 @@ public sealed partial class DefenseGame
             );
         else if (voyagerBenchmark)
             StartCoroutine(
-                Array.IndexOf(args, "--dawnport-benchmark") >= 0 ? DawnportBenchmark()
+                Array.IndexOf(args, "--chronicles-benchmark") >= 0 ? ChronicleBenchmark()
+                : Array.IndexOf(args, "--dawnport-benchmark") >= 0 ? DawnportBenchmark()
                 : Array.IndexOf(args, "--inhabited-worlds-benchmark") >= 0
                     ? InhabitedWorldBenchmark()
                 : Array.IndexOf(args, "--cinematic-art-benchmark") >= 0 ? CinematicArtBenchmark()
@@ -336,6 +338,7 @@ public sealed partial class DefenseGame
         voyagerRestoring = true;
         ClearContractViews();
         expedition.LandscapeVersion = data.landscapeVersion;
+        expedition.RegionalGravity = data.campaign.regionalGravity;
         ResetRound();
         civilization = data.civilization;
         voyager = data.campaign;
@@ -446,6 +449,7 @@ public sealed partial class DefenseGame
         voyagerRestoring = true;
         ClearContractViews();
         expedition.LandscapeVersion = 1;
+        expedition.RegionalGravity = true;
         ResetRound();
         civilization = new CivilizationModel();
         voyager = new VoyagerState
@@ -453,6 +457,7 @@ public sealed partial class DefenseGame
             slot = slot,
             scenario = scenario,
             seed = 7319 + scenario * 311,
+            regionalGravity = true,
             legacy = newGamePlus ? 1 : 0,
         };
         if (scenario == 1)

@@ -604,9 +604,15 @@ public sealed partial class DefenseGame
             normal
             * ((float)p.body.radius + PlanetExpedition.Height(normal, p.body.seed, p.body.radius));
         float radius = frontierArt.Radius(kind);
-        if (DawnportEnabled && DawnportLayout.Reserves(p, at, radius))
+        if (
+            DawnportEnabled
+            && (
+                DawnportLayout.Reserves(p, at, radius)
+                || p.storySite != null && p.storySite.Reserved(at, radius)
+            )
+        )
         {
-            why = "Leave the Dawnport streets and landing approach clear";
+            why = "Leave the local landmark and landing approach clear";
             return false;
         }
         if (c != null)

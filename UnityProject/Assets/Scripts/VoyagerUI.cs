@@ -1153,6 +1153,11 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (surface != null && surface.Journal && GroundActive && surface.Planet?.story != null)
+        {
+            DrawStoryJournal(surface.Planet);
+            return true;
+        }
         if (voyagerRecord && civilFilmCamera)
         {
             VBox(new Rect(0, 0, 1600, 100), new Color(.005f, .018f, .032f, .97f));
@@ -1208,7 +1213,8 @@ public sealed partial class DefenseGame
             vCyan
         );
         bool inPort = DrawDawnportHUD();
-        if (!inPort)
+        bool localStory = !inPort && DrawStoryHUD();
+        if (!inPort && !localStory)
         {
             VBox(new Rect(1020, 130, 540, 143), new Color(.012f, .034f, .055f, .94f));
             VText(new Rect(1040, 143, 495, 32), "CURRENT CHAPTER", VoyagerFont.Small, vGold);

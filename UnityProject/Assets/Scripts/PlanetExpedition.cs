@@ -29,6 +29,8 @@ public sealed class PlanetExpedition : MonoBehaviour
         public GameObject root;
         public Material atmosphere;
         public PlanetTerrainLOD lod;
+        public PlanetStory story;
+        public StoryLanding storySite;
         public List<Material> owned = new List<Material>();
     }
 
@@ -51,6 +53,11 @@ public sealed class PlanetExpedition : MonoBehaviour
     }
 
     public int LandscapeVersion;
+    public bool RegionalGravity;
+
+    public static int SurfaceSeed(int seed, float radius, int landscapeVersion) =>
+        Math.Abs(seed % 29) + (landscapeVersion > 0 && radius > 100 ? 1000 : 0);
+
     public List<Planet> planets = new List<Planet>();
     public bool OnFoot;
     public bool NativeFallback;
@@ -442,7 +449,14 @@ public sealed class PlanetExpedition : MonoBehaviour
         bh_set_planets(data, data.Length);
     }
 
-    public void Add(string key, string name, Vector3 p, float radius, int seed)
+    public void Add(
+        string key,
+        string name,
+        Vector3 p,
+        float radius,
+        int seed,
+        PlanetStory story = null
+    )
     {
         if (planets.Exists(a => a.key == key) || planets.Count >= 8)
             return;
@@ -452,10 +466,17 @@ public sealed class PlanetExpedition : MonoBehaviour
             x = p.x,
             y = p.y,
             z = p.z,
-            mu = radius * radius * (radius > 100 ? 2.4 : .4),
+            mu =
+                radius
+                * radius
+                * (
+                    story != null && RegionalGravity ? story.Gravity
+                    : radius > 100 ? 2.4
+                    : .4
+                ),
             radius = radius,
             atmosphere = airHeight,
-            seed = Math.Abs(seed % 29) + (LandscapeVersion > 0 && radius > 100 ? 1000 : 0),
+            seed = SurfaceSeed(seed, radius, LandscapeVersion),
         };
         var root = new GameObject("PLANET / " + name);
         root.transform.position = p;
@@ -474,6 +495,7 @@ public sealed class PlanetExpedition : MonoBehaviour
         mat.SetTexture("_RockTex", Resources.Load<Texture2D>("Surfaces/rock_diff"));
         mat.SetTexture("_GrassNormal", Resources.Load<Texture2D>("Surfaces/grass_normal"));
         mat.SetTexture("_RockNormal", Resources.Load<Texture2D>("Surfaces/rock_normal"));
+        story?.Paint(mat);
         if (key == "HOME" && radius > 100)
             DawnportLayout.PaintTerrain(mat);
         PlanetTerrainLOD lod = null;
@@ -507,6 +529,8 @@ public sealed class PlanetExpedition : MonoBehaviour
                     ? new Color(.30f, .48f, .65f)
                 : new Color(.26f, .40f, .48f)
         );
+        if (story != null)
+            air.SetColor("_Tint", Color.Lerp(air.GetColor("_Tint"), story.Pigment, .19f));
         shell.GetComponent<Renderer>().sharedMaterial = air;
         shell.GetComponent<Renderer>().shadowCastingMode = UnityEngine
             .Rendering
@@ -528,6 +552,14 @@ public sealed class PlanetExpedition : MonoBehaviour
                     : SurfaceEcology.Climate(key) == SurfaceEcology.Biome.Frozen ? .7f
                     : 1
             );
+            if (story != null)
+            {
+                cm.SetFloat(
+                    "_Coverage",
+                    cm.GetFloat("_Coverage") * (.79f + (story.Seed % 29) * .009f)
+                );
+                cm.SetFloat("_Seed", story.Seed % 997);
+            }
             clouds.GetComponent<Renderer>().sharedMaterial = cm;
             clouds.GetComponent<Renderer>().shadowCastingMode = UnityEngine
                 .Rendering
@@ -542,6 +574,8 @@ public sealed class PlanetExpedition : MonoBehaviour
             root = root,
             atmosphere = air,
             lod = lod,
+            story = story,
+            storySite = story?.Landing(radius, (int)body.seed),
         };
         entry.owned.Add(mat);
         entry.owned.Add(air);

@@ -66,3 +66,24 @@ constraints, magazine exchange choreography, contact IK and runtime animation
 graph are original project work. Native movement remains C++ driven.
 This supersedes the v0.8 primitive humanoid geometry and limb-swing animation;
 the earlier release notes above describe that historical version.
+
+Planet Chronicles ground scans
+
+Mud Cracked Dry Riverbed 002, photography by Dimitrios Savva and processing by Dario Barresi.
+https://polyhaven.com/a/mud_cracked_dry_riverbed_002
+Snow 02 by Rob Tuytel.
+https://polyhaven.com/a/snow_02
+Both assets were obtained from the Poly Haven CDN under CC0.
+https://polyhaven.com/license
+Original 1K diffuse maps are included. The red and green OpenGL normal channels
+and the roughness map are combined into a linear RGB texture for each ground material.
+
+Field station rock models
+
+Coast Rocks 02 by Rob Tuytel and Rico Cilliers.
+https://polyhaven.com/a/coast_rocks_02
+Namaqualand Boulder 04 by Jenelle van Heerden.
+https://polyhaven.com/a/namaqualand_boulder_04
+The two CC0 photogrammetry meshes have been simplified into two detail levels,
+normalized to station scale, and converted to OBJ with the original photo UVs.
+The diffuse and OpenGL normal maps come from the original 1K downloads.

@@ -166,7 +166,11 @@ public sealed class SurfaceFlora : MonoBehaviour
                 if (Mathf.Abs(u) > 1 || Mathf.Abs(v) > 1)
                     continue;
                 Vector3 normal = PlanetTerrainLOD.Direction(face, u, v);
-                if (DawnportLayout.Reserves(p, normal * (float)p.body.radius, .1f))
+                if (
+                    DawnportLayout.Reserves(p, normal * (float)p.body.radius, .1f)
+                    || p.storySite != null
+                        && p.storySite.Reserved(normal * (float)p.body.radius, .1f)
+                )
                     continue;
                 float h = PlanetExpedition.Height(normal, p.body.seed, p.body.radius);
                 if (h < .7f)

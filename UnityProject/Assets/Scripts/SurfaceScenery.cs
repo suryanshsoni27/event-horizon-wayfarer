@@ -87,6 +87,116 @@ public sealed class SurfaceScenery : MonoBehaviour
         Landmarks = 0;
     }
 
+    // Alternating resistant caps and eroded beds give each butte a local silhouette.
+    static readonly float[] BedHeight =
+    {
+        -0.33f,
+        -0.04f,
+        0.08f,
+        0.19f,
+        0.32f,
+        0.37f,
+        0.40f,
+        0.50f,
+        0.61f,
+        0.65f,
+        0.70f,
+        0.80f,
+        0.85f,
+        0.91f,
+        0.97f,
+        1f,
+    };
+    static readonly float[] BedRadius =
+    {
+        2.15f,
+        2.02f,
+        1.83f,
+        1.62f,
+        1.47f,
+        1.58f,
+        1.29f,
+        1.20f,
+        1.07f,
+        1.29f,
+        1.13f,
+        0.94f,
+        1.29f,
+        1.34f,
+        1.16f,
+        0.025f,
+    };
+
+    static void SandstonePillar(
+        SurfaceArt.Geometry geo,
+        Vector3 at,
+        Vector3 up,
+        Vector3 forward,
+        Vector3 right,
+        float size,
+        float height,
+        int seed,
+        Color color,
+        bool near
+    )
+    {
+        int sides = near ? 18 : 11,
+            first = geo.vertices.Count;
+        float phase = (seed & 255) / 256f * Mathf.PI * 2;
+        float rise = height * (0.63f + (seed >> 9 & 31) * 0.021f),
+            stretch = 0.78f + (seed >> 17 & 31) * 0.014f;
+        for (int row = 0; row < BedHeight.Length; row++)
+        {
+            float y = BedHeight[row];
+            Vector3 drift = right * Mathf.Sin(phase + y * 2) * y * size + forward * y * size * 0.4f;
+            for (int j = 0; j <= sides; j++)
+            {
+                float a = (j % sides) * (2 * Mathf.PI / sides);
+                float r =
+                    BedRadius[row]
+                    * size
+                    * (
+                        1
+                        + 0.13f * Mathf.Sin(3 * a + phase)
+                        + 0.085f * Mathf.Cos(5 * a - phase + y * 2)
+                    );
+                float ledge = y > 0 ? 0.11f * size * Mathf.Sin(a * 2 + phase + y) : 0;
+                geo.vertices.Add(
+                    at
+                        + drift
+                        + up * (y * rise + ledge)
+                        + (right * Mathf.Sin(a) * stretch + forward * Mathf.Cos(a)) * r
+                );
+                geo.colors.Add(color);
+                geo.uv.Add(new Vector2((float)j / sides, y));
+                if (j == sides || row == BedHeight.Length - 1)
+                    continue;
+                int i = first + row * (sides + 1) + j,
+                    above = i + sides + 1;
+                geo.triangles.Add(i);
+                geo.triangles.Add(i + 1);
+                geo.triangles.Add(above);
+                geo.triangles.Add(i + 1);
+                geo.triangles.Add(above + 1);
+                geo.triangles.Add(above);
+            }
+        }
+        for (int row = 0; row < BedHeight.Length; row++)
+        for (int j = 0; j <= sides; j++)
+        {
+            int seam = j % sides;
+            int a = first + row * (sides + 1);
+            Vector3 tangent =
+                geo.vertices[a + (seam + 1) % sides] - geo.vertices[a + (seam + sides - 1) % sides];
+            Vector3 vertical =
+                geo.vertices[first + Mathf.Min(BedHeight.Length - 1, row + 1) * (sides + 1) + seam]
+                - geo.vertices[first + Mathf.Max(0, row - 1) * (sides + 1) + seam];
+            geo.normals.Add(
+                row == BedHeight.Length - 1 ? up : Vector3.Cross(tangent, vertical).normalized
+            );
+        }
+    }
+
     void Update()
     {
         if (ground == null)
@@ -248,18 +358,21 @@ public sealed class SurfaceScenery : MonoBehaviour
                 biome == SurfaceEcology.Biome.Temperate ? .55f
                 : biome == SurfaceEcology.Biome.Arid ? 1.9f
                 : 1.1f;
-            wood.Tube(
-                at - n * .4f,
-                at + n * height,
-                thick * size,
-                (biome == SurfaceEcology.Biome.Arid ? .85f : .1f) * size,
-                t * size * .7f,
-                color,
-                biome == SurfaceEcology.Biome.Frozen ? 7
-                    : near ? 16
-                    : 10,
-                near ? 16 : 9
-            );
+            if (biome == SurfaceEcology.Biome.Arid)
+                SandstonePillar(wood, at, n, t, side, size, height, c.seed, color, near);
+            else
+                wood.Tube(
+                    at - n * 1.4f,
+                    at + n * height,
+                    thick * size,
+                    (biome == SurfaceEcology.Biome.Arid ? .85f : .1f) * size,
+                    t * size * .7f,
+                    color,
+                    biome == SurfaceEcology.Biome.Frozen ? 7
+                        : near ? 16
+                        : 10,
+                    near ? 16 : 9
+                );
             // Rounded native contact envelopes occupy only the solid lower trunk or pillar.
             if (Landmarks < 19)
                 for (int j = 0; j < 3; j++)

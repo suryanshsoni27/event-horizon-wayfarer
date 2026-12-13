@@ -6,6 +6,8 @@ using UnityEngine.Rendering.Universal;
 
 public sealed class CinematicPresentation : MonoBehaviour
 {
+    public static readonly Vector3 DirectionToSun = new Vector3(-0.25f, 0.20f, -0.94f).normalized;
+
     public static void Configure(Camera camera)
     {
         camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
@@ -26,7 +28,7 @@ public sealed class CinematicPresentation : MonoBehaviour
         key.intensity = 2.3f;
         key.color = new Color(1, .92f, .8f);
         key.shadows = LightShadows.Soft;
-        key.transform.rotation = Quaternion.LookRotation(new Vector3(.25f, -.20f, .94f).normalized);
+        key.transform.rotation = Quaternion.LookRotation(-DirectionToSun);
         var rim = GameObject.Find("Cool rim").GetComponent<Light>();
         rim.intensity = .65f;
         rim.color = new Color(.38f, .62f, 1);

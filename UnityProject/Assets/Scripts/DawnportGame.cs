@@ -17,6 +17,7 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        ClearStorySite();
         ClearDawnport();
     }
 

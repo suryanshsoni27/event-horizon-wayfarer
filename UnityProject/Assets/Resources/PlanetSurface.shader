@@ -11,6 +11,10 @@ Shader "Orbit/PlanetSurface"
         _RockTex ("Rock surface", 2D) = "white" {}
         _GrassNormal ("Grass detail normals", 2D) = "bump" {}
         _RockNormal ("Rock detail normals", 2D) = "bump" {}
+        _RegionColor ("Local mineral and vegetation tint", Color) = (.5, .5, .5, 1)
+        _RegionAxis ("Bedding direction and scale", Vector) = (0, 1, 0, 1)
+        _RegionDetail ("Regional geology", Float) = 0
+        _FieldGround ("Climate scan present", Float) = 0
         _Dawnport ("Dawnport road painting", Float) = 0
         _PortPaving ("Basalt paving", 2D) = "white" {}
         _PortUp ("Port up", Vector) = (0, 1, 0, 0)
@@ -20,8 +24,8 @@ Shader "Orbit/PlanetSurface"
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
-        float _Radius, _Seed, _Climate, _Dawnport;
-        float4 _Land, _Ocean, _PortUp, _PortRight, _PortForward;
+        float _Radius, _Seed, _Climate, _Dawnport, _RegionDetail, _FieldGround;
+        float4 _Land, _Ocean, _PortUp, _PortRight, _PortForward, _RegionColor, _RegionAxis;
     CBUFFER_END
     ENDHLSL
     SubShader
@@ -98,12 +102,16 @@ Shader "Orbit/PlanetSurface"
                        SAMPLE_TEXTURE2D(tex, samp, p.xz).rgb * w.y +
                        SAMPLE_TEXTURE2D(tex, samp, p.xy).rgb * w.z;
             }
-            float3 triDetail(TEXTURE2D_PARAM(tex, samp), float3 p, float3 w)
+            float4 triDetail(TEXTURE2D_PARAM(tex, samp), float3 p, float3 w)
             {
-                float2 x = SAMPLE_TEXTURE2D(tex, samp, p.yz).xy * 2 - 1,
-                       y = SAMPLE_TEXTURE2D(tex, samp, p.xz).xy * 2 - 1,
-                       z = SAMPLE_TEXTURE2D(tex, samp, p.xy).xy * 2 - 1;
-                return float3(0, x.x, x.y) * w.x + float3(y.x, 0, y.y) * w.y + float3(z.x, z.y, 0) * w.z;
+                float3 x = SAMPLE_TEXTURE2D(tex, samp, p.yz).rgb, y = SAMPLE_TEXTURE2D(tex, samp, p.xz).rgb,
+                       z = SAMPLE_TEXTURE2D(tex, samp, p.xy).rgb;
+                float roughness = dot(float3(x.b, y.b, z.b), w);
+                x.xy = x.xy * 2 - 1;
+                y.xy = y.xy * 2 - 1;
+                z.xy = z.xy * 2 - 1;
+                return float4(float3(0, x.x, x.y) * w.x + float3(y.x, 0, y.y) * w.y + float3(z.x, z.y, 0) * w.z,
+                              roughness);
             }
             half4 frag(V i) : SV_Target
             {
@@ -145,6 +153,10 @@ Shader "Orbit/PlanetSurface"
                 land = lerp(land, stone, rockAmount);
                 land = lerp(land, float3(.64, .70, .73) * lerp(.88, 1.06, grain),
                             snow * (1 - saturate(slope * 2.1)));
+                // The survey zones inherit their local riverbed or wind-packed snow at measured ground scale.
+                float3 riverbed = grassPhoto * lerp(float3(1.20, .73, .48), float3(1.50, 1.24, .93), broad);
+                float3 snowpack = grassPhoto * lerp(float3(.67, .79, .88), float3(.98, 1.0, 1.01), grain);
+                land = lerp(land, lerp(riverbed, snowpack, ice), _FieldGround * (.89 - rockAmount * .75));
                 land *= .94 + .06 * grain;
                 float fissure = pow(1 - abs(sin(i.local.x * .32 + sin(i.local.z * .19) * 2.1) *
                                             sin(i.local.y * .29 + i.local.z * .23)),
@@ -153,13 +165,29 @@ Shader "Orbit/PlanetSurface"
                 land =
                     lerp(land, land * .72,
                          (1 - arid) * (1 - ice) * (1 - water) * (1 - smoothstep(.3, 2.2, scaledHeight)) * .5);
+                // Deposits follow elevation, while wind and glacial streaks follow a local bearing.
+                float bearing = dot(i.local, _RegionAxis.xyz);
+                float bed = (height + broad * 11 + grain * .65) * (.23 * _RegionAxis.w);
+                float layer = .5 + .5 * sin(bed + sin(bed * .37));
+                float drift = sin(bearing * .65 + broad * 8 + height * .08);
+                float crevice = smoothstep(.74, .98, drift) * smoothstep(.18, .73, broad);
+                float lichen = smoothstep(.35, .71, broad + grain * .18) * (.31 + rockAmount * .4);
+                float3 tint = lerp(.47, 1.65, _RegionColor.rgb);
+                float3 deposit = land * tint;
+                deposit = lerp(deposit, _RegionColor.rgb * (.38 + .42 * grain),
+                               arid * (.26 + .38 * layer) + ice * crevice * .49);
+                float weight = lerp(lichen, .27 + .44 * layer, arid);
+                weight = lerp(weight, .19 + crevice * .58, ice);
+                land = lerp(land, deposit, weight * _RegionDetail * (1 - water));
                 float detailFade = 1 - smoothstep(30, 130, length(_WorldSpaceCameraPos - i.world));
-                float3 detail =
+                float4 fieldSurface =
                     lerp(triDetail(TEXTURE2D_ARGS(_GrassNormal, sampler_GrassNormal), i.local * .28, weights),
                          triDetail(TEXTURE2D_ARGS(_RockNormal, sampler_RockNormal), i.local * .12, weights),
                          rockAmount);
+                float3 detail = fieldSurface.xyz;
                 detail -= n * dot(n, detail);
-                n = normalize(n + detail * .15 * detailFade * (1 - water) * (1 - snow * .7));
+                n = normalize(n + detail * lerp(.15 * (1 - snow * .7), .60, _FieldGround) * detailFade *
+                                      (1 - water));
                 float3 ripple = float3(cos(i.local.x * 5.8 + sin(i.local.z * .48)), sin(i.local.y * 5.3),
                                        cos(i.local.z * 5.8));
                 ripple -= n * dot(n, ripple);
@@ -172,6 +200,8 @@ Shader "Orbit/PlanetSurface"
                 surface.albedo = lerp(land, _Ocean.rgb * (.8 + grain * .2), water);
                 surface.metallic = 0;
                 surface.smoothness = lerp(.16 + snow * .16 + ice * seaLevel * .32, .92, water);
+                surface.smoothness = lerp(surface.smoothness, clamp(1 - fieldSurface.w + ice * .12, .08, .78),
+                                          _FieldGround * (1 - rockAmount));
                 PaintDawnport(i.local, broad, grain, surface.albedo, surface.smoothness);
                 surface.occlusion = 1;
                 surface.normalTS = half3(0, 0, 1);

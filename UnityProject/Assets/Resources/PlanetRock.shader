@@ -77,7 +77,11 @@ Shader "Orbit/PlanetRock"
                 float arid = step(.5, _Climate) * (1 - step(1.5, _Climate)), ice = step(1.5, _Climate),
                       gray = dot(photo, float3(.3, .59, .11));
                 float snow = smoothstep(.25, .7, dot(n, normalize(i.local))) * ice;
-                float3 albedo = lerp(photo * .64, gray * float3(.74, .49, .28), arid);
+                float bedding =
+                    .5 + .5 * sin(length(i.local) * 5.5 + 1.6 * sin(length(i.local) * .7) + gray * 3);
+                float3 sandstone =
+                    (.08 + .91 * gray) * lerp(float3(.74, .41, .25), float3(1.12, .77, .47), bedding);
+                float3 albedo = lerp(photo * .64, sandstone, arid);
                 albedo = lerp(albedo, gray * float3(.55, .65, .72), ice);
                 albedo = lerp(albedo, float3(.62, .68, .71) * (.9 + gray * .2), snow);
                 n = normalize(n + detail * .19 * (1 - snow * .8) *

@@ -1,0 +1,29 @@
+{
+  "device": "Apple M4",
+  "width": 1920,
+  "height": 1080,
+  "quality": 2,
+  "locations": [
+    {
+      "planet": "Pelagos",
+      "frames": 210,
+      "fps": 59.42586898803711,
+      "p95Ms": 17.528039932250977,
+      "travelMetres": 6.608027935028076
+    },
+    {
+      "planet": "Cinder",
+      "frames": 210,
+      "fps": 59.43321228027344,
+      "p95Ms": 17.52050018310547,
+      "travelMetres": 6.535534381866455
+    },
+    {
+      "planet": "Nivalis",
+      "frames": 210,
+      "fps": 58.25761413574219,
+      "p95Ms": 17.40437126159668,
+      "travelMetres": 6.498364448547363
+    }
+  ]
+}

@@ -205,7 +205,7 @@ public static class BuildDemo
             if (changed)
                 importer.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion = "0.10.0";
+        PlayerSettings.bundleVersion = "0.11.0";
         PlayerSettings.enableFrameTimingStats = true;
         PlayerSettings.companyName = "Orbital Field Lab";
         PlayerSettings.productName = "Event Horizon";
@@ -235,11 +235,14 @@ public static class BuildDemo
         contact.hideFlags = HideFlags.None;
         EditorUtility.SetDirty(contact);
         AssetDatabase.SaveAssets();
+        string output =
+            System.Environment.GetEnvironmentVariable("WAYFARER_BUILD_PATH")
+            ?? "../Build/Event Horizon.app";
         var report = BuildPipeline.BuildPlayer(
             new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/Orbit.unity" },
-                locationPathName = "../Build/Event Horizon.app",
+                locationPathName = output,
                 target = BuildTarget.StandaloneOSX,
                 options =
                     System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--clean-player")
@@ -254,7 +257,7 @@ public static class BuildDemo
         contact.hideFlags = HideFlags.None;
         EditorUtility.SetDirty(contact);
         AssetDatabase.SaveAssets();
-        string bundle = System.IO.Path.GetFullPath("../Build/Event Horizon.app"),
+        string bundle = System.IO.Path.GetFullPath(output),
             info = System.IO.Path.Combine(bundle, "Contents/Info.plist");
         var plist = System.Xml.Linq.XDocument.Load(info);
         var dict = plist.Root.Element("dict");

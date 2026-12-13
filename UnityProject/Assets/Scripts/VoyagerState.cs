@@ -54,6 +54,8 @@ public sealed class VoyagerState
     public List<SupplyRoute> routes = new List<SupplyRoute>();
     public Crisis crisis = new Crisis();
     public DawnportJobs.Progress dawnport;
+    public bool regionalGravity;
+    public List<PlanetStory.Visit> chronicles;
 
     [Serializable]
     public sealed class ColonyPolicy
@@ -610,6 +612,7 @@ public sealed class VoyagerState
             || victories == null
             || crisis == null
             || !dawnport.Validate()
+            || !PlanetStory.ValidVisits(chronicles)
         )
             return false;
         foreach (
