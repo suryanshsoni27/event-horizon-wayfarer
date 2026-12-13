@@ -3,6 +3,9 @@ using UnityEngine;
 // A charted landing and its landmarks share planet-relative coordinates with the native solver.
 public sealed class StoryLanding
 {
+    // The Pelagos archive sits west of the rail quarter. Keep this chart anchor independent
+    // of mission stage so its launch pad, archivist and outcrops always travel together.
+    static readonly Vector2 PelagosArchive = new Vector2(-136, 79);
     public static readonly Vector2 Log = new Vector2(-7, -8);
     public static readonly Vector2 Launcher = new Vector2(10, 0);
     public static readonly Vector2 Left = new Vector2(-6, 14);
@@ -33,7 +36,7 @@ public sealed class StoryLanding
         TerrainSeed = terrainSeed;
         Up =
             story.Key == "CORE0:0"
-                ? DawnportLayout.Direction(radius, new Vector2(-82, 115))
+                ? DawnportLayout.Direction(radius, PelagosArchive)
                 : SelectGround(story.Seed);
         Forward = PlanetExpedition.SurfaceTangent(
             Up,

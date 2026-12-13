@@ -1,0 +1,295 @@
+{
+  "version": "0.16.0",
+  "gameplayAssemblySha256": "0dfcdddaaba1aa44d40900bb1d2620f2cc7d464661cf9206bebc665b7f33c2a4",
+  "verifiedArchiveContentsSha256": {
+    "Contents/MacOS/Event Horizon": "469f719e1004949f876f13afad6ca1dc1c7478b2510de85f5fbeeef5f193a096",
+    "Contents/Resources/Data/Managed/Assembly-CSharp.dll": "0dfcdddaaba1aa44d40900bb1d2620f2cc7d464661cf9206bebc665b7f33c2a4",
+    "Contents/Resources/Data/globalgamemanagers": "97d5ee6d7618379c4041d61a8a18052ff1174f01845d59687cf6ce857fb6b801",
+    "Contents/_CodeSignature/CodeResources": "c52cd10b31d4672bff6975ed43988f9fc1e46d76dbcf8d740acc8199ee0a805f",
+    "Contents/Resources/Data/resources.assets": "677b408b3d10d0b066a84e62595ad069049f13b17cd7b964e68488029e82fc98",
+    "Contents/Resources/Data/resources.assets.resS": "de4f4d93fad955a264f4ba1761299fc5647a5e2c23af00c4be076b3ca43504cf"
+  },
+  "unity": "6000.6.10f1",
+  "pipeline": "URP 17.6.0, Metal",
+  "package": "Event-Horizon-v0.16.0-macOS-AppleSilicon.zip",
+  "unityTestsPassed": {
+    "editMode": 8,
+    "playMode": 1
+  },
+  "packagedChecksPassed": {
+    "firstLight": 91,
+    "establishedSuites": {
+      "animation": 29,
+      "inhabited-worlds": 50,
+      "cinematic-art": 42,
+      "ecology": 49,
+      "head-pilot": 50,
+      "production": 33,
+      "voyager": 87,
+      "civilization": 64,
+      "game": 29,
+      "planet": 20,
+      "expanse": 33,
+      "surface": 33,
+      "cosmos": 28,
+      "input-controller": 51,
+      "input-campaign": 44,
+      "dawnport": 41,
+      "chronicles": 74,
+      "stormbreak": 66,
+      "race": 23,
+      "worlds": 18
+    },
+    "total": 955
+  },
+  "input": "Synthetic Unity gamepad through ordinary player actions. Physical DualSense and console hardware were not exercised.",
+  "gameplayRecording": {
+    "file": "lantern-steps.mp4",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "frames": 3261,
+    "fps": "24/1",
+    "duration": 135.875,
+    "sceneBeats": 42,
+    "video": "h264",
+    "audio": "aac",
+    "audioChannels": 2,
+    "sha256": "658eb94a01e2a4253f36033d4dccc4dc6f6848228d84cd5287063f41f6459fd4",
+    "speechMatch": {
+      "relief-senn": {
+        "cue": "publicBrief",
+        "speaker": null,
+        "samples": [
+          [
+            0.978,
+            -0.017
+          ],
+          [
+            0.996,
+            -0.017
+          ]
+        ]
+      },
+      "relief-oran": {
+        "cue": "publicDesk",
+        "speaker": null,
+        "samples": [
+          [
+            0.964,
+            -0.0003
+          ],
+          [
+            0.994,
+            -0.0003
+          ]
+        ]
+      },
+      "relief-panel": {
+        "cue": "publicClinic",
+        "speaker": null,
+        "samples": [
+          [
+            0.984,
+            0.0
+          ],
+          [
+            0.998,
+            0.0
+          ]
+        ]
+      },
+      "relief-live": {
+        "cue": "publicLive",
+        "speaker": null,
+        "samples": [
+          [
+            0.903,
+            -0.0093
+          ],
+          [
+            0.998,
+            -0.0093
+          ]
+        ]
+      },
+      "relief-answer": {
+        "cue": "publicEnd",
+        "speaker": null,
+        "samples": [
+          [
+            0.976,
+            -0.007
+          ],
+          [
+            0.993,
+            -0.007
+          ]
+        ]
+      },
+      "wire-call": {
+        "cue": "privateCall",
+        "speaker": null,
+        "samples": [
+          [
+            0.956,
+            -0.018
+          ],
+          [
+            0.999,
+            -0.018
+          ]
+        ]
+      },
+      "wire-senn": {
+        "cue": "privateBrief",
+        "speaker": null,
+        "samples": [
+          [
+            0.97,
+            -0.0167
+          ],
+          [
+            0.976,
+            -0.0167
+          ]
+        ]
+      },
+      "wire-reel": {
+        "cue": "privateReel",
+        "speaker": null,
+        "samples": [
+          [
+            0.975,
+            -0.003
+          ],
+          [
+            0.978,
+            -0.003
+          ]
+        ]
+      },
+      "wire-panel": {
+        "cue": "privateDesk",
+        "speaker": null,
+        "samples": [
+          [
+            0.923,
+            -0.0027
+          ],
+          [
+            0.966,
+            -0.0027
+          ]
+        ]
+      },
+      "wire-live": {
+        "cue": "privateLive",
+        "speaker": null,
+        "samples": [
+          [
+            0.954,
+            -0.0163
+          ],
+          [
+            0.974,
+            -0.0163
+          ]
+        ]
+      },
+      "wire-answer": {
+        "cue": "privateEnd",
+        "speaker": null,
+        "samples": [
+          [
+            0.96,
+            -0.0093
+          ],
+          [
+            0.974,
+            -0.0093
+          ]
+        ]
+      },
+      "relief-resident": {
+        "cue": "evacuate",
+        "speaker": "Rhea Way",
+        "samples": [
+          [
+            0.94,
+            -0.0167
+          ],
+          [
+            0.994,
+            -0.0167
+          ]
+        ]
+      },
+      "relief-news": {
+        "cue": "reopen",
+        "speaker": "Daya Pell",
+        "samples": [
+          [
+            0.921,
+            -0.014
+          ],
+          [
+            0.997,
+            -0.014
+          ]
+        ]
+      },
+      "wire-resident": {
+        "cue": "static",
+        "speaker": "Daya Pell",
+        "samples": [
+          [
+            0.969,
+            -0.018
+          ],
+          [
+            0.978,
+            -0.018
+          ]
+        ]
+      },
+      "wire-news": {
+        "cue": "reply",
+        "speaker": "Daya Pell",
+        "samples": [
+          [
+            0.889,
+            -0.0103
+          ],
+          [
+            0.975,
+            -0.0103
+          ]
+        ]
+      }
+    },
+    "sampleMetric": "For the first and second half of each cue, normalized waveform correlation and offset in seconds relative to its shot. Each cue is a local mono reference compared against the in-engine stereo capture before encoding.",
+    "assetChecks": {
+      "dialogueCards": 145,
+      "motionTracks": 20,
+      "residentReplies": 115
+    }
+  },
+  "frameTimings": "lantern-performance.json",
+  "gameplayAcceptance": "lantern-playthrough.json",
+  "legacyCampaignV015": {
+    "public": {
+      "prior_record_opens": true,
+      "completed_record_reopens_market": true,
+      "prior_record_has_voiced_return": true,
+      "prior_record_round_trip": true
+    },
+    "private": {
+      "prior_record_opens": true,
+      "completed_record_reopens_market": true,
+      "prior_record_has_voiced_return": true,
+      "prior_record_round_trip": true
+    }
+  }
+}

@@ -4,9 +4,8 @@
 - The macOS player has a verified local ad-hoc signature. It has yet to receive Apple Developer ID signing or notarization, and Gatekeeper may prompt on first launch.
 - Spindle Relay supports a flight approach, transfer and a walk around the player's docked cutter. The station's rooms and a descent onto the visible moonlet are future work.
 - The interstellar crossing uses a prompted, cancellable transfer between local physics frames. Built-in flight and atmosphere traversal connect the cutter and the relay.
-- Crew conversations use authored text, skinned performance and sound cues. Senn has an authored facial and hand performance. Recorded voice, a two-sided player handoff and a wider facial acting set are outstanding.
-- The city slice covers one waterfront. The new market and shopfronts support street-level exploration. Deeper shop interiors and independent commerce, property ownership, metro travel and a citywide timetable remain in development.
-
-- The harbour has repeating background faces and silhouettes. Senn’s performance is hand-authored from the game rig. Text and sound effects carry the exchange pending a recorded vocal performance. The next scene should test close shoulder, hand and eye contact through an entire conversation.
-
-- A walking boot can dip slightly into the paving at the market crossing. Several granite shapes repeat on the eastern ridge, softer hills remain visible beyond it, and an intermittent ring-shaped effect can appear above the harbour road. The source of that last effect remains open.
+- The walkable city slice reaches from the waterfront to Lantern Steps and its Signal Exchange. The elevated tram is scenery. Most upper homes and shops have exterior detail only. The new residents run authored routines, with dialogue determined by the story. A full city economy, persistent jobs and a rideable transit network remain open.
+- Senn, Oran, Nell and 23 locals use synthetic English voices. Some other crew lines remain text only. Gestures, blinks, speech shapes and carried props use the game rigs. Shared faces, occasional boot and sleeve clipping and limited contact at the handoff remain visible.
+- The archive on Pelagos moved west to clear the stair entrance. A legacy save beside the old site keeps its saved coordinates and survey progress. Follow the updated marker. A legacy slot parked at that exact spot still needs an in-game test.
+- Some ridge silhouettes repeat. Reflections under the lights are approximations. The measured frame-time targets remain open on the shared desktop. See [performance](PERFORMANCE_BUDGET.md) for hardware, coverage and outliers.
+- The build succeeds with Unity deprecation warnings. These include the portrait volume refresh flag and older scene-query calls. Review them before upgrading Unity.

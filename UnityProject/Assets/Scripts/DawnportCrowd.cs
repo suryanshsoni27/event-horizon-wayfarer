@@ -152,8 +152,11 @@ public sealed class DawnportCrowd : IDisposable
         float otherWalkWeight;
         readonly DawnportWorkwear workwear;
         readonly DawnportExpression expression;
-        readonly bool steward;
-        public Vector3 Eyes => steward ? expression.Eyes : workwear.Eyes;
+        readonly bool steward,
+            dispatcher;
+        readonly DawnportFooting footing;
+        float gestureTime = -1;
+        public Vector3 Eyes => steward || dispatcher ? expression.Eyes : workwear.Eyes;
         public bool Working => workwear.Working;
         public bool HasHandContact => workwear.HasHandContact;
         float poseClock,
@@ -171,10 +174,12 @@ public sealed class DawnportCrowd : IDisposable
             Material hair,
             bool seated = false,
             Material trousers = null,
-            bool steward = false
+            bool steward = false,
+            LanternDuty duty = LanternDuty.None
         )
         {
             this.steward = steward;
+            dispatcher = duty == LanternDuty.Dispatcher;
             var library = PerformanceLibrary.Current;
             bool female = DawnportWorkwear.Female(id);
             int role = id % 6,
@@ -201,7 +206,7 @@ public sealed class DawnportCrowd : IDisposable
                 if (renderer.name.Contains("Eye") && !renderer.name.Contains("brow"))
                     renderer.sharedMaterial = eyes;
                 else if (renderer.name.Contains("brow"))
-                    renderer.sharedMaterial = steward ? hair : trim;
+                    renderer.sharedMaterial = steward || dispatcher ? hair : trim;
                 else
                 {
                     renderer.sharedMesh = DawnportWorkwear.Tailor(
@@ -209,20 +214,35 @@ public sealed class DawnportCrowd : IDisposable
                         model,
                         role,
                         variant,
-                        steward
+                        steward,
+                        duty != LanternDuty.None
                     );
                     renderer.sharedMaterials = new[]
                     {
                         uniform,
                         face,
                         trim,
-                        trousers == null ? trim : trousers,
+                        duty != LanternDuty.None ? uniform
+                        : trousers == null ? trim
+                        : trousers,
                     };
                 }
                 renderer.quality = SkinQuality.Bone4;
             }
             var head = animator.GetBoneTransform(HumanBodyBones.Head);
-            if (head != null && !steward)
+            expression = new DawnportExpression(
+                Root,
+                model,
+                animator,
+                skin,
+                id,
+                steward,
+                dispatcher,
+                duty != LanternDuty.None
+            );
+            if (head && duty != LanternDuty.None)
+                LanternCrop.Fit(model, head, skin, expression.Eyes, hair, female, dispatcher);
+            else if (head != null && !steward)
             {
                 var socket = new GameObject("Resident hair mount").transform;
                 socket.SetParent(head, false);
@@ -237,21 +257,31 @@ public sealed class DawnportCrowd : IDisposable
                         : library.hairMale,
                     socket
                 );
+                // Keep the FBX rotation and scale. The cropped cut uses a 90° axis
+                // correction and 0.01 scale to fit its vertices to the head socket.
                 cut.transform.localPosition = Vector3.down * (female ? 1.55f : 1.60f);
-                cut.transform.localRotation = Quaternion.identity;
-                cut.transform.localScale = Vector3.one;
                 foreach (var renderer in cut.GetComponentsInChildren<Renderer>())
                 {
                     renderer.sharedMaterial = hair;
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
             }
-            workwear = new DawnportWorkwear(Root, animator, id, seated, steward);
-            expression = new DawnportExpression(Root, model, animator, skin, id, steward);
+            workwear = new DawnportWorkwear(
+                Root,
+                animator,
+                id,
+                seated,
+                steward,
+                duty,
+                expression.Eyes
+            );
+            if (!seated && !steward && !dispatcher && duty != LanternDuty.Performer)
+                footing = new DawnportFooting(Root, animator, height);
 
             graph = PlayableGraph.Create("Dawnport resident locomotion");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            defaultCarriesLoad = role == 2 || role == 4;
+            defaultCarriesLoad =
+                duty == LanternDuty.None ? role == 2 || role == 4 : duty == LanternDuty.Porter;
             int quaySlot = id - FirstLightCivic.FirstId;
             bool carriesAtWork = quaySlot == 3 || quaySlot == 4;
             bool changesLoad =
@@ -267,15 +297,26 @@ public sealed class DawnportCrowd : IDisposable
                 graph,
                 library.Clip(
                     seated ? "Sitting_Idle_Loop"
-                    : role == 3 ? "Idle_FoldArms_Loop"
+                    : duty == LanternDuty.Performer ? "Dance_Loop"
+                    : duty == LanternDuty.Caller ? "Idle_TalkingPhone_Loop"
+                    : role == 3 && !dispatcher ? "Idle_FoldArms_Loop"
                     : "Idle_Loop"
                 )
             );
             walk = AnimationClipPlayable.Create(graph, walkClip);
+            // Distance travelled already supplies the walk clock in Render. A manual graph
+            // evaluation must not add another frame of time when the frame duration varies.
+            walk.SetSpeed(0);
             talk = AnimationClipPlayable.Create(
                 graph,
                 library.Clip(seated ? "Sitting_Talking_Loop" : "Idle_Talking_Loop")
             );
+            // Different starting poses and breathing tempos prevent neighbouring people
+            // from nodding, gesturing and shifting weight on the same frame.
+            idle.SetTime(Mathf.Repeat(id * .517f, 2.36f));
+            idle.SetSpeed(.92f + Mathf.Repeat(id * .613f, .145f));
+            talk.SetTime(Mathf.Repeat(id * .813f, 1.81f));
+            talk.SetSpeed(.89f + Mathf.Repeat(id * .371f, .205f));
             mixer.ConnectInput(0, idle, 0, 1);
             mixer.ConnectInput(1, walk, 0, 0);
             mixer.ConnectInput(2, talk, 0, 0);
@@ -286,6 +327,7 @@ public sealed class DawnportCrowd : IDisposable
                 );
                 otherWalkLength = alternative.length;
                 otherWalk = AnimationClipPlayable.Create(graph, alternative);
+                otherWalk.SetSpeed(0);
                 mixer.ConnectInput(3, otherWalk, 0, 0);
             }
             AnimationPlayableOutput
@@ -293,6 +335,14 @@ public sealed class DawnportCrowd : IDisposable
                 .SetSourcePlayable(mixer);
             graph.Play();
             graph.Evaluate(0);
+        }
+
+        public Vector3 OfferCentre(float time) => workwear.OfferCentre(time);
+
+        public void Attend(Vector3 listener, float voice, float time)
+        {
+            gestureTime = time;
+            expression.Attend(listener, voice, time);
         }
 
         public void Render(
@@ -304,23 +354,27 @@ public sealed class DawnportCrowd : IDisposable
             float dt,
             float distance,
             FirstLightCivic civic = null,
-            int slot = -1
+            int slot = -1,
+            Vector3 surfaceNormal = default,
+            Vector3? attention = null
         )
         {
             bool visible = distance < 130;
             if (Root.gameObject.activeSelf != visible)
                 Root.gameObject.SetActive(visible);
             if (!visible)
+            {
+                footing?.Release();
                 return;
+            }
             Root.localPosition = p;
             if (heading.sqrMagnitude > .0001f)
             {
                 Quaternion desired = Quaternion.LookRotation(new Vector3(heading.x, 0, heading.y));
-                Root.localRotation = Quaternion.Slerp(
-                    Root.localRotation,
-                    desired,
-                    1 - Mathf.Exp(-9 * dt)
-                );
+                Root.localRotation =
+                    Poses == 0
+                        ? desired
+                        : Quaternion.Slerp(Root.localRotation, desired, 1 - Mathf.Exp(-9 * dt));
             }
             bool shadows = distance < 36;
             if (shadowed != shadows)
@@ -366,8 +420,19 @@ public sealed class DawnportCrowd : IDisposable
             mixer.SetInputWeight(2, talkWeight);
             walk.SetTime(Mathf.Repeat(phase, 1) * walkLength);
             graph.Evaluate(elapsed);
-            expression.Pose(elapsed, distance, speed, talking, steward && slot == 0 ? civic : null);
-            workwear.Pose(elapsed, speed, talking, distance, civic, slot);
+            if (distance < 18)
+                footing?.Pose(elapsed, speed, surfaceNormal);
+            else
+                footing?.Release();
+            expression.Pose(
+                elapsed,
+                distance,
+                speed,
+                talking,
+                steward && slot == 0 ? civic : null,
+                attention
+            );
+            workwear.Pose(elapsed, speed, talking, distance, civic, slot, gestureTime);
             Poses++;
         }
 

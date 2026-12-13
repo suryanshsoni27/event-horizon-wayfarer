@@ -146,6 +146,9 @@ public static class BuildDemo
             }
         }
         graphics.ApplyModifiedPropertiesWithoutUndo();
+        // Atmosphere, coastal water and rain read opaque depth during transparency. On Low
+        // there is no contact-occlusion prepass to provide that depth implicitly.
+        renderer.copyDepthMode = CopyDepthMode.AfterOpaques;
         var rendererState = new SerializedObject(renderer);
         var featureMap = rendererState.FindProperty("m_RendererFeatureMap");
         featureMap.arraySize = renderer.rendererFeatures.Count;
@@ -207,7 +210,7 @@ public static class BuildDemo
             if (changed)
                 importer.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion = "0.15.0";
+        PlayerSettings.bundleVersion = "0.16.0";
         PlayerSettings.enableFrameTimingStats = true;
         PlayerSettings.companyName = "Orbital Field Lab";
         PlayerSettings.productName = "Event Horizon";

@@ -68,6 +68,8 @@ public sealed partial class DefenseGame
 
     bool DrawFirstLight()
     {
+        if (returnOffer || Passage?.Returning == true)
+            return DrawLanternSteps();
         if (!FirstLightActive)
             return false;
         if (firstLightClean)
@@ -167,7 +169,9 @@ public sealed partial class DefenseGame
             false,
             TextAnchor.MiddleRight
         );
-        if (firstRadioSeconds > 0)
+        if (dialogue?.Speaking == true)
+            DrawSpeech();
+        else if (firstRadioSeconds > 0)
         {
             VBox(new Rect(45, 756, 620, 111), tideInk);
             FlightText(new Rect(61, 760, 593, 28), firstRadioFrom, 15, tideCopper, true);

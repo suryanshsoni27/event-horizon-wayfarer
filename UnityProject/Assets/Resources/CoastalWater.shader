@@ -171,7 +171,7 @@ Shader "Orbit/CoastalWater"
                     float daylightPlate =
                         smoothstep(-.10, .05, sunHeight) * (1 - smoothstep(.22, .78, sunHeight));
                     reflectedSky = lerp(reflectedSky, TideDaylight(reflect(-view, n), 2.7),
-                                        _TidePortSun.w * daylightPlate *
+                                        _TidePortSun.w * max(daylightPlate, _LanternEvening) *
                                             smoothstep(.93, .99, dot(radial, _TidePortUp.xyz)));
                 }
                 lit.rgb += reflectedSky * fresnel * .55;

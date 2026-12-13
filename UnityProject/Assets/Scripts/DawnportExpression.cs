@@ -21,6 +21,10 @@ internal sealed class DawnportExpression : System.IDisposable
         gazeStart,
         faceStart,
         browStart;
+    readonly int replyLids = -1;
+    Vector3 interlocutor;
+    float speechLevel,
+        speechTime = -1;
     float clock,
         yaw,
         pitch;
@@ -33,7 +37,9 @@ internal sealed class DawnportExpression : System.IDisposable
         Animator animator,
         SkinnedMeshRenderer[] skins,
         int id,
-        bool principal
+        bool principal,
+        bool dispatcher = false,
+        bool resident = false
     )
     {
         users++;
@@ -109,10 +115,45 @@ internal sealed class DawnportExpression : System.IDisposable
         eyeLine = new GameObject("Eye contact / corneal plane").transform;
         eyeLine.position = model.TransformPoint(midpoint + Vector3.back * .015f);
         eyeLine.SetParent(head ? head : root, true);
-        if (!principal)
+        if (!principal && !dispatcher)
+        {
+            if (resident && face != null)
+            {
+                // Every wearer of this fitted mesh shares the same two channels. Only the
+                // renderer's individual weights change as different speakers take the floor.
+                var shared = face.sharedMesh;
+                replyLids = shared.GetBlendShapeIndex("Lantern lids");
+                if (replyLids < 0)
+                {
+                    replyLids = shared.blendShapeCount;
+                    Sculpt(face, model, midpoint, false, true);
+                    face.sharedMesh = null;
+                    face.sharedMesh = shared;
+                }
+            }
             return;
+        }
         if (face != null)
         {
+            if (dispatcher)
+            {
+                // The garment's third UV channel holds normalized bind-space positions.
+                // Calibrate the beard to the imported actor's actual eye plane and height.
+                var map = model.worldToLocalMatrix * face.localToWorldMatrix;
+                float baseY = float.MaxValue,
+                    top = float.MinValue;
+                foreach (var v in face.sharedMesh.vertices)
+                {
+                    float y = map.MultiplyPoint3x4(v).y;
+                    baseY = Mathf.Min(baseY, y);
+                    top = Mathf.Max(top, y);
+                }
+                face.sharedMaterials[1]
+                    .SetVector(
+                        "_EyePlane",
+                        new Vector4(midpoint.x, midpoint.y - baseY, midpoint.z, top - baseY)
+                    );
+            }
             faceStart = face.sharedMesh.blendShapeCount;
             myFace = Sculpt(face, model, midpoint, false);
             face.sharedMesh = myFace;
@@ -127,10 +168,19 @@ internal sealed class DawnportExpression : System.IDisposable
 
     static float Fall(float d, float radius) => Mathf.Exp(-(d * d) / (radius * radius));
 
-    static Mesh Sculpt(SkinnedMeshRenderer r, Transform model, Vector3 eye, bool eyebrows)
+    static Mesh Sculpt(
+        SkinnedMeshRenderer r,
+        Transform model,
+        Vector3 eye,
+        bool eyebrows,
+        bool resident = false
+    )
     {
-        var mesh = Object.Instantiate(r.sharedMesh);
-        mesh.name = eyebrows ? "Senn / expressive brows" : "Senn / expressive skinned face";
+        var mesh = resident ? r.sharedMesh : Object.Instantiate(r.sharedMesh);
+        if (!resident)
+            mesh.name = eyebrows
+                ? "Dawnport / expressive brows"
+                : "Dawnport / expressive skinned face";
         var toModel = model.worldToLocalMatrix * r.localToWorldMatrix;
         var toMesh = toModel.inverse;
         var v = mesh.vertices;
@@ -163,8 +213,9 @@ internal sealed class DawnportExpression : System.IDisposable
             mesh.vertices = v;
             mesh.RecalculateBounds();
         }
-        string[] names = eyebrows
-            ? new[] { "Questioning brow" }
+        string[] names =
+            resident ? new[] { "Lantern lids", "Lantern reply" }
+            : eyebrows ? new[] { "Questioning brow" }
             : new[] { "Upper and lower lids", "Questioning brow", "Speak", "Smile" };
         for (int s = 0; s < names.Length; s++)
         {
@@ -182,7 +233,7 @@ internal sealed class DawnportExpression : System.IDisposable
                     Mathf.InverseLerp(eye.z + .047f, eye.z - .005f, p.z)
                 );
                 Vector3 d = Vector3.zero;
-                if (eyebrows || s == 1)
+                if (eyebrows || (s == 1 && !resident))
                 {
                     float raise = eyebrows ? 1 : Fall(y - .020f, .019f) * Fall(x - .037f, .037f);
                     d.y = (.0058f + (p.x < eye.x ? .0042f : 0)) * raise;
@@ -195,7 +246,7 @@ internal sealed class DawnportExpression : System.IDisposable
                     d.y = (lid - y) * w * 1.8f;
                     d.z = -.0043f * w;
                 }
-                else if (s == 2)
+                else if (s == 2 || resident)
                 {
                     float mouth = -.072f;
                     float jaw = Fall(y - (mouth - .021f), .035f) * Fall(x, .052f);
@@ -221,16 +272,39 @@ internal sealed class DawnportExpression : System.IDisposable
     static float Bell(float t, float center, float width) =>
         Mathf.SmoothStep(0, 1, Mathf.Clamp01(1 - Mathf.Abs(t - center) / width));
 
-    public void Pose(float dt, float distance, float speed, bool talking, FirstLightCivic civic)
+    public void Attend(Vector3 listener, float voice, float time)
+    {
+        interlocutor = listener;
+        speechLevel = Mathf.Clamp01(voice);
+        speechTime = time;
+    }
+
+    public void Pose(
+        float dt,
+        float distance,
+        float speed,
+        bool talking,
+        FirstLightCivic civic,
+        Vector3? attention = null
+    )
     {
         clock += dt;
         if (distance > 24 || !head)
             return;
         float t = civic?.ExchangeTime ?? -1;
         bool exchange = t >= 0 && t < FirstLightCivic.ExchangeLength;
-        bool called = civic != null && civic.SennListening;
+        float line = civic?.SennSpeakingTime ?? speechTime;
+        bool voiced = line >= 0;
+        bool called = voiced || civic != null && civic.SennListening;
+        float strength = voiced ? Mathf.Clamp01(civic?.SennVoice ?? speechLevel) : 0;
         float work = civic == null ? 0 : civic.Serving;
         float emphasis = exchange ? Bell(t, .72f, .42f) + Bell(t, 2.95f, .37f) * .7f : 0;
+        if (voiced)
+        {
+            // The initial intake of breath and the reply each have a different accent.
+            float phrase = Mathf.Repeat(line, 3.69f);
+            emphasis = Bell(phrase, .42f, .33f) * .64f + Bell(phrase, 2.04f, .51f) * .49f;
+        }
         float examine = exchange
             ? FirstLightCivic.Rise(t, .93f, 1.27f) * (1 - FirstLightCivic.Rise(t, 2.30f, 2.74f))
             : 0;
@@ -242,7 +316,7 @@ internal sealed class DawnportExpression : System.IDisposable
             front = root.forward;
         if (chest && (called || exchange))
         {
-            float lean = 3.2f + examine * 6.0f + slide * 12f;
+            float lean = 3.2f + examine * 6.0f + slide * 12f + (voiced ? 1.85f * emphasis : 0);
             chest.rotation =
                 Quaternion.AngleAxis(lean, right)
                 * Quaternion.AngleAxis(-3 + slide * 6, up)
@@ -252,7 +326,7 @@ internal sealed class DawnportExpression : System.IDisposable
         Vector3 look = front + right * (.095f * Mathf.Sin(clock * .63f + identity * 1.39f));
         if (called || exchange)
         {
-            Vector3 visitor = (civic.Listener - Eyes).normalized;
+            Vector3 visitor = ((civic?.Listener ?? interlocutor) - Eyes).normalized;
             if (Vector3.Dot(visitor, front) > .18f)
                 look = visitor;
             Vector3 detail = (front * .42f + right * .085f - up * .38f).normalized;
@@ -260,8 +334,39 @@ internal sealed class DawnportExpression : System.IDisposable
         }
         else if (civic != null)
             look = front - up * (.19f + .31f * Mathf.Sin(work * Mathf.PI)) + right * .075f;
+        else if (attention.HasValue)
+        {
+            // A listening partner watches the speaker, occasionally nodding or glancing
+            // to one side. A seated listener turns only the head and upper body.
+            float cycle = Mathf.Repeat(clock + identity * .535f, 5.12f);
+            float nodBeat = Bell(cycle, 1.84f, .27f) + .53f * Bell(cycle, 2.32f, .21f);
+            float glance = Bell(cycle, 4.3f, .57f);
+            look =
+                (attention.Value - Eyes).normalized + right * glance * .20f - up * nodBeat * .093f;
+            if (chest)
+            {
+                float angle = Mathf.Clamp(
+                    Vector3.SignedAngle(front, Vector3.ProjectOnPlane(look, up), up),
+                    -24,
+                    24
+                );
+                chest.rotation = Quaternion.AngleAxis(angle * .36f, up) * chest.rotation;
+            }
+        }
         else if (talking)
             look += up * Mathf.Sin(clock * 3.3f + identity) * .055f;
+        if (myFace && civic == null)
+        {
+            // Oran looks over the counter instead of down the long axis of the building.
+            Vector3 visitor = voiced ? (interlocutor - Eyes).normalized : front;
+            look = Vector3.Slerp(front, visitor, .53f);
+        }
+        if (voiced)
+        {
+            float glance = Bell(Mathf.Repeat(line, 5.91f), 1.43f, .39f);
+            look += (right * .21f - up * .135f) * glance;
+            look += up * (.012f * Mathf.Sin(7.5f * line) - .044f * emphasis);
+        }
         var desired = root.InverseTransformDirection(look.normalized);
         float desiredYaw = Mathf.Clamp(Mathf.Atan2(desired.x, desired.z) * Mathf.Rad2Deg, -42, 42);
         float desiredPitch = Mathf.Clamp(
@@ -269,14 +374,23 @@ internal sealed class DawnportExpression : System.IDisposable
             -19,
             39
         );
-        float follow = 1 - Mathf.Exp(-dt * (exchange ? 6 : 3.8f));
+        float follow =
+            1
+            - Mathf.Exp(
+                -dt
+                    * (
+                        voiced ? 8f
+                        : exchange ? 6
+                        : 3.8f
+                    )
+            );
         yaw = Mathf.Lerp(yaw, desiredYaw * .73f, follow);
         pitch = Mathf.Lerp(pitch, desiredPitch * .70f + (exchange ? emphasis * 2.8f : 0), follow);
         var current = root.InverseTransformDirection(head.TransformDirection(headForward));
         float baseYaw = Mathf.Atan2(current.x, current.z) * Mathf.Rad2Deg;
         float basePitch = -Mathf.Asin(Mathf.Clamp(current.y, -1, 1)) * Mathf.Rad2Deg;
         float influence =
-            called || civic != null ? .92f
+            myFace != null || called || civic != null || attention.HasValue ? .92f
             : talking ? .43f
             : .19f;
         float turn = Mathf.Clamp(Mathf.DeltaAngle(baseYaw, yaw), -32, 32) * influence;
@@ -295,17 +409,30 @@ internal sealed class DawnportExpression : System.IDisposable
             eyes.SetBlendShapeWeight(gazeStart + 2, 100 * Mathf.Max(0, -vertical));
             eyes.SetBlendShapeWeight(gazeStart + 3, 100 * Mathf.Max(0, vertical));
         }
+        if (replyLids >= 0)
+        {
+            float beat = Mathf.Repeat(clock + identity * 0.61f, 3.87f + identity % 5 * 0.24f);
+            float blink = Bell(beat, 1.36f, 0.11f);
+            float mouth =
+                voiced ? strength
+                : talking ? Syllables(Mathf.Repeat(clock, 3.47f))
+                : 0;
+            face.SetBlendShapeWeight(replyLids, blink * 100);
+            face.SetBlendShapeWeight(replyLids + 1, mouth * 100);
+        }
         if (myFace != null)
         {
             float blink = exchange
                 ? Mathf.Max(Bell(t, .81f, .12f), Bell(t, 2.53f, .105f))
                 : Bell(Mathf.Repeat(clock + .17f, 4.11f), 3.61f, .112f);
             float speech =
-                exchange ? Syllables(t)
+                voiced ? Mathf.Clamp01(strength * 1.17f)
+                : exchange ? Syllables(t)
                 : talking ? Mathf.Abs(Mathf.Sin(clock * 8)) * .62f
                 : 0;
             float warmth =
-                exchange ? .23f + emphasis * .70f
+                voiced ? .18f + emphasis * .58f
+                : exchange ? .23f + emphasis * .70f
                 : called ? .44f
                 : .12f;
             face.SetBlendShapeWeight(faceStart, blink * 100);

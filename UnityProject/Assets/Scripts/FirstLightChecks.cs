@@ -262,6 +262,11 @@ public sealed partial class DefenseGame
         var args = Environment.GetCommandLineArgs();
         firstFilming = Array.IndexOf(args, "--firstlight-film") >= 0;
         bool profile = Array.IndexOf(args, "--firstlight-profile") >= 0;
+        recordingLantern = Array.IndexOf(args, "--lantern-film") >= 0;
+        if (recordingLantern)
+            preferences.music = 0;
+        bool probe = Array.IndexOf(args, "--lantern-preview") >= 0;
+        bool lantern = recordingLantern || probe || Array.IndexOf(args, "--lantern-qa") >= 0;
         preferences.quality = Array.IndexOf(args, "--firstlight-performance") >= 0 ? 0 : 2;
         ApplyPreferences();
         if (firstFilming)
@@ -273,6 +278,65 @@ public sealed partial class DefenseGame
             firstFilmSound = new StormbreakFilmAudio(FirstFilmDir, 24);
         }
         bool check(string name, bool ok) => FirstVerify(checks, name, ok);
+        if (Array.IndexOf(args, "--lantern-legacy") >= 0)
+        {
+            // The harness copies one real, completed pre-Lantern record into a private QA slot.
+            if (
+                !check(
+                    "prior_record_opens",
+                    !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BH_EVIDENCE"))
+                        && LoadCampaign(1)
+                        && CanVisitLantern
+                        && Passage.returnPhase == 0
+                )
+            )
+                yield break;
+            int recorded = Passage.disposition;
+            RescueButton(pad, GamepadButton.Start);
+            RescueButton(pad, GamepadButton.DpadUp);
+            RescueButton(pad, GamepadButton.South);
+            if (
+                !check(
+                    "completed_record_reopens_market",
+                    Passage.Returning
+                        && Passage.disposition == recorded
+                        && (
+                            Passage.PublicBand
+                                ? firstQuay.ReliefCount == 4
+                                : firstQuay.WireReelPresent
+                        )
+                )
+            )
+                yield break;
+            yield return FirstWalk(pad, FirstObjective(), 1.35f, true);
+            RescueButton(pad, GamepadButton.RightShoulder);
+            if (
+                !check(
+                    "prior_record_has_voiced_return",
+                    Passage.returnPhase == 1
+                        && dialogue?.Ready == true
+                        && dialogue.Cue == (recorded == 1 ? "publicBrief" : "privateBrief")
+                )
+            )
+                yield break;
+            yield return FirstShot("legacy-senn", 5, false);
+            if (
+                !check(
+                    "prior_record_round_trip",
+                    SaveCampaign()
+                        && LoadCampaign(1)
+                        && Passage.Returning
+                        && Passage.returnPhase == 1
+                        && Passage.disposition == recorded
+                )
+            )
+                yield break;
+            SaveChecks("firstlight-checks.json", checks);
+            Controls.TestDevice = null;
+            InputSystem.RemoveDevice(pad);
+            Application.Quit(0);
+            yield break;
+        }
         var presets = new VoyagerSettings();
         var names = new HashSet<string>();
         for (int k = 0; k < 5; k++)
@@ -326,6 +390,22 @@ public sealed partial class DefenseGame
                 )
             )
                 yield break;
+        }
+        if (probe)
+        {
+            foreach (bool relief in new[] { true, false })
+            {
+                if (!relief)
+                    BeginFirstLight();
+                Passage.Advance(Beat.Choice);
+                FinishFirstLight(relief ? 1 : 2);
+                if (relief)
+                    LoadCampaign(voyager.slot);
+                yield return LanternRoute(pad, checks, relief, profile);
+            }
+            SaveChecks("firstlight-checks.json", checks);
+            Application.Quit(0);
+            yield break;
         }
         bool deckDiagnostic = Array.IndexOf(args, "--firstlight-deck-diagnostic") >= 0;
         if (deckDiagnostic)
@@ -697,6 +777,10 @@ public sealed partial class DefenseGame
             )
         )
             yield break;
+        if (recordingLantern)
+            StartLanternFilm();
+        if (lantern)
+            yield return LanternRoute(pad, checks, true, profile);
         // Replay only the isolated test slot to verify the mutually exclusive alternative.
         File.WriteAllBytes(CampaignPath(voyager.slot), decisionCheckpoint);
         if (!LoadCampaign(voyager.slot))
@@ -712,6 +796,8 @@ public sealed partial class DefenseGame
             )
         )
             yield break;
+        if (lantern)
+            yield return LanternRoute(pad, checks, false, profile);
         SaveChecks("firstlight-checks.json", checks);
         firstFilmSound?.Dispose();
         firstFilmLog?.Dispose();

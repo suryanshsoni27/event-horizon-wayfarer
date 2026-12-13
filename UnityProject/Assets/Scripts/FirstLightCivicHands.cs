@@ -80,6 +80,14 @@ internal sealed partial class DawnportWorkwear
         if (serviceClothes != null)
         {
             bool workingCounter = slot == 0 && activity == QuayAct.Pour && distance < 32;
+            if (slot == 0 && civic.SennSpeakingTime >= 0 && civic.SennListening && distance < 8)
+            {
+                serviceClothes.ShowRecorder(false, Vector3.zero, Quaternion.identity, 0);
+                if (carriedFinish != null)
+                    carriedFinish.enabled = false;
+                TellReturnStory(civic);
+                return true;
+            }
             float t = civic.ExchangeTime;
             bool exchange = workingCounter && t >= 0 && t < FirstLightCivic.ExchangeLength;
             if (workingCounter && (!civic.RecordingTaken || exchange))

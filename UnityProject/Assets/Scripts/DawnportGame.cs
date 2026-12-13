@@ -51,6 +51,11 @@ public sealed partial class DefenseGame
 
     void ClearDawnport()
     {
+        if (dialogue?.LocalReply == true)
+            dialogue.Stop();
+        DisposeLanternWard();
+        firstSun?.Dispose();
+        firstSun = null;
         if (firstQuay != null)
         {
             dawnport?.Civic.Attach(null);
@@ -111,6 +116,7 @@ public sealed partial class DefenseGame
         {
             float weather = flightWeather?.Intensity ?? 0;
             firstQuay.Tick(dt, 1, 1, 1, weather);
+            UpdateLanternWard(dt, focus, weather);
             firstSun?.Tick(Passage.LocalMinutes, weather);
             if (
                 GroundActive
@@ -122,17 +128,24 @@ public sealed partial class DefenseGame
                     : preferences.Key(KeyCode.E) + "   Speak with Senn";
                 if (FirstLightUse)
                 {
-                    Toast(
-                        Passage.disposition == 1
-                            ? "Senn · We heard you on the public band. Everyone on the pier got home."
-                            : "Senn · That wasn't the tide. Come back when Mara finds out what it was."
-                    );
+                    BeginLanternSteps(true);
                 }
                 return;
             }
         }
         if (!FirstLightHere)
+        {
+            if (GroundActive && residents != null && residents.NearbySpeaker(focus) >= 0)
+            {
+                dawnportPrompt = PadMode
+                    ? ControlHints("R1   Talk to resident")
+                    : preferences.Key(KeyCode.E) + "   Talk to resident";
+                if (FirstLightUse)
+                    TryLanternChat(focus);
+                return;
+            }
             DawnportInteraction(focus, CrewInteract, dt);
+        }
     }
 
     void DawnportInteraction(Vector3 focus, bool held, float dt)

@@ -142,12 +142,14 @@ Shader "Orbit/Atmosphere"
                     float height = dot(direction, normalize(camera));
                     float daylightPlate = smoothstep(-.095, .055, height) * smoothstep(-.10, .05, sunHeight) *
                                           (1 - smoothstep(.22, .78, sunHeight)) * coast;
+                    daylightPlate = max(daylightPlate, _LanternEvening * coast);
                     scatter = lerp(scatter, TideDaylight(direction, 0) * 1.35,
-                                   daylightPlate * (.69 + .31 * _TidePortSun.w));
+                                   daylightPlate * lerp(.69 + .31 * _TidePortSun.w, 1, _LanternEvening));
                 }
                 float discEdge = max(fwidth(mu), .000016);
                 float discLight = smoothstep(.999955 - discEdge, .999955 + discEdge, mu);
-                scatter += float3(1, .83, .60) * skyRay * daylight * discLight * 4.8;
+                scatter +=
+                    float3(1, .83, .60) * skyRay * daylight * discLight * 4.8 * (1 - _LanternEvening * coast);
                 return half4(scatter, alpha);
             }
             ENDHLSL

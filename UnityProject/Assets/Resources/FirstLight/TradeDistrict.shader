@@ -34,6 +34,7 @@ Shader "Orbit/Quay Trade District"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "../FieldWeather.hlsl"
+            #include "LanternPaving.hlsl"
             TEXTURE2D(_Pigment);
             SAMPLER(sampler_Pigment);
             TEXTURE2D(_Grain);
@@ -182,6 +183,7 @@ Shader "Orbit/Quay Trade District"
                 d.shadowMask = 1;
                 half4 lit = UniversalFragmentPBR(d, s);
                 lit.rgb *= FrontShadow(i.w);
+                lit.rgb = WetQuay(i.w, normalWS, d.viewDirectionWS, lit.rgb);
                 return lit;
             }
             ENDHLSL

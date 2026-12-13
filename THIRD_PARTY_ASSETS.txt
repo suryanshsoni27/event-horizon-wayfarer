@@ -146,3 +146,15 @@ https://polyhaven.com/license
 The Pelagos Tide Survey embroidered tern patch is original AI-generated artwork.
 The trade prints, garments, recording instrument and Survey 06 livery are original
 game assets. The harbor talus reuses the credited Namaqualand field-station scan.
+
+Lantern Steps / voice and printed material
+-----------------------------------------
+The English dialogue is original and synthesized offline with Kokoro v1.0.
+The recorded tracks, caption text and amplitude envelopes ship in LanternVoices.
+Kokoro-82M by hexgrad (Apache 2.0 model)
+https://huggingface.co/hexgrad/Kokoro-82M
+Offline rendering used kokoro-onnx 0.6.1 and its v1.0 voice pack.
+https://github.com/thewh1teagle/kokoro-onnx
+No model weights or synthesis engine are included in the player. The exchange,
+tram, relief notices and textile prints use the credited Barlow type family.
+Citizen outfits, accessories and expressions extend the credited character rigs.

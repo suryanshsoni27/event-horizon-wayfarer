@@ -538,6 +538,7 @@ public sealed partial class DefenseGame
         if (voyager == null)
             return;
         SuspendHeadPilot();
+        dialogue?.Pause(true);
         voyagerPanel = panel;
         voyagerSelection = 0;
         civilOpen = false;
@@ -566,6 +567,7 @@ public sealed partial class DefenseGame
 
     void CloseVoyager()
     {
+        dialogue?.Pause(false);
         civilizationScene.HidePreview();
         voyagerPanel = VoyagerPanel.None;
         overwriteSlot = 0;
@@ -713,7 +715,10 @@ public sealed partial class DefenseGame
                 HeadPilotAction(voyagerSelection, direction);
         }
         if (voyagerPanel == VoyagerPanel.Pause)
-            voyagerSelection = (voyagerSelection + 14) % 14;
+        {
+            int pauseRows = CanVisitLantern ? 15 : 14;
+            voyagerSelection = (voyagerSelection + pauseRows) % pauseRows;
+        }
         if (voyagerPanel == VoyagerPanel.Rally)
         {
             int count = RallyEntryRows();
@@ -841,6 +846,10 @@ public sealed partial class DefenseGame
                     break;
                 case 8:
                     OpenVoyager(VoyagerPanel.HeadPilot);
+                    break;
+                case 14:
+                    if (CanVisitLantern)
+                        BeginLanternSteps(false);
                     break;
                 case 13:
                     FirstLightMenu();

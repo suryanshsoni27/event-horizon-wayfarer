@@ -7,6 +7,7 @@ public sealed class FirstLightLighting : IDisposable
     readonly Light key;
     readonly Quaternion orientation;
     readonly Color original;
+    static readonly int Evening = Shader.PropertyToID("_LanternEvening");
     static readonly int DawnMap = Shader.PropertyToID("_TideDawnSky");
     static readonly int PortSun = Shader.PropertyToID("_TidePortSun");
     static readonly int PortUp = Shader.PropertyToID("_TidePortUp");
@@ -30,12 +31,21 @@ public sealed class FirstLightLighting : IDisposable
         var sun = (
             horizon * Mathf.Cos(angle) + DawnportLayout.Up * (.045f + .94f * Mathf.Sin(angle))
         ).normalized;
-        key.transform.rotation = Quaternion.LookRotation(-sun, DawnportLayout.Up);
+        // After sunset a cool oblique skylight keeps the lanes and faces readable. Its
+        // intensity comes from the weather director, while the horizon retains solar time.
+        float dusk = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1070, 1190, minutes));
+        var eveningKey = (
+            -horizon * .66f + DawnportLayout.Up * .62f + DawnportLayout.Right * .28f
+        ).normalized;
+        var direction = Vector3.Slerp(sun, eveningKey, dusk);
+        key.transform.rotation = Quaternion.LookRotation(-direction, DawnportLayout.Up);
+        Shader.SetGlobalFloat(Evening, dusk);
         key.color = Color.Lerp(
             new Color(1, .73f, .52f),
             new Color(.78f, .86f, .96f),
             Mathf.Clamp01(rain * .86f + Mathf.Abs(Mathf.Sin(angle)) * .33f)
         );
+        key.color = Color.Lerp(key.color, new Color(.26f, .39f, .68f), dusk);
         var up = DawnportLayout.Up;
         Shader.SetGlobalVector(PortUp, new Vector4(up.x, up.y, up.z, 1));
         Shader.SetGlobalVector(PortSun, new Vector4(sun.x, sun.y, sun.z, 1 - rain * .75f));
@@ -46,6 +56,7 @@ public sealed class FirstLightLighting : IDisposable
         Shader.SetGlobalVector(PortUp, Vector4.zero);
         if (!key)
             return;
+        Shader.SetGlobalFloat(Evening, 0);
         key.transform.rotation = orientation;
         key.color = original;
     }

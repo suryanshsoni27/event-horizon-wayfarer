@@ -9,6 +9,7 @@ sealed class StormbreakFilmAudio : IDisposable
 {
     readonly string path;
     readonly int frameRate;
+    readonly int blockSize;
     readonly int sampleRate;
     readonly int channels;
     BinaryWriter writer;
@@ -21,6 +22,8 @@ sealed class StormbreakFilmAudio : IDisposable
     {
         this.frameRate = frameRate;
         sampleRate = AudioSettings.outputSampleRate;
+        AudioSettings.GetDSPBufferSize(out int size, out _);
+        blockSize = Math.Max(1024, size);
         channels = ChannelCount(AudioSettings.speakerMode);
         path = Path.Combine(directory, "game.wav");
         if (File.Exists(path))
@@ -70,43 +73,39 @@ sealed class StormbreakFilmAudio : IDisposable
     {
         if (writer == null)
             return;
-        int required = (int)(
-            ((frames + 1) * sampleRate / frameRate) - (frames * sampleRate / frameRate)
-        );
+        // The mixer hands back whole DSP buffers. At 48 kHz and 24 fps, the usual 2048
+        // samples and occasional 1024 together cover the 2000 samples per picture. Trimming
+        // every buffer to one frame dropped syllables and inserted periodic silence.
         frames++;
-        int bytes = required * channels * 2;
-        if (encoded.Length < bytes)
-            encoded = new byte[bytes];
-        else
-            Array.Clear(encoded, 0, bytes);
         int available = AudioRenderer.GetSampleCountForCaptureFrame();
-        if (available > 0)
+        if (available <= 0)
+            return;
+        using var samples = new NativeArray<float>(
+            available * channels,
+            Allocator.Temp,
+            NativeArrayOptions.UninitializedMemory
+        );
+        if (!AudioRenderer.Render(samples))
+            return;
+        // A cut can skip many game frames between shots. Keep the newest complete mixer
+        // blocks at that boundary, carrying the normal fractional difference across frames.
+        long target = frames * sampleRate / frameRate;
+        long written = (writer.BaseStream.Position - 44) / (2 * channels);
+        long excess = written + available - target;
+        int skip =
+            excess >= blockSize ? (int)Math.Min(available, excess / blockSize * blockSize) : 0;
+        int count = (available - skip) * channels;
+        if (encoded.Length < count * 2)
+            encoded = new byte[count * 2];
+        int start = skip * channels;
+        for (int i = 0; i < count; i++)
         {
-            using (
-                var samples = new NativeArray<float>(
-                    available * channels,
-                    Allocator.Temp,
-                    NativeArrayOptions.UninitializedMemory
-                )
-            )
-            {
-                if (AudioRenderer.Render(samples))
-                {
-                    // Keep the interval ending at this picture when capture setup included a spare frame.
-                    int count = Mathf.Min(available, required) * channels;
-                    int start = available * channels - count;
-                    int destination = (required * channels - count) * 2;
-                    for (int i = 0; i < count; i++)
-                    {
-                        int pcm = Mathf.RoundToInt(Mathf.Clamp(samples[start + i], -1, 1) * 32767);
-                        hasSignal |= Mathf.Abs(pcm) > 2;
-                        encoded[destination++] = (byte)(pcm & 255);
-                        encoded[destination++] = (byte)((pcm >> 8) & 255);
-                    }
-                }
-            }
+            int pcm = Mathf.RoundToInt(Mathf.Clamp(samples[start + i], -1, 1) * 32767);
+            hasSignal |= Mathf.Abs(pcm) > 2;
+            encoded[i * 2] = (byte)(pcm & 255);
+            encoded[i * 2 + 1] = (byte)((pcm >> 8) & 255);
         }
-        writer.Write(encoded, 0, bytes);
+        writer.Write(encoded, 0, count * 2);
     }
 
     void WriteHeader(int bytes)
@@ -134,7 +133,9 @@ sealed class StormbreakFilmAudio : IDisposable
         }
         if (writer == null)
             return;
-        int length = checked((int)(writer.BaseStream.Length - 44));
+        // Resolve the sub-buffer difference once at the end of the final picture.
+        int length = checked((int)(frames * sampleRate / frameRate * channels * 2));
+        writer.BaseStream.SetLength(44L + length);
         writer.BaseStream.Position = 0;
         WriteHeader(length);
         writer.Dispose();

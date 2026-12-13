@@ -309,13 +309,26 @@ public sealed partial class DefenseGame
             "FLIGHT OPERATIONS / STORMBREAK",
             "COAST CUP / ROVER RACING",
             "UMBRA / ORBITAL SURVEY",
-            FirstLightActive ? "LEAVE FIRST LIGHT / FREE FLIGHT"
+            Passage?.Returning == true ? "LEAVE LANTERN STEPS / ROVER"
+            : FirstLightActive ? "LEAVE FIRST LIGHT / FREE FLIGHT"
             : Passage?.beat == FirstLightBeat.Complete
                 ? (Passage.hangared ? "EQUIP SURVEY CUTTER" : "STORE CUTTER / EQUIP LANDER")
             : "FIRST LIGHT / STORY DEPARTURE",
         };
-        for (int i = 0; i < choices.Length; i++)
-            if (VButton(new Rect(78, 192 + i * 53, 610, 48), choices[i], voyagerSelection == i))
+        int rows = CanVisitLantern ? choices.Length + 1 : choices.Length;
+        for (int i = 0; i < rows; i++)
+            if (
+                VButton(
+                    new Rect(
+                        78,
+                        179 + i * (CanVisitLantern ? 49 : 53),
+                        610,
+                        CanVisitLantern ? 45 : 48
+                    ),
+                    i < choices.Length ? choices[i] : "RETURN TO SENN  /  LANTERN STEPS",
+                    voyagerSelection == i
+                )
+            )
             {
                 voyagerSelection = i;
                 VoyagerPrimary();
@@ -1056,6 +1069,8 @@ public sealed partial class DefenseGame
         VMatrix();
         if (DrawFirstLight())
             return true;
+        if (dialogue?.LocalReply == true)
+            DrawSpeech();
         if (DrawSurveyInstruments())
             return true;
         if (DrawCoastDrivingHUD())

@@ -2,7 +2,28 @@
 
 An offline Unity space adventure with a native C++ flight and surface simulation. Race the Pelagos coast, fly a survey around a black hole, and take a colony from its first landing to its first rocket launch. The campaign spans twelve chapters and 96 named worlds.
 
-**[Download Tide Service v0.15.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.15.0)** · **[Watch the 1080p gameplay tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.15.0/tide-service-tour.mp4)** · **[Before and after](docs/media/harbour-before-after.jpg)**
+**[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
+
+## Lantern Steps
+
+The signal at Umbra came nine minutes early. Back home, Senn has a different reason to call you on each flight record.
+
+![Lantern Steps in the evening, captured in the standalone game](docs/media/lantern-square.jpg)
+
+| Your choice | What happens when you come home |
+|---|---|
+| Send the public warning | **Nine Minutes of Light**. The market becomes a relief clinic. Take the last power cell from Oran Vale in the uphill Signal Exchange. Bring three circuits back online and check in with Senn for 30 alloy. |
+| Keep the recording | **The Last Ferry**. The fish stalls have closed. Recover a wire reel from the old pier and tune the carriers with Oran after dark. Bring the answer back to Senn for 45 science. |
+
+Accept the call with **E / R1**, or stay in orbit with **B / L1**. On a completed First Light record, open **Pause → Return to Senn / Lantern Steps**. From the top of Pause, press up once to reach it. A previous save keeps its original decision. Use a different flight record to explore the other outcome.
+
+Follow the enamel signs from Daybreak Quay or take the freight ramp between the stairs. Use **E / R1** to talk, collect the object and open the console. Change settings with **A/D**, the arrow keys or the D-pad. Press **E / R1** to lock each channel or **B / L1** to step away. Afterward, talk to the same people again. The pilot can also leave for Survey 06 and come back later.
+
+![Same market on the two return routes, captured during play](docs/media/lantern-steps.jpg)
+
+Senn, Oran, Nell and the people of Lantern Steps have locally synthesized English speech and timed subtitles. The **Effects** slider controls speech. Move or turn to leave a portrait. Turning off motion disables the camera push and automated close-ups for street conversations.
+
+[Inside the Signal Exchange](docs/media/lantern-exchange.jpg) · [Senn after closing](docs/media/lantern-senn.jpg) · [Rendering fix on Low](docs/media/lantern-depth.jpg) · [Performance measurements](PERFORMANCE_BUDGET.md)
 
 ## Tide Service
 
@@ -29,7 +50,7 @@ Choose **Begin First Light** on an empty flight record, or select **First Light 
 | Keep the recording with Mara | B at the choice | L1 |
 | Pause, save and resume | Esc, F5 for a quick save | Options, then Save |
 
-Both endings unlock the cutter for free flight. The pause menu switches between cutter and lander, and deploying tires uses the existing rover. A return visit to the quay remembers which message Senn heard.
+Both endings unlock the cutter for free flight. The pause menu switches between cutter and lander, and deploying tires uses the existing rover. Return missions remember your progress and grant each reward once.
 
 ![Senn checking the tide recorder at the café](docs/media/harbour-senn.jpg)
 ![Spindle approach above Pelagos](docs/media/firstlight-pelagos.jpg)

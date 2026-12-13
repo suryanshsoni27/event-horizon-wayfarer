@@ -6,13 +6,14 @@ public sealed partial class DefenseGame
 {
     FirstLightCampaign Passage => voyager?.firstLight;
     bool FirstLightActive => Passage != null && Passage.Active;
-    bool FirstLightHere => FirstLightActive && Passage.beat <= Beat.Launch;
+    bool FirstLightHere => FirstLightActive && (Passage.Returning || Passage.beat <= Beat.Launch);
     bool FirstLightQuayAvailable => FirstLightHere || Passage?.beat == Beat.Complete;
     bool FirstLightSheltered =>
         FirstLightActive && (Passage.beat <= Beat.Descend || Passage.OnDeck);
     float firstWeatherOverride = -1;
     float FirstLightFront =>
         firstWeatherOverride >= 0 ? firstWeatherOverride
+        : Passage.Returning ? (Passage.PublicBand ? .125f : .37f)
         : Passage.beat < Beat.Cafe ? .035f
         : Mathf.Lerp(
             .035f,
@@ -39,6 +40,7 @@ public sealed partial class DefenseGame
     void ClearFirstLight()
     {
         sennCameraLive = false;
+        StopLanternVisit();
         RevealLegacyHull();
         VoyagerVfx.Current?.ClearFirstLightDownwash();
         firstSound?.Dispose();
@@ -58,6 +60,11 @@ public sealed partial class DefenseGame
 
     bool FirstLightOperationsBusy()
     {
+        if (returnOffer)
+        {
+            returnOffer = false;
+            dialogue?.Stop();
+        }
         if (!FirstLightActive)
             return false;
         Toast("First Light is underway. Leave the story from Pause to take another departure.");
@@ -66,6 +73,11 @@ public sealed partial class DefenseGame
 
     void FirstLightMenu()
     {
+        if (Passage?.Returning == true)
+        {
+            LeaveLanternSteps();
+            return;
+        }
         if (!FirstLightActive)
         {
             if (Passage?.beat == Beat.Complete)
@@ -201,6 +213,7 @@ public sealed partial class DefenseGame
         if (firstQuay == null || !firstQuay.Root)
             firstQuay = new FirstLightQuay(dawnport.Planet);
         dawnport.Civic.Attach(firstQuay);
+        AttachLanternWard();
         if (firstSun == null)
             firstSun = new FirstLightLighting();
     }
@@ -255,7 +268,13 @@ public sealed partial class DefenseGame
             EnterFirstLightInterior();
             FocusFirstLightInterior(0);
         }
-        if (Passage.beat >= Beat.Launch)
+        if (Passage.Returning)
+        {
+            UpdateLanternWard(0, FirstFeet, FirstLightFront);
+            if (Passage.atPanel)
+                FocusReturnPanel();
+        }
+        else if (Passage.beat >= Beat.Launch)
             HideLegacyHull();
     }
 
@@ -301,8 +320,10 @@ public sealed partial class DefenseGame
 
     bool FirstLightUse => GameKeyDown(KeyCode.E) || PadDown(PilotInput.Button.R1);
 
-    bool FirstLightInteriorTick(float delta)
+    bool FirstLightInteriorTick(float delta, bool consumeAction = true)
     {
+        if (returnOffer && Passage?.beat == Beat.Complete && !Passage.Returning)
+            return ReturnInvitationTick(delta);
         if (!FirstLightActive || !Passage.InQuay && !Passage.OnDeck)
             return false;
         if (paused || VoyagerMenuOpen || civilOpen || chartOpen || upgradeOpen)
@@ -314,6 +335,9 @@ public sealed partial class DefenseGame
         Passage.beatTime += dt;
         firstRadioSeconds -= dt;
         simSeconds += dt;
+        if (Passage.Returning)
+            Passage.shoreSeconds += dt;
+        UpdateVoice(dt);
         if (firstQuay != null && Passage.InQuay)
         {
             if (beat == Beat.MotorPool && previousBeatTime < FirstLightCivic.ExchangeLength)
@@ -358,7 +382,11 @@ public sealed partial class DefenseGame
             rocket.SetPositionAndRotation(berth, shipRotation);
         }
         PlaceFirstVessel();
-        FocusFirstLightInterior(dt);
+        bool usingPanel = Passage.atPanel;
+        if (usingPanel)
+            ReturnPanelTick(dt);
+        else
+            FocusFirstLightInterior(dt);
         if (
             Passage.beat == Beat.Bridge
             && !Passage.checkedCoil
@@ -371,11 +399,13 @@ public sealed partial class DefenseGame
                 "Listen to that coil. Three beats, then a rest. The hydrophone heard the same rhythm."
             );
         }
-        if (FirstLightUse)
+        if (consumeAction && !usingPanel && FirstLightUse)
             InteriorFirstAction();
         if (!FirstLightActive || !Passage.InQuay && !Passage.OnDeck)
             return true;
         Vector3 eye = cam.transform.position;
+        if (Passage.InQuay)
+            UpdateLanternWard(dt, FirstFeet, FirstLightFront);
         dawnport?.Tick(
             dt,
             eye,
@@ -414,6 +444,11 @@ public sealed partial class DefenseGame
 
     void InteriorFirstAction()
     {
+        if (Passage.Returning)
+        {
+            ReturnInteraction();
+            return;
+        }
         var beat = Passage.beat;
         float range = Vector3.Distance(FirstFeet, FirstObjective());
         if (beat == Beat.Wake && range > 2.05f && !Passage.blinds)
@@ -426,7 +461,11 @@ public sealed partial class DefenseGame
             return;
         }
         if (range > (beat == Beat.MotorPool ? 4.2f : 2.3f))
+        {
+            if (Passage.InQuay)
+                TryLanternChat();
             return;
+        }
         switch (beat)
         {
             case Beat.Wake:
@@ -447,6 +486,7 @@ public sealed partial class DefenseGame
             case Beat.Cafe:
                 sennCameraLive = true;
                 NextFirstBeat(Beat.MotorPool);
+                Speak("opening");
                 FirstLightSay(
                     "SENN  /  COUNTER SERVICE",
                     "We put a microphone under the old pier. Listen to what came back before the first ferry."
@@ -565,6 +605,8 @@ public sealed partial class DefenseGame
             false,
             feet + forward * 4
         );
+        if (Passage.Returning)
+            PresentReturnCargo(dt, feet, frame.up, previousWalkForward);
         var cameraRotation = frame.rotation * Quaternion.Euler(Passage.pitch, Passage.yaw, 0);
         var pivot = feet + frame.up * 1.58f;
         var shoulder = pivot + frame.TransformDirection(aim * Vector3.right) * .33f;
@@ -580,7 +622,12 @@ public sealed partial class DefenseGame
             safe.y = Mathf.Clamp(localTarget.y, .35f, 2.55f);
             back = firstVessel.World(safe);
         }
-        if (FrameSennCounter(house, feet, axes, Mathf.Abs(dx) + Mathf.Abs(dy), dt))
+        if (Passage.Returning && FrameLanternExchange(feet, axes, Mathf.Abs(dx) + Mathf.Abs(dy)))
+            return;
+        if (
+            !Passage.Returning
+            && FrameSennCounter(house, feet, axes, Mathf.Abs(dx) + Mathf.Abs(dy), dt)
+        )
             return;
         float blend = newInteriorCamera ? 1 : 1 - Mathf.Exp(-dt * 17);
         cam.transform.SetPositionAndRotation(

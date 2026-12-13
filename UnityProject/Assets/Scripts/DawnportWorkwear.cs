@@ -50,11 +50,18 @@ internal sealed partial class DawnportWorkwear
         Transform model,
         int role,
         int variation,
-        bool steward = false
+        bool steward = false,
+        bool urban = false
     )
     {
         Mesh original = SkinnedCharacterArt.Garment(renderer);
-        var key = (original, steward ? role + 6 : role, variation);
+        var key = (
+            original,
+            urban ? role + 12
+            : steward ? role + 6
+            : role,
+            variation
+        );
         if (tailoring.TryGetValue(key, out var known))
             return known;
         var result = Object.Instantiate(original);
@@ -143,6 +150,15 @@ internal sealed partial class DawnportWorkwear
                 var outward = transform.MultiplyVector(normals[i]).normalized;
                 if (steward)
                     thickness *= Mathf.Abs(p.x) > .24f ? .45f : .64f;
+                if (urban)
+                {
+                    float forearm = Mathf.SmoothStep(
+                        0,
+                        1,
+                        Mathf.InverseLerp(.135f, .38f, Mathf.Abs(p.x))
+                    );
+                    thickness *= Mathf.Lerp(.63f, .22f, forearm);
+                }
                 p += outward * (thickness * height);
                 float trunk =
                     Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.49f, .58f, y))
@@ -161,7 +177,7 @@ internal sealed partial class DawnportWorkwear
                     // the abdomen instead of exposing the muscular anatomy under every fold.
                     Vector2 section = new Vector2(p.x, p.z - .012f * height);
                     float waist = Mathf.InverseLerp(.52f, .75f, y);
-                    float halfWidth = height * Mathf.Lerp(.115f, .147f, waist);
+                    float halfWidth = height * Mathf.Lerp(.115f, .147f, waist) * (urban ? .92f : 1);
                     float halfDepth = height * Mathf.Lerp(.089f, .100f, waist);
                     float normalized = new Vector2(
                         section.x / halfWidth,
@@ -226,7 +242,9 @@ internal sealed partial class DawnportWorkwear
         Animator animator,
         int id,
         bool seated,
-        bool steward = false
+        bool steward = false,
+        LanternDuty duty = LanternDuty.None,
+        Vector3 eyeLine = default
     )
     {
         root = actor;
@@ -252,8 +270,13 @@ internal sealed partial class DawnportWorkwear
             serviceClothes = new SennWorkwear(root, animator, coating);
             return;
         }
+        if (DressLantern(duty, chest, eyeLine))
+            return;
         attachments[0] = Attach("Work jacket / closures, pockets and collar", chest, 0);
-        attachments[1] = Attach("Resident headwear", head, 1);
+        attachments[1] =
+            duty == LanternDuty.Porter && role == 2
+                ? FitReadingFrames(eyeLine)
+                : Attach("Resident headwear", head, 1);
         attachments[2] = Attach("Occupation equipment", root, 2);
         if (attachments[2] != null)
             prop = attachments[2].transform;
@@ -273,10 +296,11 @@ internal sealed partial class DawnportWorkwear
         };
     }
 
-    sealed class ToolHand
+    internal sealed class ToolHand
     {
         readonly CharacterPerformance.Chain arm;
         readonly Transform[] fingers = new Transform[12];
+        readonly Quaternion[] openHand = new Quaternion[12];
         readonly bool left;
 
         public ToolHand(Animator animator, bool left, CharacterPerformance.Chain arm)
@@ -287,7 +311,11 @@ internal sealed partial class DawnportWorkwear
                 left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal
             );
             for (int i = 0; i < fingers.Length; i++)
+            {
                 fingers[i] = animator.GetBoneTransform((HumanBodyBones)(first + i));
+                if (fingers[i])
+                    openHand[i] = fingers[i].localRotation;
+            }
         }
 
         public void Hold(
@@ -295,7 +323,8 @@ internal sealed partial class DawnportWorkwear
             Vector3 direction,
             Vector3 backOfHand,
             Vector3 elbow,
-            bool indexExtended
+            bool indexExtended,
+            float gripWeight = 1
         )
         {
             if (arm.end == null || fingers[0] == null || fingers[3] == null || fingers[9] == null)
@@ -326,7 +355,13 @@ internal sealed partial class DawnportWorkwear
                     i % 3 == 0 ? 16
                     : i % 3 == 1 ? 29
                     : 15;
-                finger.rotation = Quaternion.AngleAxis(bend, curl) * finger.rotation;
+                if (gripWeight < 1)
+                    finger.localRotation = Quaternion.Slerp(
+                        openHand[i],
+                        finger.localRotation,
+                        gripWeight
+                    );
+                finger.rotation = Quaternion.AngleAxis(bend * gripWeight, curl) * finger.rotation;
             }
         }
     }
@@ -607,7 +642,8 @@ internal sealed partial class DawnportWorkwear
         bool speaking,
         float distance,
         FirstLightCivic civic = null,
-        int slot = -1
+        int slot = -1,
+        float gestureTime = -1
     )
     {
         for (int i = 0; i < attachments.Length; i++)
@@ -619,6 +655,12 @@ internal sealed partial class DawnportWorkwear
                         : i == 1 ? 41
                         : 36
                     );
+        if (dispatcher)
+        {
+            if (distance < 25)
+                Dispatch(dt, gestureTime);
+            return;
+        }
         if (QuayHands(civic, slot, dt, distance))
             return;
         if (distance > 36 || prop == null || right.upper == null || left.upper == null)
@@ -703,6 +745,12 @@ internal sealed partial class DawnportWorkwear
     public void Dispose()
     {
         serviceClothes?.Dispose();
+        if (sleeve)
+            Object.Destroy(sleeve);
+        if (dispatcher)
+            foreach (var renderer in attachments)
+                if (renderer)
+                    Object.Destroy(renderer.GetComponent<MeshFilter>().sharedMesh);
         if (--users != 0)
             return;
         foreach (var m in tailoring.Values)
@@ -712,6 +760,11 @@ internal sealed partial class DawnportWorkwear
             if (m != null)
                 Object.Destroy(m);
         System.Array.Clear(accessories, 0, accessories.Length);
+        foreach (var mesh in streetWear)
+            if (mesh)
+                Object.Destroy(mesh);
+        System.Array.Clear(streetWear, 0, streetWear.Length);
+        LanternCrop.Clear();
         if (coating != null)
             Object.Destroy(coating);
         coating = null;

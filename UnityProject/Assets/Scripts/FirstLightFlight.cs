@@ -45,7 +45,7 @@ public sealed partial class DefenseGame
         if (firstVessel == null || !FirstLightActive)
             return;
         var beat = Passage.beat;
-        bool grounded = beat <= Beat.Bridge;
+        bool grounded = beat <= Beat.Bridge || Passage.Returning;
         bool orbital = beat >= Beat.Approach && beat <= Beat.Jump;
         if (grounded && dawnport != null)
         {
@@ -70,6 +70,8 @@ public sealed partial class DefenseGame
 
     Vector3 FirstObjective()
     {
+        if (Passage.Returning)
+            return ReturnObjective();
         switch (Passage.beat)
         {
             case Beat.Wake:
@@ -230,7 +232,7 @@ public sealed partial class DefenseGame
 
     void FirstLightExteriorTick(float delta)
     {
-        if (Passage?.beat == Beat.Complete)
+        if (Passage?.beat == Beat.Complete && !Passage.Returning)
         {
             if (!paused && !VoyagerMenuOpen)
                 Passage.elapsed = Mathf.Min(9999999, Passage.elapsed + Mathf.Min(delta, .1f));
@@ -328,6 +330,7 @@ public sealed partial class DefenseGame
                 firstSun?.Dispose();
                 firstSun = null;
                 dawnport?.Civic.Attach(null);
+                DisposeLanternWard();
                 firstQuay?.Dispose();
                 firstQuay = null;
                 FirstLightSay(
@@ -508,6 +511,8 @@ public sealed partial class DefenseGame
             );
         NextFirstBeat(Beat.Complete);
         ClearFirstLight();
+        returnOffer = true;
+        Speak(Passage.PublicBand ? "publicCall" : "privateCall");
         Controls.SuppressUntilNeutral();
         voyagerAudio?.Cue("success", Pos(player));
         Toast(

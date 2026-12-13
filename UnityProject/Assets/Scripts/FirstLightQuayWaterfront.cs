@@ -69,7 +69,8 @@ public sealed partial class FirstLightQuay
         Rails(dock, V(.96f, 0, 43.99f), V(15.24f, 0, 43.99f));
         Rails(dock, V(.95f, 0, 43.94f), V(.95f, 0, 25.87f));
         Rails(dock, V(15.24f, 0, 43.94f), V(15.24f, 0, 25.87f));
-        Rails(dock, V(-14.22f, 0, -7.26f), V(20.07f, 0, -7.26f));
+        Rails(dock, V(-14.22f, 0, -7.26f), V(StairWest, 0, -7.26f));
+        Rails(dock, V(StairEast, 0, -7.26f), V(20.07f, 0, -7.26f));
         for (int i = 0; i < 4; i++)
         {
             var p = V(-12.67f + i * 10.55f, 0, 23.91f);
@@ -196,6 +197,11 @@ public sealed partial class FirstLightQuay
                 k % 8 < 3 ? Cloth : Coral,
                 8
             );
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var bracket = V(-14.30f, 1.01f, 35.13f + side * .37f);
+            m.Bar(bracket, bracket + U * .97f, .032f, Iron, 8);
         }
         Poster(m, V(-14.23f, 1.78f, 35.13f), X, 1.07f, .59f, 15);
     }
@@ -338,7 +344,7 @@ public sealed partial class FirstLightQuay
         Cushion(m, p + V(-.044f, .515f, 0), V(.72f, .12f, 1.15f), .10f, Chrome);
         for (int j = 0; j < 3; j++)
         {
-            float z = -.32f + j * .32f;
+            float z = -0.32f + j * .32f;
             m.Bar(p + V(-.27f, .451f, z), p + V(-.27f, .330f, z), .059f, Chrome, 12);
             m.Bar(p + V(-.27f, .324f, z), p + V(-.43f, .30f, z + .042f), .019f, Ink, 9);
             m.Lens(p + V(-.35f, .507f, z), -X, .037f, j == 1 ? Aqua : Cloth, 14);

@@ -45,10 +45,64 @@ public class FirstLightVoyage
         hangared,
         watchPlanet;
 
-    public bool Active => beat > FirstLightBeat.Unstarted && beat < FirstLightBeat.Complete;
-    public bool InQuay => beat >= FirstLightBeat.Wake && beat <= FirstLightBeat.MotorPool;
+    // Additive fields let pre-Lantern saves enter at phase zero with the original Umbra choice.
+    public bool onShore,
+        atPanel;
+    public int returnPhase,
+        circuit,
+        dial;
+    public float shoreSeconds;
+    public bool Returning => beat == FirstLightBeat.Complete && onShore;
+    public bool PublicBand => disposition == 1;
+    public bool Active =>
+        Returning || beat > FirstLightBeat.Unstarted && beat < FirstLightBeat.Complete;
+    public bool InQuay =>
+        Returning || beat >= FirstLightBeat.Wake && beat <= FirstLightBeat.MotorPool;
     public bool OnDeck => beat == FirstLightBeat.Bridge || cabinWatch;
-    public float LocalMinutes => Mathf.Repeat(372f + elapsed * .15f, 1440);
+    public float LocalMinutes =>
+        beat == FirstLightBeat.Complete
+            ? (PublicBand ? 997f : 1251f) + Mathf.Min(shoreSeconds * .048f, 42f)
+            : Mathf.Repeat(372f + elapsed * .15f, 1440);
+
+    public int PanelTarget =>
+        PublicBand
+            ? (
+                circuit == 0 ? 2
+                : circuit == 1 ? 5
+                : 1
+            )
+            : (
+                circuit == 0 ? 4
+                : circuit == 1 ? 1
+                : 3
+            );
+
+    public void TurnDial(int direction)
+    {
+        if (!atPanel || direction == 0)
+            return;
+        dial = (dial + (direction > 0 ? 1 : 5)) % 6;
+    }
+
+    public bool ConnectCircuit()
+    {
+        if (!Returning || returnPhase != 2 || !atPanel || dial != PanelTarget)
+            return false;
+        if (++circuit == 3)
+        {
+            atPanel = false;
+            returnPhase = 3;
+        }
+        return true;
+    }
+
+    public bool CloseReturn()
+    {
+        if (!Returning || returnPhase != 3 || circuit != 3)
+            return false;
+        returnPhase = 4;
+        return true;
+    }
 
     public void Advance(FirstLightBeat next)
     {
@@ -81,6 +135,23 @@ public class FirstLightVoyage
             && disposition >= 0
             && disposition <= 2
             && (beat == FirstLightBeat.Complete ? disposition != 0 : disposition == 0)
-            && (!cabinWatch || beat == FirstLightBeat.Station);
+            && (!cabinWatch || beat == FirstLightBeat.Station)
+            && returnPhase >= 0
+            && returnPhase <= 4
+            && dial >= 0
+            && dial < 6
+            && circuit >= 0
+            && circuit <= 3
+            && bounded(shoreSeconds, 0, 10000000)
+            && (
+                beat == FirstLightBeat.Complete
+                || (!onShore && returnPhase == 0 && shoreSeconds == 0)
+            )
+            && (!atPanel || Returning && returnPhase == 2)
+            && (
+                returnPhase < 2 ? circuit == 0
+                : returnPhase == 2 ? circuit < 3
+                : circuit == 3
+            );
     }
 }

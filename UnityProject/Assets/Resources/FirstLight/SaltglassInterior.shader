@@ -31,6 +31,7 @@ Shader "Orbit/Saltglass Interior"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "LanternPaving.hlsl"
             TEXTURE2D(_Materials);
             SAMPLER(sampler_Materials);
             TEXTURE2D(_Surface);
@@ -123,7 +124,9 @@ Shader "Orbit/Saltglass Interior"
                 d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.pos);
                 d.shadowMask = 1;
                 d.vertexLighting = VertexLighting(i.w, nw);
-                return UniversalFragmentPBR(d, s);
+                half4 lit = UniversalFragmentPBR(d, s);
+                lit.rgb = WetQuay(i.w, nw, d.viewDirectionWS, lit.rgb);
+                return lit;
             }
             ENDHLSL
         }

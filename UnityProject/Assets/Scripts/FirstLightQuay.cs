@@ -70,7 +70,8 @@ public sealed partial class FirstLightQuay : IDisposable
     public static bool Reserved(Vector2 chart, float radius)
     {
         var p = chart - Anchor;
-        return DistrictReservation(chart, radius)
+        return LanternReservation(p, radius)
+            || DistrictReservation(chart, radius)
             || RoadReservation(chart, radius)
             || Rect.MinMaxRect(-15 - radius, -8 - radius, 33 + radius, 27 + radius).Contains(p)
             || Rect.MinMaxRect(-16 - radius, 25 - radius, -6 + radius, 51 + radius).Contains(p)
@@ -99,6 +100,7 @@ public sealed partial class FirstLightQuay : IDisposable
         BuildHouse();
         BuildPromenade();
         BuildTradeDistrict();
+        BuildLanternSteps();
         BuildSeaMarks();
         BuildLift();
         BuildCurtains();
@@ -141,6 +143,8 @@ public sealed partial class FirstLightQuay : IDisposable
             && local.y <= ApartmentFloor + 5
         )
             y = ApartmentFloor;
+        else if (LanternFloor(local, out var terrace))
+            y = terrace;
         else if (TradeFloor(local, out var tradeSurface))
             y = tradeSurface;
         else if ((Deck.Contains(p) || Pier.Contains(p)) && local.y < 5.5f)
@@ -371,6 +375,7 @@ public sealed partial class FirstLightQuay : IDisposable
         }
         UpdateCurtains(clock, CurtainOpen, weather);
         AnimateTradeQuarter(clock, weather);
+        AnimateLanternSteps(clock, weather);
         WorkMarket(dt);
         building.SetFloat("_Curtains", CurtainOpen);
         lightClock -= dt;
@@ -388,6 +393,7 @@ public sealed partial class FirstLightQuay : IDisposable
 
     public void Dispose()
     {
+        DisposeAftermath();
         foreach (var worker in tradeCrew)
             worker?.Dispose();
         if (Root != null)

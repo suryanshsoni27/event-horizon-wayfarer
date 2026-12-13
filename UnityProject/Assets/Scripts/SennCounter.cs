@@ -2,6 +2,8 @@ using UnityEngine;
 
 public sealed partial class FirstLightCivic
 {
+    internal float SennVoice { get; set; }
+    internal float SennSpeakingTime { get; set; } = -1;
     internal const float ExchangeLength = 4.70f;
     internal float ExchangeTime { get; private set; } = -1;
     internal bool SennListening { get; private set; }

@@ -116,6 +116,7 @@ public sealed partial class FirstLightCivic : System.IDisposable
     public float Minutes => state.minutes;
     public QuayInterval Signal => state.interval;
     public bool WalkLight => Signal == QuayInterval.Walk;
+    internal bool ReturnShift { get; set; }
     public bool CafeOpen => Minutes >= 345 && Minutes < 1245;
     public QuayShift Shift => ShiftAt(Minutes);
     public int CupsServed => state.served;
@@ -499,7 +500,7 @@ public sealed partial class FirstLightCivic : System.IDisposable
         if (!CafeOpen)
             a.ticket = 0;
         if (slot == 0)
-            return CafeOpen ? Bar : Home;
+            return CafeOpen || ReturnShift ? Bar : Home;
         if (a.ticket > 0)
             return QueueStop(a.ticket);
         if (Shift == QuayShift.NightWatch)

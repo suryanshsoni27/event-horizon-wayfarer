@@ -11,3 +11,7 @@ An additional district earns its place through a location, a person with a recog
 Tide Service gives the Pelagos waterfront its own working identity. The salt-worn recorder in Senn’s hands and the port emblem stitched to the pilot’s suit connect an ordinary exchange on the quay to the discovery at Umbra. Terrain, characters and vehicles are judged from the playable camera. [Matched frames](docs/media/harbour-before-after.jpg)
 
 Rockstar’s published Port Gellhorn images are a reference for how working waterfronts acquire recognizable silhouettes, human-scale signs and weathered surfaces. Pelagos uses its own architecture, working fleet, people and stories. [Official location gallery](https://www.rockstargames.com/VI/media/screenshots)
+
+## Lantern Steps
+
+The hill above the quay belongs to the people who run the ferry network. A parent waiting for a tram remembers the siren. A keeper offers the last working cell in his exchange. After closing, a café worker still sets out two cups. The same decision at Umbra changes what the player carries, which rooms light up, and what these people say on a later visit. [Two outcomes at the market](docs/media/lantern-steps.jpg)

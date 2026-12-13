@@ -72,7 +72,9 @@ Shader "Orbit/Needle Gate Intertidal Limestone"
                 float fold = sin(p.x * .13 + p.z * .1) + .52 * sin(p.z * .29 - p.x * .07);
                 float bed = p.y * .62 + p.x * .12 + p.z * .09 + fold * .83 + grit * 2.4;
                 float seam = smoothstep(.23, .77, abs(sin(bed + .31 * sin(bed * 1.72))));
-                float layer = lerp(.6, seam, .56 + .25 * fold);
+                float pocket =
+                    SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, (p.xy + p.zx * float2(.36, .17)) * .044).r;
+                float layer = saturate(.32 + .22 * seam + (pocket - .24) * 1.42 + .14 * fold);
                 float moss = smoothstep(.45, .90, n.y) * smoothstep(.07, .24, grit);
                 float wet = 1 - smoothstep(.5, 2.25, p.y + .35 * sin(p.x * 1.8 + p.z * .7));
                 float3 alb = lerp(float3(.39, .33, .269), float3(.61, .53, .419), layer) * (.49 + grit * 1.48);

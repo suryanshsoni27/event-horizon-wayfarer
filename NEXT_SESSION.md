@@ -1,7 +1,7 @@
 # Next session
 
-Start at **Begin First Light** and compare the apartment, counter and harbour drive against the [published captures](docs/media/harbour-before-after.jpg). Use the [timings](PERFORMANCE_BUDGET.md) to reproduce the slowest view before adding more residents.
+Start with a completed First Light flight record. Open **Pause → Return to Senn / Lantern Steps**, walk uphill to the exchange and compare the tram stop, face framing and evening market against [the release captures](docs/media/lantern-steps.jpg).
 
-Build a playable return to Senn after the Umbra decision. The saved disposition and service-price consequence already exist. For the public warning, help move relief supplies from the berth into the market. For the private recording, meet Senn after closing to recover the original hydrophone log. Give each visit a changed work routine, a performed exchange and a visible result on the quay. Add original recorded voice, a second authored civilian and reliable hand-to-hand prop contact.
+First profile the moving crowd from the lower stair to the exchange at 1080p on an otherwise idle Mac. Compare it with [this session](PERFORMANCE_BUDGET.md), separate animation cost from lighting, shadows and geometry, and test a physical DualSense. Keep the Low ceiling and awning regression checks.
 
-Repeat the journey on a physical DualSense and a second hardware tier. Check a save in the lift, a free-roam return to the shops, the passing lanes in rain and the end of each conversation.
+Then build a ride to the glassworks. Let Daya take her twins home by tram if the clinic has power, or lead Senn to a second ferry receiver after the private reply. Save the ride in progress and verify boarding, resuming, disembarking and rejoining Survey 06. Add bespoke faces, hand contacts and recorded performances for this small cast before expanding the city.

@@ -1,0 +1,1019 @@
+{
+  "lines": [
+    {
+      "cue": "opening",
+      "speaker": "Senn",
+      "text": "Under the old pier. Listen to what came back.",
+      "begin": 0.0,
+      "end": 2.6453
+    },
+    {
+      "cue": "publicCall",
+      "speaker": "Senn / Port channel",
+      "text": "Pilot? It's Senn. We got the ferry clear.",
+      "begin": 0.0,
+      "end": 2.496
+    },
+    {
+      "cue": "publicCall",
+      "speaker": "Senn / Port channel",
+      "text": "The clinic's running on its last cell. Can you come home?",
+      "begin": 2.741,
+      "end": 5.7063
+    },
+    {
+      "cue": "publicBrief",
+      "speaker": "Senn",
+      "text": "You gave us nine minutes. Enough to get every kid off that ferry.",
+      "begin": 0.0,
+      "end": 3.8187
+    },
+    {
+      "cue": "publicBrief",
+      "speaker": "Senn",
+      "text": "See the lamps by the fish market? That's our clinic now.",
+      "begin": 4.0637,
+      "end": 7.1357
+    },
+    {
+      "cue": "publicBrief",
+      "speaker": "Senn",
+      "text": "Go up Lantern Steps. Oran's got a spare power cell at the exchange.",
+      "begin": 7.3807,
+      "end": 11.4553
+    },
+    {
+      "cue": "publicDesk",
+      "speaker": "Oran Vale",
+      "text": "My last good cell. Hold it by the handles.",
+      "begin": 0.0,
+      "end": 2.8587
+    },
+    {
+      "cue": "publicDesk",
+      "speaker": "Oran Vale",
+      "text": "Get it to the clinic. Lights first, then heat, then the cold store.",
+      "begin": 3.1037,
+      "end": 7.1357
+    },
+    {
+      "cue": "publicDesk",
+      "speaker": "Oran Vale",
+      "text": "And if Senn asks, yes. I did take it out of my kettle.",
+      "begin": 7.3807,
+      "end": 11.1993
+    },
+    {
+      "cue": "publicClinic",
+      "speaker": "Senn / Port channel",
+      "text": "The sockets are flooded. Set each circuit to the mark before you connect it.",
+      "begin": 0.0,
+      "end": 3.9893
+    },
+    {
+      "cue": "publicLive",
+      "speaker": "Senn / Port channel",
+      "text": "There! That's the cold store. Come back to the counter, pilot.",
+      "begin": 0.0,
+      "end": 3.4133
+    },
+    {
+      "cue": "publicEnd",
+      "speaker": "Senn",
+      "text": "Look up. Every lamp is a family that made it back.",
+      "begin": 0.0,
+      "end": 2.9013
+    },
+    {
+      "cue": "publicEnd",
+      "speaker": "Senn",
+      "text": "That little one, by the blue awning? That's my sister's.",
+      "begin": 3.1463,
+      "end": 6.1757
+    },
+    {
+      "cue": "publicEnd",
+      "speaker": "Senn",
+      "text": "Coffee's on me. Or it will be, once I find Oran a kettle.",
+      "begin": 6.4207,
+      "end": 10.0047
+    },
+    {
+      "cue": "publicMemory",
+      "speaker": "Senn",
+      "text": "I keep one lamp burning through the day. Helps the little ones find us.",
+      "begin": 0.0,
+      "end": 3.9253
+    },
+    {
+      "cue": "privateCall",
+      "speaker": "Senn / Port channel",
+      "text": "Pilot, keep this between us. I know the voice on that recording.",
+      "begin": 0.0,
+      "end": 3.6693
+    },
+    {
+      "cue": "privateCall",
+      "speaker": "Senn / Port channel",
+      "text": "Come back to the café after closing. Use the side gate.",
+      "begin": 3.9143,
+      "end": 7.4983
+    },
+    {
+      "cue": "privateBrief",
+      "speaker": "Senn",
+      "text": "Mara kept your tape quiet. Good. I needed to hear it alone.",
+      "begin": 0.0,
+      "end": 3.8187
+    },
+    {
+      "cue": "privateBrief",
+      "speaker": "Senn",
+      "text": "That's my sister. Her ferry went missing six winters ago.",
+      "begin": 4.0637,
+      "end": 7.3917
+    },
+    {
+      "cue": "privateBrief",
+      "speaker": "Senn",
+      "text": "Bring the original wire reel from the end of the pier to Oran, up Lantern Steps.",
+      "begin": 7.6367,
+      "end": 12.3727
+    },
+    {
+      "cue": "privateReel",
+      "speaker": "Senn / Port channel",
+      "text": "Don't rewind it. The part after the silence is the one I need.",
+      "begin": 0.0,
+      "end": 3.712
+    },
+    {
+      "cue": "privateDesk",
+      "speaker": "Oran Vale",
+      "text": "You can still see the salt on the wire.",
+      "begin": 0.0,
+      "end": 2.5813
+    },
+    {
+      "cue": "privateDesk",
+      "speaker": "Oran Vale",
+      "text": "Three channels, all drifting. Line up each carrier and lock it in.",
+      "begin": 2.8263,
+      "end": 6.9223
+    },
+    {
+      "cue": "privateLive",
+      "speaker": "Nell / Ferry Nine",
+      "text": "Senn? It's Nell. I see the lamps now.",
+      "begin": 0.0,
+      "end": 2.436
+    },
+    {
+      "cue": "privateLive",
+      "speaker": "Nell / Ferry Nine",
+      "text": "Leave the light on by the back stairs. I'm coming in.",
+      "begin": 2.681,
+      "end": 5.9917
+    },
+    {
+      "cue": "privateLive",
+      "speaker": "Oran Vale",
+      "text": "Six years of silence. That reply's nine minutes old.",
+      "begin": 6.2367,
+      "end": 9.8207
+    },
+    {
+      "cue": "privateEnd",
+      "speaker": "Senn",
+      "text": "The back stairs. We used to sneak out that way.",
+      "begin": 0.0,
+      "end": 2.624
+    },
+    {
+      "cue": "privateEnd",
+      "speaker": "Senn",
+      "text": "Nobody on that ferry knew about those stairs. Except Nell.",
+      "begin": 2.869,
+      "end": 6.3037
+    },
+    {
+      "cue": "privateEnd",
+      "speaker": "Senn",
+      "text": "I'll keep the receivers on. If she calls again, you'll hear it too.",
+      "begin": 6.5487,
+      "end": 10.218
+    },
+    {
+      "cue": "privateMemory",
+      "speaker": "Senn",
+      "text": "There's a cup here for her. Same table, every night.",
+      "begin": 0.0,
+      "end": 2.9013
+    },
+    {
+      "cue": "street",
+      "speaker": "Tiri Oss",
+      "text": "The last tram is always empty. That's when I bring the flowers.",
+      "begin": 0.0,
+      "end": 3.8165
+    },
+    {
+      "cue": "street",
+      "speaker": "Daya Pell",
+      "text": "Line three goes all the way to the glassworks.",
+      "begin": 4.2665,
+      "end": 6.8478
+    },
+    {
+      "cue": "street",
+      "speaker": "Uhro West",
+      "text": "Up with the empty crates, down with the full ones.",
+      "begin": 7.2978,
+      "end": 9.9645
+    },
+    {
+      "cue": "street",
+      "speaker": "Yin Bera",
+      "text": "Give the porters a little room on the stairs.",
+      "begin": 10.4145,
+      "end": 12.5051
+    },
+    {
+      "cue": "street",
+      "speaker": "Lieve Arran",
+      "text": "We come for the view. The tram is a bonus.",
+      "begin": 12.9551,
+      "end": 15.1525
+    },
+    {
+      "cue": "street",
+      "speaker": "Cal Vas",
+      "text": "She says she likes the view. Mostly she likes the gossip.",
+      "begin": 15.6025,
+      "end": 18.8238
+    },
+    {
+      "cue": "street",
+      "speaker": "Tycho Sey",
+      "text": "Take a picture from behind the brass rings.",
+      "begin": 19.2738,
+      "end": 21.6418
+    },
+    {
+      "cue": "street",
+      "speaker": "Rue Kav",
+      "text": "The brass dial is three seconds fast. I checked.",
+      "begin": 22.0918,
+      "end": 25.2491
+    },
+    {
+      "cue": "street",
+      "speaker": "Gwen Rill",
+      "text": "This is the only corner where the wind doesn't steal my hat.",
+      "begin": 25.6991,
+      "end": 29.0485
+    },
+    {
+      "cue": "street",
+      "speaker": "Rohan Nel",
+      "text": "Stand here. You can call anybody on the ring.",
+      "begin": 29.4985,
+      "end": 31.8451
+    },
+    {
+      "cue": "street",
+      "speaker": "Nira Foil",
+      "text": "The baker saves me the burnt ones.",
+      "begin": 32.2951,
+      "end": 34.4711
+    },
+    {
+      "cue": "street",
+      "speaker": "Neve Crow",
+      "text": "I take the stairs. Saves a whole tram fare.",
+      "begin": 34.9211,
+      "end": 37.4385
+    },
+    {
+      "cue": "street",
+      "speaker": "Aer Su",
+      "text": "Those blue tiles get slippery in the rain.",
+      "begin": 37.8885,
+      "end": 40.1285
+    },
+    {
+      "cue": "street",
+      "speaker": "Juno Low",
+      "text": "If the tide turns, take the long way round.",
+      "begin": 40.5785,
+      "end": 43.0318
+    },
+    {
+      "cue": "street",
+      "speaker": "Torren Al",
+      "text": "Wait until the tram crosses the sun.",
+      "begin": 43.4818,
+      "end": 45.5511
+    },
+    {
+      "cue": "street",
+      "speaker": "Lera Boh",
+      "text": "I just traded a whole basket for one pear.",
+      "begin": 46.0011,
+      "end": 48.3478
+    },
+    {
+      "cue": "street",
+      "speaker": "Nai Faro",
+      "text": "It's cheaper to call home before the morning shift.",
+      "begin": 48.7978,
+      "end": 51.3791
+    },
+    {
+      "cue": "street",
+      "speaker": "Ilse Mon",
+      "text": "Everybody knows the conductor on this line.",
+      "begin": 51.8291,
+      "end": 54.5811
+    },
+    {
+      "cue": "street",
+      "speaker": "Rhea Way",
+      "text": "The market used to reach all the way up here.",
+      "begin": 55.0311,
+      "end": 57.3138
+    },
+    {
+      "cue": "street",
+      "speaker": "Ro Lase",
+      "text": "We're arguing about which way the tide runs.",
+      "begin": 57.7638,
+      "end": 60.4555
+    },
+    {
+      "cue": "street",
+      "speaker": "Noor Hel",
+      "text": "Don't listen to him. The moon does all the work.",
+      "begin": 60.9055,
+      "end": 63.7002
+    },
+    {
+      "cue": "street",
+      "speaker": "Ravi Kin",
+      "text": "The lift's for passengers. Freight takes the ramp.",
+      "begin": 64.1502,
+      "end": 67.09
+    },
+    {
+      "cue": "street",
+      "speaker": "Elda Ruiz",
+      "text": "I'm waiting for the sun to hit the clock face.",
+      "begin": 67.54,
+      "end": 69.9933
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Tiri Oss",
+      "text": "I've got ice for the clinic. It won't last.",
+      "begin": 0.0,
+      "end": 2.562
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Daya Pell",
+      "text": "I sent the children up here when the siren went.",
+      "begin": 3.012,
+      "end": 5.508
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Uhro West",
+      "text": "Mind the ramp. We're bringing blankets down.",
+      "begin": 5.958,
+      "end": 8.262
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Yin Bera",
+      "text": "My father's still down there by the clinic.",
+      "begin": 8.712,
+      "end": 10.7387
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Lieve Arran",
+      "text": "You could hear the siren from inside the tram.",
+      "begin": 11.1887,
+      "end": 13.4073
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Cal Vas",
+      "text": "It's warmer in the waiting room.",
+      "begin": 13.8573,
+      "end": 15.5853
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Tycho Sey",
+      "text": "I've been taking names instead of pictures today.",
+      "begin": 16.0353,
+      "end": 18.8513
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Rue Kav",
+      "text": "We're running the signals off a hand crank.",
+      "begin": 19.3013,
+      "end": 21.6207
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Gwen Rill",
+      "text": "We gave the stage lights to the nurses.",
+      "begin": 22.0708,
+      "end": 24.1827
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Rohan Nel",
+      "text": "All the lines are busy. Try the exchange.",
+      "begin": 24.6328,
+      "end": 26.9367
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Nira Foil",
+      "text": "Bread's free today. Pass it on.",
+      "begin": 27.3867,
+      "end": 29.4561
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Neve Crow",
+      "text": "I left a charger up at the desk.",
+      "begin": 29.9061,
+      "end": 31.7621
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Aer Su",
+      "text": "We could use another pair of hands at the quay.",
+      "begin": 32.2121,
+      "end": 34.3454
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Juno Low",
+      "text": "The lower road's open for relief crews.",
+      "begin": 34.7954,
+      "end": 36.9501
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Torren Al",
+      "text": "That flash in the sky washed out my whole roll.",
+      "begin": 37.4001,
+      "end": 40.0027
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Lera Boh",
+      "text": "My stall's the one with all the clean towels.",
+      "begin": 40.4528,
+      "end": 42.8848
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Nai Faro",
+      "text": "I've got two beds free above the station.",
+      "begin": 43.3347,
+      "end": 45.4681
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Ilse Mon",
+      "text": "They're using the tram to bring in supplies.",
+      "begin": 45.9181,
+      "end": 48.6914
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Rhea Way",
+      "text": "We're counting families by the number of lamps.",
+      "begin": 49.1414,
+      "end": 51.4667
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Ro Lase",
+      "text": "We watched the last boat come in.",
+      "begin": 51.9168,
+      "end": 53.8289
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Noor Hel",
+      "text": "He gave his coat to a deckhand.",
+      "begin": 54.2789,
+      "end": 56.2203
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Ravi Kin",
+      "text": "A cell that size needs two good hands.",
+      "begin": 56.6703,
+      "end": 59.1718
+    },
+    {
+      "cue": "evacuate",
+      "speaker": "Elda Ruiz",
+      "text": "I'm making a picture for the missing board.",
+      "begin": 59.6218,
+      "end": 61.8192
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Tiri Oss",
+      "text": "They've saved the medicine. You can take the ice home.",
+      "begin": 0.0,
+      "end": 3.1538
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Daya Pell",
+      "text": "My twins hung the two orange lanterns.",
+      "begin": 3.6038,
+      "end": 5.9505
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Uhro West",
+      "text": "That's the last blanket. Everyone's warm.",
+      "begin": 6.4005,
+      "end": 8.8752
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Yin Bera",
+      "text": "He called. They're letting him walk home.",
+      "begin": 9.3252,
+      "end": 11.1385
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Lieve Arran",
+      "text": "There's room on this bench if you need it.",
+      "begin": 11.5885,
+      "end": 13.4658
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Cal Vas",
+      "text": "See? Those lights are better than any sunset.",
+      "begin": 13.9158,
+      "end": 16.3905
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Tycho Sey",
+      "text": "Think I'll send these photos to the families.",
+      "begin": 16.8405,
+      "end": 19.1476
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Rue Kav",
+      "text": "Thank you. My arm was about to drop off.",
+      "begin": 19.5976,
+      "end": 22.179
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Gwen Rill",
+      "text": "Tomorrow's show is for the clinic crew.",
+      "begin": 22.629,
+      "end": 24.613
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Rohan Nel",
+      "text": "I finally got through to my brother.",
+      "begin": 25.063,
+      "end": 26.8976
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Nira Foil",
+      "text": "That hot soup smells like home.",
+      "begin": 27.3476,
+      "end": 29.5023
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Neve Crow",
+      "text": "You got the cold store running just in time.",
+      "begin": 29.9523,
+      "end": 32.3416
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Aer Su",
+      "text": "The kitchen's hot. Time to bring the pans down.",
+      "begin": 32.7916,
+      "end": 35.437
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Juno Low",
+      "text": "We're opening the crossing again.",
+      "begin": 35.887,
+      "end": 37.487
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Torren Al",
+      "text": "The little blue lamp came out beautifully.",
+      "begin": 37.937,
+      "end": 39.9423
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Lera Boh",
+      "text": "First hot meal in hours. Worth the wait.",
+      "begin": 40.3923,
+      "end": 42.8243
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Nai Faro",
+      "text": "They're both asleep now. Thanks for the lights.",
+      "begin": 43.2743,
+      "end": 45.813
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Ilse Mon",
+      "text": "Good to see people going home again.",
+      "begin": 46.263,
+      "end": 48.7463
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Rhea Way",
+      "text": "Look, they've hung another one.",
+      "begin": 49.1963,
+      "end": 50.7323
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Ro Lase",
+      "text": "We can see the clinic sign from our flat.",
+      "begin": 51.1823,
+      "end": 53.333
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Noor Hel",
+      "text": "Someone found his coat. It still smells of salt.",
+      "begin": 53.783,
+      "end": 56.791
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Ravi Kin",
+      "text": "The numbers are steady now. Nice work.",
+      "begin": 57.241,
+      "end": 59.6473
+    },
+    {
+      "cue": "reopen",
+      "speaker": "Elda Ruiz",
+      "text": "I can take his picture down. He's safe.",
+      "begin": 60.0973,
+      "end": 62.4186
+    },
+    {
+      "cue": "static",
+      "speaker": "Tiri Oss",
+      "text": "They shut the fish exchange an hour early.",
+      "begin": 0.0,
+      "end": 2.5831
+    },
+    {
+      "cue": "static",
+      "speaker": "Daya Pell",
+      "text": "Last night that clock skipped nine minutes.",
+      "begin": 3.0331,
+      "end": 5.3125
+    },
+    {
+      "cue": "static",
+      "speaker": "Uhro West",
+      "text": "I hauled that recorder out of the sea myself.",
+      "begin": 5.7625,
+      "end": 8.2372
+    },
+    {
+      "cue": "static",
+      "speaker": "Yin Bera",
+      "text": "The ferry office says there's no boat due.",
+      "begin": 8.6872,
+      "end": 10.7352
+    },
+    {
+      "cue": "static",
+      "speaker": "Lieve Arran",
+      "text": "You can hear the ocean when the tram stops.",
+      "begin": 11.1852,
+      "end": 13.3399
+    },
+    {
+      "cue": "static",
+      "speaker": "Cal Vas",
+      "text": "The night shift gets the best stories.",
+      "begin": 13.7899,
+      "end": 15.8805
+    },
+    {
+      "cue": "static",
+      "speaker": "Tycho Sey",
+      "text": "The fog plays tricks on a long exposure.",
+      "begin": 16.3305,
+      "end": 18.6755
+    },
+    {
+      "cue": "static",
+      "speaker": "Rue Kav",
+      "text": "That switchboard shouldn't be drawing power.",
+      "begin": 19.1255,
+      "end": 21.3791
+    },
+    {
+      "cue": "static",
+      "speaker": "Gwen Rill",
+      "text": "We called the show off. Everybody's listening.",
+      "begin": 21.8291,
+      "end": 24.2184
+    },
+    {
+      "cue": "static",
+      "speaker": "Rohan Nel",
+      "text": "I keep getting the ferry office on my home line.",
+      "begin": 24.6684,
+      "end": 27.2071
+    },
+    {
+      "cue": "static",
+      "speaker": "Nira Foil",
+      "text": "You're late. The last loaf went with the night crew.",
+      "begin": 27.6571,
+      "end": 30.4518
+    },
+    {
+      "cue": "static",
+      "speaker": "Neve Crow",
+      "text": "They've left one window open at the exchange.",
+      "begin": 30.9017,
+      "end": 33.3551
+    },
+    {
+      "cue": "static",
+      "speaker": "Aer Su",
+      "text": "Please keep the staircase clear for the watch.",
+      "begin": 33.8051,
+      "end": 36.1091
+    },
+    {
+      "cue": "static",
+      "speaker": "Juno Low",
+      "text": "Don't lean over the rail out there.",
+      "begin": 36.5591,
+      "end": 38.2871
+    },
+    {
+      "cue": "static",
+      "speaker": "Torren Al",
+      "text": "I could swear there's a wake outside the harbour.",
+      "begin": 38.7371,
+      "end": 41.1264
+    },
+    {
+      "cue": "static",
+      "speaker": "Lera Boh",
+      "text": "You'll find Senn at the café. She's still there.",
+      "begin": 41.5764,
+      "end": 44.0297
+    },
+    {
+      "cue": "static",
+      "speaker": "Nai Faro",
+      "text": "I can hear an engine underneath the static.",
+      "begin": 44.4798,
+      "end": 46.7198
+    },
+    {
+      "cue": "static",
+      "speaker": "Ilse Mon",
+      "text": "No trains past midnight, even for the night watch.",
+      "begin": 47.1698,
+      "end": 50.5618
+    },
+    {
+      "cue": "static",
+      "speaker": "Rhea Way",
+      "text": "That old pier's been closed since the accident.",
+      "begin": 51.0117,
+      "end": 53.4438
+    },
+    {
+      "cue": "static",
+      "speaker": "Ro Lase",
+      "text": "That's a lot of wire for one little radio.",
+      "begin": 53.8937,
+      "end": 56.2831
+    },
+    {
+      "cue": "static",
+      "speaker": "Noor Hel",
+      "text": "If you need spare wire, ask the porters.",
+      "begin": 56.7331,
+      "end": 59.2504
+    },
+    {
+      "cue": "static",
+      "speaker": "Ravi Kin",
+      "text": "Keep that reel away from the tram magnets.",
+      "begin": 59.7004,
+      "end": 62.3828
+    },
+    {
+      "cue": "static",
+      "speaker": "Elda Ruiz",
+      "text": "The pier lamp blinks in groups of three.",
+      "begin": 62.8328,
+      "end": 65.1582
+    },
+    {
+      "cue": "reply",
+      "speaker": "Tiri Oss",
+      "text": "Listen. They're calling the boats back in.",
+      "begin": 0.0,
+      "end": 2.4349
+    },
+    {
+      "cue": "reply",
+      "speaker": "Daya Pell",
+      "text": "The clock just caught up with itself.",
+      "begin": 2.8849,
+      "end": 4.8374
+    },
+    {
+      "cue": "reply",
+      "speaker": "Uhro West",
+      "text": "Even the old winch is picking up her voice.",
+      "begin": 5.2874,
+      "end": 7.6767
+    },
+    {
+      "cue": "reply",
+      "speaker": "Yin Bera",
+      "text": "I just saw a light beyond Needle Gate.",
+      "begin": 8.1267,
+      "end": 10.0894
+    },
+    {
+      "cue": "reply",
+      "speaker": "Lieve Arran",
+      "text": "That was Nell on the speaker. We went to school together.",
+      "begin": 10.5394,
+      "end": 13.2914
+    },
+    {
+      "cue": "reply",
+      "speaker": "Cal Vas",
+      "text": "I'll be telling that one for years.",
+      "begin": 13.7414,
+      "end": 15.576
+    },
+    {
+      "cue": "reply",
+      "speaker": "Tycho Sey",
+      "text": "I have two pictures of the same boat. Six years apart.",
+      "begin": 16.026,
+      "end": 19.4394
+    },
+    {
+      "cue": "reply",
+      "speaker": "Rue Kav",
+      "text": "I'd better write this down before the reading changes.",
+      "begin": 19.8894,
+      "end": 22.9301
+    },
+    {
+      "cue": "reply",
+      "speaker": "Gwen Rill",
+      "text": "Hush. I think she's going to speak again.",
+      "begin": 23.3801,
+      "end": 25.3428
+    },
+    {
+      "cue": "reply",
+      "speaker": "Rohan Nel",
+      "text": "Somebody answered. She asked for Senn.",
+      "begin": 25.7928,
+      "end": 27.6701
+    },
+    {
+      "cue": "reply",
+      "speaker": "Nira Foil",
+      "text": "I'll put another loaf in the oven.",
+      "begin": 28.1201,
+      "end": 30.1041
+    },
+    {
+      "cue": "reply",
+      "speaker": "Neve Crow",
+      "text": "Every receiver on this street just woke up.",
+      "begin": 30.5541,
+      "end": 32.8794
+    },
+    {
+      "cue": "reply",
+      "speaker": "Aer Su",
+      "text": "The watch just ordered a boat out to the gate.",
+      "begin": 33.3294,
+      "end": 35.6121
+    },
+    {
+      "cue": "reply",
+      "speaker": "Juno Low",
+      "text": "I heard the voice too. All the way up here.",
+      "begin": 36.0621,
+      "end": 38.3661
+    },
+    {
+      "cue": "reply",
+      "speaker": "Torren Al",
+      "text": "See that line of foam? Something went through.",
+      "begin": 38.8161,
+      "end": 41.0987
+    },
+    {
+      "cue": "reply",
+      "speaker": "Lera Boh",
+      "text": "I thought I heard somebody calling her name.",
+      "begin": 41.5487,
+      "end": 43.7248
+    },
+    {
+      "cue": "reply",
+      "speaker": "Nai Faro",
+      "text": "That's a passenger launch. I'd know it anywhere.",
+      "begin": 44.1748,
+      "end": 46.6708
+    },
+    {
+      "cue": "reply",
+      "speaker": "Ilse Mon",
+      "text": "They've laid on one more train. Somebody's expected.",
+      "begin": 47.1208,
+      "end": 50.4701
+    },
+    {
+      "cue": "reply",
+      "speaker": "Rhea Way",
+      "text": "I hope Senn got to hear that.",
+      "begin": 50.9201,
+      "end": 52.5414
+    },
+    {
+      "cue": "reply",
+      "speaker": "Ro Lase",
+      "text": "I owe him dinner. He said the wire would work.",
+      "begin": 52.9914,
+      "end": 55.8074
+    },
+    {
+      "cue": "reply",
+      "speaker": "Noor Hel",
+      "text": "Told you. Salt water remembers everything.",
+      "begin": 56.2574,
+      "end": 58.9027
+    },
+    {
+      "cue": "reply",
+      "speaker": "Ravi Kin",
+      "text": "The reel's empty. Why is it still turning?",
+      "begin": 59.3528,
+      "end": 61.9114
+    },
+    {
+      "cue": "reply",
+      "speaker": "Elda Ruiz",
+      "text": "It blinked back. Tell me you saw that.",
+      "begin": 62.3614,
+      "end": 64.3454
+    }
+  ]
+}

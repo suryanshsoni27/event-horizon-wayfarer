@@ -6,7 +6,11 @@ Shader "Orbit/DawnportPeople"
         _Accent ("Woven shoulder panel", Color) = (.53, .64, .64, 1)
         _BaseMap ("Face colour", 2D) = "white" {} [Normal]
         _BumpMap ("Skin pores", 2D) = "bump" {}
-        _Mode ("Face, jacket, trousers or boots", Float) = 0
+        _Mode ("Facial hair, face, jacket, trousers or boots", Float) = 0
+        _Pack ("Sewn shoulder straps", Float) = 0
+        _Livery ("Exchange vest", 2D) = "white" {}
+        _Hem ("Uniform trouser seam", Color) = (0, 0, 0, 0)
+        _EyePlane ("Eye position and performer height", Vector) = (0, 0, 0, 1)
     }
     SubShader
     {
@@ -34,13 +38,15 @@ Shader "Orbit/DawnportPeople"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor, _Accent;
-                float _Mode;
+                float4 _BaseColor, _Accent, _EyePlane, _Hem;
+                float _Mode, _Pack;
             CBUFFER_END
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
             TEXTURE2D(_BumpMap);
             SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_Livery);
+            SAMPLER(sampler_Livery);
             struct Vertex
             {
                 float4 position : POSITION;
@@ -74,6 +80,7 @@ Shader "Orbit/DawnportPeople"
             {
                 return 1 - smoothstep(radius, radius + max(fwidth(x), .00035), abs(x));
             }
+            float _LanternPortrait;
             half4 frag(Fragment i) : SV_Target
             {
                 half3 n = normalize(i.normal), view = GetWorldSpaceNormalizeViewDir(i.world);
@@ -86,6 +93,27 @@ Shader "Orbit/DawnportPeople"
                     half3 t = normalize(i.tangent.xyz), b = cross(n, t) * i.tangent.w;
                     n = normalize(t * normalTS.x + b * normalTS.y + n * normalTS.z);
                     gloss = .35h;
+                    if (_Mode < -.5)
+                    {
+                        // Short silvered curls taper from the temples to the chin. Bind-space
+                        // coordinates keep the hair on the mouth as the jaw and cheeks move.
+                        float3 q = i.pattern.xyz * float3(1, 1, -1) * _EyePlane.w - _EyePlane.xyz;
+                        float x = abs(q.x), down = -q.y;
+                        float whiskers = smoothstep(.044, .055, down - .25 * x) *
+                                         (1 - smoothstep(.060, .067, down - .25 * x)) *
+                                         (1 - smoothstep(.030, .044, x));
+                        float goatee = smoothstep(.081, .094, down) * (1 - smoothstep(.017, .033, x));
+                        float cheek = smoothstep(.068, .080, down + .46 * x) * smoothstep(.024, .046, x);
+                        float beard = max(whiskers, max(goatee, cheek));
+                        beard *= smoothstep(-.001, .018, down) * (1 - smoothstep(.118, .145, down));
+                        beard *= 1 - smoothstep(.017, .065, q.z);
+                        float fibre = sin((q.x + q.z) * 1427 + sin(230 * down)) * sin(down * 527 + q.x * 91);
+                        float grey = smoothstep(.035, .073, x) * .38 + .06;
+                        half3 curls = lerp(half3(.014, .010, .009), half3(.20, .165, .13),
+                                           grey * saturate(.49 + .62 * fibre));
+                        color = lerp(color, curls, beard * .93);
+                        gloss -= .105h * beard;
+                    }
                 }
                 else
                 {
@@ -96,7 +124,21 @@ Shader "Orbit/DawnportPeople"
                     float yoke = 1 - smoothstep(yokeHeight - .004, yokeHeight + .004, y);
                     float trunk = 1 - smoothstep(.125, .161, x);
                     float clothline = 0;
-                    if (_Mode < 1.5)
+                    if (_Mode > 3.5)
+                    {
+                        // Lantern Steps residents wear striped knits, checked shirts or a
+                        // single-colour field coat. Each pattern follows the skinned surface.
+                        float stripe = sin(y * 181 + .17 * sin(p.x * 36));
+                        float warp = sin(p.x * 147 + z * 58 + .12 * sin(y * 43));
+                        float weave = _Mode < 4.5   ? smoothstep(.27, .47, stripe)
+                                      : _Mode < 5.5 ? (.36 * step(.58, stripe) + .56 * step(.30, warp))
+                                                    : .19 * (1 - yoke);
+                        color = lerp(color, _Accent.rgb, weave * .63);
+                        float collar = smoothstep(.757, .765, y) * trunk;
+                        color = lerp(color, _Accent.rgb, .70 * collar);
+                        clothline = thread(y - .50, .003) * .24 + .33 * thread(x - .115, .0013) * trunk;
+                    }
+                    else if (_Mode < 1.5)
                     {
                         color = lerp(_Accent.rgb, color, yoke);
                         float side = thread(x - (.075 + .018 * cos(16 * y)), .0018) * front * trunk;
@@ -118,6 +160,46 @@ Shader "Orbit/DawnportPeople"
                         color *= 1 - reinforced * .18;
                         clothline = thread(y - knee, .0025) * front * .37 + thread(x - .114, .0018) * .27;
                     }
+                    if (_Mode > 6.5)
+                    {
+                        // Use the garment's bind coordinates, so Oran's pockets and insignia
+                        // bend with him and never expose a flat panel through the collar.
+                        float2 at = float2(.5 + 3.55 * p.x, (y - .504) * 3.34);
+                        float vest = smoothstep(.492, .513, y) * (1 - smoothstep(.758, .812, y));
+                        vest *= 1 - smoothstep(.106, .129, x);
+                        float throat = 1 - smoothstep(.074, .095, y - .695 - abs(p.x) * .83);
+                        float3 cotton = SAMPLE_TEXTURE2D(_Livery, sampler_Livery, saturate(at)).rgb;
+                        color = lerp(color, lerp(_BaseColor.rgb * .52, cotton, front), vest * throat);
+                        clothline *= 1 - vest;
+                    }
+                    if (_Hem.a > .5)
+                    {
+                        float edge = .515 + sin(p.x * 21) * .003 + sin(z * 29) * .002;
+                        float belt = smoothstep(edge - .007, edge - .005, y) *
+                                     (1 - smoothstep(edge + .009, edge + .011, y));
+                        float lower = 1 - smoothstep(edge - .002, edge + .002, y);
+                        color = lerp(color, _Hem.rgb * (.96 + .04 * sin(p.x * 65)), lower);
+                        color = lerp(color, half3(.048, .037, .024), belt);
+                        clothline *= 1 - lower;
+                    }
+                    if (_Pack > .5)
+                    {
+                        // The webbing is sewn to the cloth in bind space. The return strap,
+                        // edge stitching and buckles flex with the shoulder of each wearer.
+                        float drop = saturate((.715 - y) * 6.7);
+                        float at = x - (.071 + .052 * drop * drop + .003 * sin(23 * y));
+                        float height = smoothstep(.552, .586, y) * (1 - smoothstep(.831, .873, y));
+                        float strap = thread(at, .0125) * height;
+                        float piping = thread(abs(at) - .009, .00085);
+                        float glint = 1 - smoothstep(.001, .004, abs(at + .009));
+                        half3 weave = half3(.057, .048, .041) + piping * half3(.221, .134, .065) + .038 * glint;
+                        float clasp = thread(y - .684, .009) * thread(at, .014);
+                        clasp -= thread(y - .684, .005) * thread(at, .009);
+                        color *= 1 - .32 * thread(at + .003, .015) * height;
+                        color = lerp(color, weave, strap);
+                        color = lerp(color, half3(.65, .40, .19), saturate(clasp) * front);
+                        clothline *= (1 - strap);
+                    }
                     float2 cloth = float2((p.x + p.z * .8) * 718, p.y * 970 + p.z * 175);
                     float filter = 1 - smoothstep(.2, .9, max(fwidth(cloth.x), fwidth(cloth.y)));
                     float twill = sin(cloth.y * 3.14159) * cos((cloth.x + cloth.y * .37) * 3.14159);
@@ -125,7 +207,7 @@ Shader "Orbit/DawnportPeople"
                                  .025 * sin(p.x * 191 + p.y * 63);
                     color *= fade * (1 + filter * twill * .085);
                     color += clothline * (_Accent.rgb * .52 + half3(.043, .038, .028));
-                    gloss = _Mode > 2.5 ? .36h : .22h;
+                    gloss = _Mode > 2.5 && _Mode < 3.5 ? .36h : .22h;
                 }
                 InputData d = (InputData)0;
                 d.positionWS = i.world;
@@ -147,7 +229,11 @@ Shader "Orbit/DawnportPeople"
                 s.albedo = color;
                 s.normalTS = half3(0, 0, 1);
                 s.occlusion = 1;
-                s.smoothness = gloss;
+                half outline = 1 - saturate(dot(n, view));
+                half softKey = saturate(dot(n, normalize(view + half3(.45, .62, -.14))));
+                d.bakedGI += _LanternPortrait * (half3(.32, .215, .14) * softKey * (.38 + .62 * skin) +
+                                                 half3(.12, .22, .31) * outline * outline);
+                s.smoothness = lerp(gloss, .36h, skin * _LanternPortrait * .60h);
                 s.alpha = 1;
                 return UniversalFragmentPBR(d, s);
             }
