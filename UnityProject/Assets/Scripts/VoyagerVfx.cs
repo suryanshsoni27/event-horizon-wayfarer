@@ -412,6 +412,24 @@ public sealed partial class DefenseGame
         var p = expedition.Nearest(at);
         if (p == null)
             return;
+        if (expedition.Jets)
+        {
+            if (preferences.motion)
+                voyagerVfx.FlightWake(
+                    expedition.Crew,
+                    at,
+                    expedition.FootVelocity,
+                    (at - p.body.P).normalized,
+                    flightWeather?.Wind ?? Vector3.zero,
+                    expedition.JetClearance + 1.15f,
+                    expedition.Skimming,
+                    SurfaceEcology.Climate(p.key),
+                    0,
+                    expedition.Skimming ? 0.68f : 0.23f,
+                    quality
+                );
+            return;
+        }
         if (
             !GroundActive
             && !RoverReady

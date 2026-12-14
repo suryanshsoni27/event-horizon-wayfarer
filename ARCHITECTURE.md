@@ -1,5 +1,11 @@
 # Architecture
 
+## Skyray and Kestrel Sound
+
+The Orbit bootstrap builds equipment in the neutral pose before creating the existing humanoid graph. `PlayerWardrobe`, `SkyrayShell` and `SkyrayTailoring` attach to the player only. Outfit zero preserves Tide Service on older records. `PersonalFlight` drives the same native surface state and uses gravity, density, curvature and deck grade to compute thrust. The flight pose is constrained after animation evaluation. `SkyrayWake` uses a fixed history rebased with the player.
+
+`SuitGame` and `SuitHUD` handle grounded fitting, controls and preview. Only the dedicated entry uses `wayfarer-skyray-v1.json`. `BellLine` measures movement in the planetary frame and tests the aperture plane at the bell. `SkyraySound`, `QuayFrontage` and `CalderExchange` add the blocks. `SkyrayQuay`, `SkyrayHarbour` and `SkyrayTransit` animate their occupants and traffic. `SkylineContact` spatially indexes the structures. `SoundReflections` projects their heights into a 512 × 512 R8 texture for the coastal shader. Low quality skips the water ray steps. No pipeline, scene GUID or native ABI migration.
+
 ## Glass Coast and Echo Point
 
 The existing Orbit scene loads the new systems at runtime. `GlassCoast` owns chart coordinates, cubic road spans, a cell index and shortest-path distances. `CoastViaduct` samples native-matched heights on the spherical planet and grades deck sections from both ends. `RoverGame`, wheel sampling, skid marks, traffic and the map share these positions. The motion integrator remains native. `CoastLandmarks`, `CoastExchanges` and `CoastTraffic` own the structures, worker pool and lane traffic.

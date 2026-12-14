@@ -9,6 +9,7 @@ public sealed partial class DefenseGame
         Rally,
         Umbra,
         Drive,
+        Skyray,
         NewCampaign,
         Import,
         Settings,
@@ -23,6 +24,7 @@ public sealed partial class DefenseGame
         HomeAction.Rally,
         HomeAction.Umbra,
         HomeAction.Drive,
+        HomeAction.Skyray,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -34,6 +36,7 @@ public sealed partial class DefenseGame
         HomeAction.Rally,
         HomeAction.Umbra,
         HomeAction.Drive,
+        HomeAction.Skyray,
         HomeAction.Import,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -47,6 +50,7 @@ public sealed partial class DefenseGame
         HomeAction.Rally,
         HomeAction.Umbra,
         HomeAction.Drive,
+        HomeAction.Skyray,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -75,6 +79,9 @@ public sealed partial class DefenseGame
         var rows = HomeRows();
         switch (rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)])
         {
+            case HomeAction.Skyray:
+                StartSkyray();
+                break;
             case HomeAction.Drive:
                 StartDrive();
                 break;
@@ -373,6 +380,8 @@ public sealed partial class DefenseGame
                 return "Fly the Umbra survey";
             case HomeAction.Rally:
                 return "Race the Coast Cup";
+            case HomeAction.Skyray:
+                return "Fly the Skyray suit";
             case HomeAction.Drive:
                 return "Drive the Glass Coast";
             case HomeAction.NewCampaign:
@@ -443,6 +452,7 @@ public sealed partial class DefenseGame
         var saved = slotCache[slotSelection - 1];
         bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
         bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
+        bool pack = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Skyray;
         bool road = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Drive;
         bool morning =
             rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.NewCampaign;
@@ -450,7 +460,8 @@ public sealed partial class DefenseGame
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            road ? "Glass Coast   /   Free drive"
+            pack ? "Pelagos    /    Powered flight"
+                : road ? "Glass Coast   /   Free drive"
                 : morning ? "First Light    /    The tide ledger"
                 : umbra ? "Umbra    /    Orbital survey"
                 : coast ? "Coast Cup    /    Pelagos"
@@ -466,7 +477,7 @@ public sealed partial class DefenseGame
         {
             if (
                 !FlightButton(
-                    new Rect(74, 310 + i * 48, 507, 44),
+                    new Rect(74, 310 + i * 43, 507, 40),
                     HomeLabel(rows[i]),
                     voyagerSelection == i
                 )
@@ -527,7 +538,8 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            road ? "FREE DRIVE   /   SEPARATE RECORD"
+            pack ? "SKYRAY    /    SEPARATE RECORD"
+                : road ? "FREE DRIVE   /   SEPARATE RECORD"
                 : morning ? "SALTGLASS HOUSE    /    06:12"
                 : umbra ? "UMBRA OBSERVATORY"
                 : coast ? "SOUTH COAST CIRCUIT"
@@ -539,7 +551,9 @@ public sealed partial class DefenseGame
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            road
+            pack
+                    ? "Suit up on the Glass Coast. Take off from the bridge, skim the water and bank between the towers."
+                : road
                     ? "Cross Sound Bridge, change cars and run express freight between 15 stops. Your flight records stay separate."
                 : morning
                     ? "Wake above the harbor. Someone aboard the next tide has sent a message home."

@@ -1,5 +1,34 @@
 # Implementation status
 
+## Skyray · v0.20.0 local Apple Silicon build
+
+Open `Build/Wayfarer 0.20.0/Event Horizon.app` and select **Fly the Skyray suit**. The first run starts beside a parked Oriel on Sound Bridge. Subsequent runs resume the separate Skyray checkpoint. The three campaign slots and the Glass Coast drive keep their own files.
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Open outfits on foot | K | D-pad right |
+| Select, rotate, equip, cancel | W/S or arrows, A/D, Enter, Esc | D-pad up/down, right stick, Cross, Circle |
+| Launch or climb with Skyray | Space | Cross |
+| Move and turn | WASD and mouse | Left and right sticks |
+| Descend, boost | Left Ctrl, Shift | L2, R2 |
+| Land or cancel landing | Q, Space | Circle, Cross |
+| Board near parked vehicle | J | Triangle |
+| Start or cancel Bell Line in Skyray | E | R1 |
+| Cycle weather and light in free flight | F3 | D-pad up |
+| Hide or show flight HUD | V | R3 |
+
+The [Quay jacket](docs/media/skyray/jacket.jpg) and [Tide Service uniform](docs/media/skyray/astronaut.jpg) use normal on-foot movement. [Skyray](docs/media/skyray/shell.jpg) replaces jump with powered flight during surface exploration. Release lift and movement to hover. Boost follows forward look pitch outside its level band. Steering, dive and climb also work with independent controls. Turn off motion effects to suppress extra roll, speed zoom and ribbons. Clothing is available during supported story walks. The staged prologue, tram, interiors and seated travel retain their own movement.
+
+**Bell Line** is optional. Clear the bridge, skim the north channel, climb above the ferries, cross the open bell at Calder Exchange and land beside Loom Market. The run and personal best persist. A descent over water levels off above the waves. Move over a wharf or road before landing.
+
+Run `python3 tools/check_skyray.py` against the installed Mac player. Use `--free` for the bridge landing, `--profile` for two stationary samples or `--record` to capture fixed-step gameplay. Each test uses a fresh QA save directory.
+
+### Verification
+
+The Mac player completed [33 Bell Line checks and 24 free flight checks](docs/validation/skyray.json). Shared assertions run in both modes. The route passed through [Calder Exchange](docs/media/skyray/chime.jpg), finished at [Loom Quay](docs/media/skyray/feet.jpg) and turned back toward [Sound Bridge](docs/media/skyray/promenade.jpg). The final turn includes a test for the previously obstructed café camera. The v0.19 test used an archived drive save. Unity passed 14 Edit Mode and one Play Mode tests. The final build also passed 44 campaign input tests and 28 driving checks. An earlier candidate passed another 179 rally, vehicle, story and orbital checks before the camera correction. See [performance](PERFORMANCE_BUDGET.md) and [remaining issues](KNOWN_ISSUES.md).
+
+The [v0.19 drive](docs/media/skyray/before.jpg) and [v0.20 drive](docs/media/skyray/after.jpg) show the same road, route marker at 426 m, controller sequence and 108 km/h. Both are live player captures.
+
 ## Glass Coast · v0.19.0 local Mac build
 
 Open `Build/Wayfarer 0.19.0/Event Horizon.app` and select **Drive the Glass Coast**. Start at Tidegate in the Oriel. The first job is a westbound run to Calder Quay. Stop within 32 m of the junction. The clock determines the express bonus, and late jobs still pay. Discoveries grant science. Free driving and observation use their own record.

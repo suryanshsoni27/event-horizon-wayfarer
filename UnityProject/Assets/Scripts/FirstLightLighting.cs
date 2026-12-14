@@ -25,12 +25,14 @@ public sealed class FirstLightLighting : IDisposable
         Shader.SetGlobalTexture(DawnMap, Resources.Load<Texture2D>("FirstLight/TideDawnSky"));
     }
 
-    public void Tick(float minutes, float rain)
+    public void Tick(float minutes, float rain, bool acrossSound = false)
     {
         if (!key)
             return;
         float angle = (minutes - 360) * Mathf.PI / 720;
-        var horizon = (DawnportLayout.Forward * .73f + DawnportLayout.Right * .68f).normalized;
+        var horizon = acrossSound
+            ? (DawnportLayout.Forward * 0.33f + DawnportLayout.Right * 0.94f).normalized
+            : (DawnportLayout.Forward * .73f + DawnportLayout.Right * .68f).normalized;
         var sun = (
             horizon * Mathf.Cos(angle) + DawnportLayout.Up * (.045f + .94f * Mathf.Sin(angle))
         ).normalized;

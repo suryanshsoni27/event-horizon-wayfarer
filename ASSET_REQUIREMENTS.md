@@ -2,6 +2,8 @@
 
 | In the playable slice | Next production asset |
 |---|---|
+| Skyray, Quay jacket and Tide Service on one humanoid | Production face and hair groom, joint correctives, bespoke launch, bank and landing performances |
+| Kestrel Sound and Calder Exchange | Authored shop interiors, additional tree and pedestrian silhouettes, detailed ferry cabins, material-specific foot contact and splash effects |
 | Glass Coast towers, piers, porters and cars | District-specific storefronts, street props, four-seat car interiors, close-up driver poses and animated unloading. |
 | Echo Point, Nivalis, Umbra and Pelagos | Artist-directed orbital cloud volumes, sunlit ring particles and more detailed eclipse shadows. |
 | Meridian shell, running gear, four-place cab and six working traffic designs | Sculpted door returns, compression boots, underside wiring and baked wear at service edges. Add seated passenger variants for the city fleet. |

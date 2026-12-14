@@ -14,7 +14,8 @@ public sealed partial class DefenseGame
 
     public bool DawnportEnabled => voyager != null;
     public bool InDawnportSafety =>
-        GroundActive && dawnport != null && dawnport.Safe(expedition.Focus);
+        GroundActive
+        && (expedition.Jets || SkyPatrol || dawnport != null && dawnport.Safe(expedition.Focus));
     bool PortAirspace =>
         dawnport != null
         && (Pos(player) - dawnport.Architecture.Root.position).sqrMagnitude < 225 * 225;

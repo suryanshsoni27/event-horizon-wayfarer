@@ -1031,6 +1031,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        suitClean = false;
         ClearViaduct();
         ClearFirstLight();
         ClearCoast();
@@ -1502,6 +1503,13 @@ public sealed partial class DefenseGame : MonoBehaviour
                 ResumeFlight();
         }
         if (
+            GroundActive
+            && !paused
+            && (SkyPatrol || expedition.Jets)
+            && (GameKeyDown(KeyCode.V) || PadDown(PilotInput.Button.R3))
+        )
+            suitClean = !suitClean;
+        else if (
             RoverReady
             && !GroundActive
             && !paused

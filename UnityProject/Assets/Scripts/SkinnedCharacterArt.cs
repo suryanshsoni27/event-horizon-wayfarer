@@ -16,7 +16,7 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
     public int SkinVertices { get; private set; }
     public bool Helmet { get; private set; }
 
-    Material Suit(Color c, float metal = .1f, bool fabric = false)
+    internal Material Suit(Color c, float metal = .1f, bool fabric = false)
     {
         var m = ProductionMaterials.Create(c, metal, fabric ? .28f : .43f, 0, 0, fabric);
         owned.Add(m);
@@ -352,7 +352,7 @@ public sealed class SkinnedCharacterArt : MonoBehaviour
             t.gameObject.layer = gameObject.layer;
     }
 
-    Transform Socket(string name, HumanBodyBones bone)
+    internal Transform Socket(string name, HumanBodyBones bone)
     {
         Transform b = Animator.GetBoneTransform(bone);
         if (b == null)

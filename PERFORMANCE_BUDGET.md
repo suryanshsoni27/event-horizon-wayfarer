@@ -1,5 +1,16 @@
 # Performance budget
 
+## Skyray · Apple M4, Metal, 1600 × 900, quality index 2
+
+[Player timings](docs/validation/skyray.json) cover two stationary hovers, each with 45 warmup frames and 180 timed frames. The capture time override was off. Five earlier player processes remained open. These numbers cannot establish moving-flight performance or a stable frame rate. The frame timing API returned no GPU samples. The 1% low column uses the mean duration of the two slowest frames.
+
+| View | Mean FPS | Median ms | P95 ms | P99 ms | 1% low FPS | Mean draws | Mean triangles |
+|---|---|---|---|---|---|---|---|
+| skyray-tidegate | 38.57 | 17.11 | 49.83 | 66.70 | 14.99 | 826 | 2.03 M |
+| skyray-quay | 34.07 | 17.28 | 66.48 | 83.25 | 12.00 | 542 | 1.36 M |
+
+Repeat the full route while moving on an idle machine before drawing conclusions about individual bottlenecks. The 30 Hz recording uses a fixed simulation step.
+
 ## Glass Coast · M4, Metal, 1600 × 900, quality index 2
 
 Five older game processes were open during the [measurement](docs/validation/glass-coast.json). Each stationary view has 180 samples after 45 warmup frames. These numbers describe a loaded Mac. They cannot establish an idle-machine baseline or continuous driving performance.

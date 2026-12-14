@@ -100,6 +100,11 @@ internal sealed partial class CoastViaduct : IDisposable
 
     public void Dispose()
     {
+        if (HasSound)
+        {
+            SoundLight(false, 0);
+            DisposeQuayLife();
+        }
         foreach (var actor in porters)
             actor?.Dispose();
         Font.textureRebuilt -= Atlas;

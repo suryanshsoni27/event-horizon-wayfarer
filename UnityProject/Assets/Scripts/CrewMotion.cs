@@ -30,6 +30,8 @@ public sealed class CrewMotion : MonoBehaviour
         get { return Performance.State; }
     }
 
+    internal PlayerWardrobe Wardrobe { get; private set; }
+
     public static CrewMotion Create(Transform root)
     {
         var old = root.GetComponent<CrewMotion>();
@@ -55,6 +57,8 @@ public sealed class CrewMotion : MonoBehaviour
             Color.white,
             0
         );
+        if (name.StartsWith("PLAYER CREW", System.StringComparison.Ordinal))
+            Wardrobe = PlayerWardrobe.Fit(art, transform);
         Performance = CharacterPerformance.Create(art, true);
         MountPortrait();
     }

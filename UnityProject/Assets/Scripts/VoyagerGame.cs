@@ -179,7 +179,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--glass-drive-qa") >= 0 ? GlassChecks()
+                Array.IndexOf(args, "--suit-qa") >= 0 ? SuitChecks()
+                : Array.IndexOf(args, "--glass-drive-qa") >= 0 ? GlassChecks()
                 : Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
                 : Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
                 : Array.IndexOf(args, "--rally-film") >= 0 ? CoastCupCapture(false)
@@ -319,7 +320,9 @@ public sealed partial class DefenseGame
         {
             var data = CaptureCampaign();
             CampaignFiles.Write(
-                GlassSession ? DrivePath : CampaignPath(voyager.slot),
+                SkyPatrol ? SkyrayPath
+                    : GlassSession ? DrivePath
+                    : CampaignPath(voyager.slot),
                 data,
                 x => x.Validate()
             );
@@ -349,12 +352,15 @@ public sealed partial class DefenseGame
         civilizationScene.Sync(civilization, GroundActive ? expedition.Focus : Pos(player));
     }
 
-    bool LoadCampaign(int slot, bool drive = false)
+    bool LoadCampaign(int slot, bool drive = false, bool skyray = false)
     {
         var data = drive
             ? CampaignFiles.Read<CampaignCheckpoint>(
-                DrivePath,
-                x => x.Validate() && x.campaign.coast?.independent == true
+                skyray ? SkyrayPath : DrivePath,
+                x =>
+                    x.Validate()
+                    && x.campaign.coast?.independent == true
+                    && x.campaign.coast.skyPatrol == skyray
             )
             : ReadCampaign(slot);
         if (data == null)
@@ -474,6 +480,7 @@ public sealed partial class DefenseGame
         expedition.LandscapeVersion = 1;
         expedition.RegionalGravity = true;
         ResetRound();
+        expedition.Equip(FieldKit.Astronaut);
         civilization = new CivilizationModel();
         voyager = new VoyagerState
         {
@@ -835,7 +842,7 @@ public sealed partial class DefenseGame
                     Toast(SaveCampaign() ? "Checkpoint saved" : saveStatus);
                     break;
                 case 2:
-                    LoadCampaign(voyager.slot, GlassSession);
+                    LoadCampaign(voyager.slot, GlassSession, SkyPatrol);
                     break;
                 case 3:
                     OpenVoyager(VoyagerPanel.Contracts);
@@ -888,7 +895,7 @@ public sealed partial class DefenseGame
         {
             if (voyagerSelection == 0)
             {
-                if (!LoadCampaign(voyager.slot, GlassSession))
+                if (!LoadCampaign(voyager.slot, GlassSession, SkyPatrol))
                     OpenVoyager(VoyagerPanel.Home);
             }
             else
@@ -1079,6 +1086,8 @@ public sealed partial class DefenseGame
             if (deck > -.3f)
                 altitude = Mathf.Min(altitude, deck);
         }
+        if (causeway != null && GroundActive && (point - expedition.Focus).sqrMagnitude < 100)
+            altitude = causeway.RoofClearance(point, altitude);
         return altitude;
     }
 
@@ -1139,12 +1148,12 @@ public sealed partial class DefenseGame
             voyagerAudio.Tick(
                 elapsed,
                 !paused && campaignStarted,
-                GroundActive,
+                GroundActive && !expedition.Jets,
                 expedition.Sprinting,
                 expedition.Speed,
-                RoverDeployed,
-                Vel(player).magnitude,
-                throttle,
+                RoverDeployed && !expedition.Jets,
+                expedition.Jets ? expedition.Speed : Vel(player).magnitude,
+                expedition.Jets ? 0.38f + expedition.FlightLean * 0.61f : throttle,
                 expedition.Density,
                 civilization.wars.Exists(w => !w.resolved && w.travel <= 0),
                 cam.transform.position,

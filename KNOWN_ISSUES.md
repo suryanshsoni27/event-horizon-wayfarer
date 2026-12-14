@@ -1,5 +1,12 @@
 # Known issues and scope
 
+## Skyray
+
+- The new city detail is concentrated in Kestrel Sound on Pelagos. Pedestrians follow local circuits and nearby pilots see a bounded cast. Shops have modeled fronts. They do not have walkable shop interiors or full daily schedules.
+- Tower contact uses tiered bounds. Narrow trims, cables, lamps, air traffic and moving decks lack complete physical contact. The water interlock keeps the pilot airborne and the ferries deflect the pilot. The water reflection traces static building heights and omits moving craft.
+- The three outfits reuse one humanoid. Some joint intersections remain possible in extreme poses. The powered kit is for traversal. Story interiors and the staged First Light walk keep flight disabled.
+- Input tests use a software gamepad. Physical DualSense, headset input and low-end hardware remain unverified. The local Mac app is ad-hoc signed.
+
 - The road expansion is on Pelagos. The 14.55 km figure is the sum of unique centreline distances in the chart. Driving between apron markers covered 13.94 km over 20 separately staged runs. Freestanding buildings repeat modules and most are scenery. The freight transfer uses a stop interaction. Six animated workers serve the closest gallery. The other locations do not each run a full population simulation.
 - The three playable road cars share the native rover controller with different speeds, acceleration and wheel geometry. They use exterior, roof and nose views. The Meridian retains its detailed driver cabin. The postal float and quay vehicles remain automated. The following assist cannot prevent every collision or traffic overlap.
 - Nivalis’s ice bands are optical. Cloud layers, city lights and spiral dust are shader approximations. The parked telescope suspends the driving simulation. Frame-time spikes still need work.

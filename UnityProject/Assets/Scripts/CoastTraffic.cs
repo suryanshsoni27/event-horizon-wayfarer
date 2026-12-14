@@ -100,21 +100,34 @@ internal sealed partial class CoastViaduct
         float rain,
         bool drive,
         bool motion,
-        int sky = 0
+        int sky = 0,
+        bool skyray = false
     )
     {
         clock += dt;
+        if ((drive || skyray) && !HasSound)
+            BuildSound();
+        SoundLight(skyray && HasSound, quality);
+        if (HasSound)
+        {
+            TickHarbourFleet(dt, player, quality);
+            TickSkyTransit(dt, player, quality);
+            TickQuayLife(dt, player, quality);
+        }
         visibility.Refresh(dt, player, quality);
         if (drive)
         {
+            if (lighting == null && skyray)
+                solarMinute = 1069;
             lighting ??= new FirstLightLighting();
             lighting.Motion = motion;
             float target =
                 sky == 1 ? 1188
                 : sky == 2 ? 563
+                : skyray ? 1069 + Mathf.Sin(clock * 0.015f) * 12
                 : 404 + Mathf.Sin(clock * .009f) * 41;
             solarMinute = Mathf.MoveTowards(solarMinute, target, dt * 238);
-            lighting.Tick(solarMinute, rain);
+            lighting.Tick(solarMinute, rain, skyray);
         }
         else if (lighting != null)
         {

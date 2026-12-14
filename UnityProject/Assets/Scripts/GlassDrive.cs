@@ -7,7 +7,12 @@ using static GlassCoast;
 public sealed class CoastLog
 {
     // Optional on existing records. Dispatch and trip counters travel with the save.
-    public bool independent;
+    public bool independent,
+        skyPatrol;
+    public float airTime,
+        bestBell;
+    public int bellLeg,
+        bellRuns;
     public int car = 3,
         visited,
         deliveries,
@@ -20,7 +25,12 @@ public sealed class CoastLog
         metres;
 
     public bool Valid() =>
-        sky >= 0
+        bellLeg >= 0
+        && bellLeg <= CoastViaduct.BellFinish
+        && bellRuns >= 0
+        && IsDistance(airTime)
+        && IsDistance(bestBell)
+        && sky >= 0
         && sky < 3
         && car >= 0
         && car <= 3
@@ -81,7 +91,8 @@ public sealed partial class DefenseGame
         LowerLens();
         causeway?.Dispose();
         causeway = null;
-        lastFootOnCoast = null;
+        lastFootOnCoast = lastSkyFix = null;
+        finishHold = 0;
         routeMessageTime = 0;
         ClearRoadMap();
         if (roverView)
@@ -210,8 +221,12 @@ public sealed partial class DefenseGame
             wet,
             local,
             preferences == null || preferences.motion,
-            local ? Travel.sky : 0
+            local ? Travel.sky : 0,
+            SkyPatrol || expedition.Jets
         );
+        if (finishHold > 0)
+            finishHold -= dt;
+        FlyBellLine(dt);
         if (!GlassDriving)
             causeway.Motor(-1, default, default, 0, 0, 0, false, 0);
         if (
@@ -322,6 +337,7 @@ public sealed partial class DefenseGame
             RoadNotice(
                 Travel.sky == 1 ? "Blue hour    /    Harbour lights"
                 : Travel.sky == 2 ? "Squall    /    Reduced grip"
+                : SkyPatrol ? "Sunset    /    Kestrel Sound"
                 : "Sunrise    /    Coastal forecast"
             );
             return true;
@@ -401,7 +417,10 @@ public sealed partial class DefenseGame
             lastFootOnCoast = null;
             return;
         }
-        var point = expedition.Focus;
+        var point = causeway.ClearBuildings(expedition.Focus);
+        if (causeway.HasSound)
+            point = causeway.ClearFerries(causeway.QuayObstacles(point));
+        expedition.ResolveStructure(point);
         if (lastFootOnCoast.HasValue)
         {
             var last = lastFootOnCoast.Value + causeway.Planet.body.P;

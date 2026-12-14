@@ -148,6 +148,7 @@ public sealed partial class DefenseGame
         Controls.Poll();
         if (Controls.Disconnected && (!automatedPlayback || Controls.TestDevice != null))
         {
+            CloseFitting(false);
             LowerLens();
             paused = true;
             releaseFire = true;
@@ -166,6 +167,8 @@ public sealed partial class DefenseGame
                 OpenVoyager(campaignStarted ? VoyagerPanel.Pause : VoyagerPanel.Home);
             return true;
         }
+        if (SuitInput(delta))
+            return true;
         if (ObserveSky(delta))
             return true;
         if (VoyagerMenuInput())

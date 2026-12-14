@@ -1068,6 +1068,8 @@ public sealed partial class DefenseGame
             return false;
         VStyles();
         VMatrix();
+        if (DrawSuitKit())
+            return true;
         if (DrawFirstLight())
             return true;
         if (dialogue?.LocalReply == true)
@@ -1225,9 +1227,10 @@ public sealed partial class DefenseGame
         if (PadMode)
             inputHints =
                 inPort && GroundActive
-                    ? "L3 run   /   R1 interact   /   Triangle board   /   L1 journal   /   Options menu"
+                    ? "L3 run  /  D-pad right outfits  /  R1 interact  /  Triangle board  /  L1 journal"
                 : GroundActive
-                    ? "L3 run   /   Cross hop   /   R2 fire   /   R1 interact   /   Triangle board   /   Options menu"
+                    ? (expedition.Outfit == FieldKit.Skyray ? "Cross launch" : "Cross hop")
+                        + "  /  D-pad right outfits  /  R2 fire  /  R1 interact  /  Triangle board"
                 : RoverDeployed
                     ? "R2 drive   /   L2 reverse   /   Left stick steer   /   Triangle exit   /   D-pad down tires   /   Options menu"
                 : "R2 thrust   /   L2 brake   /   Square fire   /   Share atlas   /   L3 civilization   /   Options menu";
@@ -1240,7 +1243,8 @@ public sealed partial class DefenseGame
                             + preferences.Key(KeyCode.E)
                             + " interact   /   "
                             + preferences.Key(KeyCode.J)
-                            + " board"
+                            + " board   /   K outfits"
+                            + (expedition.Outfit == FieldKit.Skyray ? "   /   Space launch" : "")
                     : RoverDeployed
                         ? preferences.Key(KeyCode.W)
                             + " / "

@@ -8,7 +8,15 @@ An offline Unity space adventure with a native C++ flight and surface simulation
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
 
-## Glass Coast · local v0.19.0
+## Skyray · local v0.20.0
+
+![Flying over Kestrel Sound in the Mac player](docs/media/skyray/bank.jpg)
+
+Choose **Fly the Skyray suit** on the title screen. Hold **Space / Cross** to climb and release to hover. Push **Shift / R2** to accelerate. **Q / Circle** lands on solid ground. Pick a new outfit with **K / D-pad right** while on foot. **E / R1** starts the optional Bell Line challenge.
+
+[Bridge before](docs/media/skyray/before.jpg) · [Bridge after](docs/media/skyray/after.jpg) · [Flight controls and save behavior](IMPLEMENTATION_STATUS.md) · [Mac test results](docs/validation/skyray.json) · [Remaining visual and control work](KNOWN_ISSUES.md)
+
+## Glass Coast · earlier v0.19.0
 
 ![Pelagos from the player-operated Echo Point observatory](docs/media/glass-coast/pelagos.jpg)
 

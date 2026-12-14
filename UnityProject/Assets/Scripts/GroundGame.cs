@@ -91,6 +91,11 @@ public sealed partial class DefenseGame
 
     void GroundBoard()
     {
+        if (expedition.Jets)
+        {
+            expedition.Land();
+            return;
+        }
         if (RoverDeployed && (wheelDeployment < .999f || Vel(player).magnitude > 1.5f))
         {
             Notice("Park the rover and finish wheel deployment before leaving the seat.");

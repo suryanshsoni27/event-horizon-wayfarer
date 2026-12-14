@@ -165,6 +165,8 @@ public sealed partial class DefenseGame
             action +=
                 (PadMode ? "    /    D-pad down" : "    /    F3")
                 + (Passage.squall ? "   Clear weather" : "   Coastal storm");
+        if (WalkableWardrobe && interior && action.Length < 46)
+            action += PadMode ? "    /    D-pad right   Outfits" : "    /    K   Outfits";
         var hint = new Rect(661, 897, 882, 52);
         VBox(hint, tideInk);
         FlightText(

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-public sealed class PlanetExpedition : MonoBehaviour
+public sealed partial class PlanetExpedition : MonoBehaviour
 {
     [StructLayout(LayoutKind.Sequential)]
     public struct Body
@@ -276,6 +276,8 @@ public sealed class PlanetExpedition : MonoBehaviour
     [Serializable]
     public sealed class SavedCrew
     {
+        public int outfit;
+        public bool flying;
         public bool onFoot,
             running;
         public OrbitDemo.State foot;
@@ -287,7 +289,10 @@ public sealed class PlanetExpedition : MonoBehaviour
         public bool Validate()
         {
             if (
-                companions == null
+                outfit < 0
+                || outfit > (int)FieldKit.Skyray
+                || (flying && (!onFoot || outfit != (int)FieldKit.Skyray))
+                || companions == null
                 || companions.Length != 3
                 || !CampaignCheckpoint.ValidState(foot)
                 || !VoyagerState.Finite(yaw)
@@ -309,6 +314,8 @@ public sealed class PlanetExpedition : MonoBehaviour
         return new SavedCrew
         {
             onFoot = OnFoot,
+            outfit = (int)Outfit,
+            flying = Jets,
             running = RunToggle,
             foot = foot,
             companions = (OrbitDemo.State[])buddyStates.Clone(),
@@ -328,10 +335,14 @@ public sealed class PlanetExpedition : MonoBehaviour
         footPitch = saved.pitch;
         RunToggle = saved.running;
         OnFoot = saved.onFoot;
+        Equip((FieldKit)saved.outfit);
+        if (saved.flying && Outfit == FieldKit.Skyray)
+            Jets = true;
         if (OnFoot)
         {
             main.cullingMask |= 1 << 29;
             crew.position = Focus;
+            crew.gameObject.SetActive(true);
             crew.localScale = Vector3.one * 1.3f;
             for (int i = 0; i < 3; i++)
             {
@@ -386,6 +397,7 @@ public sealed class PlanetExpedition : MonoBehaviour
 
     public void ResetCrew()
     {
+        CutPower();
         OnFoot = false;
         Sprinting = RunToggle = false;
         footMove = Vector3.zero;
@@ -664,6 +676,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             crew.position -= shift;
         if (Motion != null)
             Motion.Shift(shift);
+        Motion?.Wardrobe?.Wake?.Shift(shift);
         for (int i = 0; i < 3; i++)
         {
             buddyStates[i].x -= shift.x;
@@ -756,6 +769,7 @@ public sealed class PlanetExpedition : MonoBehaviour
         crew.localScale = Vector3.one * 1.3f;
         foreach (var b in buddies)
             b.localScale = Vector3.one * 1.3f;
+        crew.gameObject.SetActive(true);
         crew.position = p;
         foot = new OrbitDemo.State
         {
@@ -827,6 +841,8 @@ public sealed class PlanetExpedition : MonoBehaviour
                 + right * ((key(KeyCode.D) ? 1 : 0) - (key(KeyCode.A) ? 1 : 0) + pad.Move.x),
             1
         );
+        if (FlightInput(keys))
+            return;
         if (
             (keys && game.KeyPressed(KeyCode.Space) || pad.Down(PilotInput.Button.Cross))
             && Altitude < .2f
@@ -868,6 +884,11 @@ public sealed class PlanetExpedition : MonoBehaviour
         Vector3 up = (Focus - Nearest(Focus).body.P).normalized,
             v = DefenseGame.Vel(foot),
             tangent = Vector3.ProjectOnPlane(v, up);
+        if (Jets)
+        {
+            JetStep(up, v, tangent, dt);
+            return;
+        }
         Vector3 traction =
             Altitude < 1.2f
                 ? Vector3.ClampMagnitude(
@@ -918,6 +939,8 @@ public sealed class PlanetExpedition : MonoBehaviour
             else
                 crew.rotation = Quaternion.LookRotation(SurfaceTangent(up, crew.forward), up);
         }
+        if (suitBlend > 0)
+            FoldToStand(dt, up);
         var photos = GetComponent<HelmetPhotoUI>();
         for (int i = 0; i < 3; i++)
         {
@@ -988,6 +1011,11 @@ public sealed class PlanetExpedition : MonoBehaviour
             f = Quaternion.AngleAxis(footYaw, up0) * f;
             Vector3 side = Vector3.Cross(up0, f).normalized,
                 aim = Quaternion.AngleAxis(footPitch, side) * f;
+            if (Jets)
+            {
+                JetCamera(dt, up0, side, aim);
+                return;
+            }
             bool aiming = game.CrewAim && !game.InDawnportSafety,
                 running = Sprinting && Speed > 2;
             float range =
@@ -1009,6 +1037,17 @@ public sealed class PlanetExpedition : MonoBehaviour
                 goal0,
                 1 - Mathf.Exp(-14 * dt)
             );
+            var shoulder = Focus + up0 * 0.44f;
+            var clear = game.ClearFlightView(shoulder, main.transform.position);
+            bool blocked = (clear - main.transform.position).sqrMagnitude > 0.001f;
+            main.transform.position = clear;
+            if (blocked)
+            {
+                // Centre the pilot as the shoulder offset collapses near a wall.
+                var target = shoulder - clear;
+                if (target.sqrMagnitude > 0.01f)
+                    aim = Vector3.Slerp(aim, target.normalized, 0.72f);
+            }
             main.transform.rotation = Quaternion.Slerp(
                 main.transform.rotation,
                 Quaternion.LookRotation(aim, up0),

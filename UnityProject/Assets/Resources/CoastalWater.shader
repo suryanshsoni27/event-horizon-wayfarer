@@ -36,6 +36,7 @@ Shader "Orbit/CoastalWater"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "FieldWeather.hlsl"
             #include "TidePortSky.hlsl"
+            #include "SoundReflection.hlsl"
             #include "FirstLightWash.hlsl"
             #include "Sidereal.hlsl"
             CBUFFER_START(UnityPerMaterial)
@@ -241,7 +242,17 @@ Shader "Orbit/CoastalWater"
                     float streak = pow(abs(sin(bank * .8)), 14) * (1 - smoothstep(1., 20., abs(y - 5)));
                     reflectedSky += half3(.84, .41, .12) * streak * shade * (.28 + _LanternEvening);
                 }
-                lit.rgb += reflectedSky * fresnel * .55;
+                if (_KestrelBasin.w > 0)
+                {
+                    float3 reflected = reflect(-view, n);
+                    reflectedSky = SoundBank(p, reflected, radial, reflectedSky);
+                    float3 warm = half3(1.0, .52, .25) * pow(saturate(dot(reflected, _TidePortSun.xyz)), 105.) *
+                                  _TidePortSun.w;
+                    lit.rgb += 0.43 * warm;
+                    lit.rgb += reflectedSky * (.1 + .72 * fresnel);
+                }
+                else
+                    lit.rgb += reflectedSky * fresnel * .55;
                 lit.rgb *= FrontShadow(i.world);
                 // Replace the small-scale coastal reflection approximation as
                 // the water becomes subpixel from space. Keep the real coast geometry.

@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+Let players recognize the same place from a ferry lane, from the air and on foot. The bronze bell between the curved wings of Calder Exchange is a route marker. First sight it from the bridge, pass through it at altitude, then come down beside the people who live and work along the Sound.
+
 A courier run should connect the scale of an individual delivery to the scale of the system. Start among the porters at Tidegate. Cross the shipping channel under the copper stays. Park at the next exchange and use Echo Point to look back at the planet that carries the road.
 
 Dawnport’s vehicles should tell you who is travelling and what they carry. The airport wagon has a fare light, the line crew leaves its cable drum exposed and the courier shields its cold load. The wider six-wheel Meridian takes four people from the quay to the cutter. Its lamps and orange recovery fittings give the crew a way to find it through the rain.

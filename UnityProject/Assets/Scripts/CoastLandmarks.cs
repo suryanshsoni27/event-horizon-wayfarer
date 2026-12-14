@@ -333,7 +333,28 @@ internal sealed partial class CoastViaduct
             }
             float height =
                 4 + 6.88f * (city ? random.Next(4, id == 7 ? 26 : 18) : random.Next(1, 5));
-            Tower(block, p, 9 + (float)random.NextDouble() * 4, height, j + id, distance < 91);
+            float width = 9 + (float)random.NextDouble() * 4;
+            Tower(block, p, width, height, j + id, distance < 91);
+            var basePoint = origin + orientation * p;
+            RegisterAirBlock(
+                basePoint - orientation * Y * 4,
+                orientation,
+                width + 0.52f,
+                width * 0.79f + 0.52f,
+                height + 4.2f,
+                ((j + id) % 4) * 0.066f
+            );
+            RegisterAirBlock(
+                basePoint + orientation * Y * height,
+                orientation,
+                width * 0.5f,
+                width * 0.46f,
+                2.45f
+            );
+            if (city && j % 3 != 0)
+                RegisterAirBlock(basePoint, orientation, 13.71f, 12.12f, 5.23f);
+            if (h < 6.2f)
+                RegisterAirBlock(basePoint - orientation * Y * 6, orientation, 14.81f, 14.31f, 6);
             if (city && j % 3 != 0)
             {
                 // Offset low retail terraces break up the tower podium.

@@ -36,17 +36,27 @@ internal sealed partial class CoastViaduct
                 head
                 + direction * (spread * u)
                 + Y * (u * (3.36f - i * .09f) - u * u * (2.14f + i * .11f));
-            for (int j = 0; j < 5; j++)
+            // Each rachis has drooping paired pinnae, with open space between
+            // the tips. The three shades follow leaf age rather than facet index.
+            var shade = leaf[(i * 7 + (int)Mathf.Abs(twist * 5)) % 3];
+            for (int j = 0; j < 13; j++)
             {
-                float t = j * .20f;
+                float t = j / 13f;
                 var a = Stem(t);
-                var c = Stem(t + .20f);
+                var c = Stem(t + 1 / 13f);
+                if ((j & 1) == 0)
+                    b.Bar(a, Stem(Mathf.Min(1, t + 2 / 13f)), 0.017f, leaf[2], 4);
+                float phase = Mathf.Sin(j * 0.96f + twist);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
-                    Vector3 edge = across * (sign * .52f) + direction * .43f - Y * .32f;
-                    var d = a + edge * (.085f + Mathf.Sin(Mathf.PI * t));
-                    var e = c + edge * (.025f + Mathf.Sin(Mathf.PI * (t + .20f)));
-                    b.Face(a, c, e, d, Y, leaf[(i + j) % 3]);
+                    float span = (0.12f + 0.47f * Mathf.Sin(t * Mathf.PI)) * (1 + phase * 0.113f);
+                    var tilt =
+                        across * sign * (span + 0.06f)
+                        + direction * (0.35f + 0.14f * t)
+                        - Y * (0.06f + span * 0.54f + phase * 0.037f);
+                    var d = a + tilt;
+                    var e = Vector3.Lerp(a, c, 0.24f) + tilt + direction * 0.032f;
+                    b.Face(a, c, e, d, Y, shade);
                     b.Face(a, c, e, d, -Y, leaf[(i + 1) % 3]);
                 }
             }
@@ -131,7 +141,7 @@ internal sealed partial class CoastViaduct
         hair.SetTexture("_BaseMap", lib.hairColor);
         hair.SetColor("_BaseColor", new Color(.18f, .115f, .075f));
         var cloth = Track(
-            ProductionMaterials.Create(new Color(.14f, .19f, .22f),  .03f, .36f, fabric: true)
+            ProductionMaterials.Create(new Color(.14f, .19f, .22f), .03f, .36f, fabric: true)
         );
         for (int i = 0; i < porters.Length; i++)
         {
