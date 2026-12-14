@@ -1,5 +1,7 @@
 # Next session
 
+Start with `Build/Wayfarer 0.30.0/Event Horizon.app`, [Primal Visages](docs/PRIMAL_VISAGES.md), [the validation report](docs/validation/visages/report.json) and [timing notes](PERFORMANCE_BUDGET.md). The recovery branch is `checkpoint/motion-b04914f`. Test the pilot sightline at multiple FOVs and capture a long mixed fight. The next art pass should separate the three shoulder and chest anatomies. Use `--export-only` when compiling artist edits from the Blender sources.
+
 Start with `Build/Wayfarer 0.29.0/Event Horizon.app`, the [creature motion comparison](docs/CREATURE_MOTION.md), [test report](docs/validation/motion/report.json) and [performance notes](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/aftershock-c962936`. Test a long mixed-pack encounter and profile the first skin decode. Recheck the shoulder views with `--voyager-qa --rig-check`. Keep the pose comparison and frame pacing runs separate.
 
 Open `Build/Wayfarer 0.28.0/Event Horizon.app`. Start at [Aftershock](docs/AFTERSHOCK.md), [the test report](docs/validation/aftershock.json) and [remaining issues](KNOWN_ISSUES.md). Local rollback point `checkpoint/wilds-4720e9e` preserves v0.27. Revisit Caldera Rex around air capture frames 358–377 after any camera change. Record the Glacier Titan's forelimbs through compression and push-off before replacing the forequarter rig. Check membrane crossing in Cinder Fan. Profile a single foreground player on an idle machine.

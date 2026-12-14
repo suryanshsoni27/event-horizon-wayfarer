@@ -23,6 +23,7 @@ public sealed partial class SurfaceArt
         bool desert = species.biome == SurfaceEcology.Biome.Arid,
             ice = species.biome == SurfaceEcology.Biome.Frozen;
         var chitin = Hide();
+        var face = FaceMaterial(kind);
         var view = new CreatureView { kind = kind, species = species };
         view.root = new GameObject(species.name).transform;
         view.root.SetParent(parent, false);
@@ -36,7 +37,7 @@ public sealed partial class SurfaceArt
             "Brow, horns, palate and live eyes",
             view.skull,
             FaunaMesh(species, dragon ? 14 : 8),
-            chitin
+            face
         ).transform.localPosition = -view.skull.localPosition;
         view.jaw = JointMotion.Joint(
             "Biting mandible hinge",
@@ -47,7 +48,7 @@ public sealed partial class SurfaceArt
             "Hinged jaw / individual teeth",
             view.jaw,
             FaunaMesh(species, dragon ? 15 : 4),
-            chitin
+            face
         );
         if (kind == 2)
         {

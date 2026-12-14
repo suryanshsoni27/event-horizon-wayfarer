@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Primal Visages · v0.30
+
+Four [Blender files](ArtSource/Predators) contain six ground and flight portraits and nine breakable designs. The [export tools](tools/predators/atelier) generate the runtime resources. Specialist work remains on creature-specific body topology, anatomical attachment of the wing roots, facial wrinkle and fur maps, physical grooming, and authored damage variants. The current mane uses mesh locks.
+
 ## Creature motion · v0.29
 
 Twelve new compressed WFS1 resources contain the connected skin and armor at two detail levels. Their source lives in `tools/predators/fascia.py`. The medical pickup uses two shared procedural meshes. Remaining high-value artist work includes species-specific shoulder folds, compression around the paw pads, membrane contact correctives, close-up material variation and bespoke keyframed transitions.

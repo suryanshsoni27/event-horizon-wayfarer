@@ -1,3 +1,4 @@
+using Unity.Collections;
 using UnityEngine;
 
 // A small local-space fracture simulation. Standing pieces, airborne chips and
@@ -47,15 +48,104 @@ internal sealed partial class RiftBasin
     internal int ScarArea { get; private set; }
     internal int Released { get; private set; }
 
-    void Section(int index, Vector3 center, float width, float height, int seed, bool cap)
+    // Four matching interfaces per Blender source. Variants are stamped directly
+    // into the existing rigid fragment buffer, with the same offsets and reset paths.
+    sealed class Outcrops
+    {
+        const int Variants = 3;
+        readonly NativeArray<float> values;
+        readonly NativeArray<int> words;
+        readonly int[] starts = new int[Sections * Variants];
+
+        internal Outcrops(int region)
+        {
+            var asset = Resources.Load<TextAsset>("Predators/outcrop" + region);
+            if (!asset || asset.dataSize < 16 || asset.dataSize % 4 != 0)
+                throw new System.IO.InvalidDataException("Missing fracture geometry");
+            var bytes = asset.GetData<byte>();
+            words = bytes.Reinterpret<int>(1);
+            values = bytes.Reinterpret<float>(1);
+            if (
+                words[0] != 0x314F4657
+                || words[1] != region
+                || words[2] != Variants
+                || words[3] != Sections
+            )
+                throw new System.IO.InvalidDataException("Invalid formation header");
+            int at = 4;
+            for (int k = 0; k < starts.Length; k++)
+            {
+                if (at > words.Length - 2)
+                    throw new System.IO.InvalidDataException("Missing section");
+                starts[k] = at;
+                int points = words[at++],
+                    count = words[at++];
+                if (
+                    points < 3
+                    || points > 4096
+                    || count < 3
+                    || count > 65535
+                    || count % 3 != 0
+                    || at + points * 5 + count > words.Length
+                )
+                    throw new System.IO.InvalidDataException("Invalid section size");
+                at += points * 5 + count;
+            }
+            if (at != words.Length)
+                throw new System.IO.InvalidDataException("Unexpected formation data");
+        }
+
+        internal void Stamp(
+            RiftBasin host,
+            int seed,
+            int cut,
+            Vector3 anchor,
+            float scale,
+            float radius
+        )
+        {
+            int at = starts[seed % Variants * Sections + cut];
+            int points = words[at++],
+                count = words[at++];
+            int first = host.positions.Count;
+            float angle = seed * 2.13f;
+            Vector3 right = Ray(angle) * scale,
+                forward = Ray(angle + Mathf.PI / 2) * scale,
+                up = Vector3.up * scale;
+            ref var q = ref host.pieces[seed * Sections + cut];
+            q.first = first;
+            q.radius = Mathf.Min(radius, scale * .36f);
+            q.rotation = Quaternion.identity;
+            // All accents inherit the same rigid transform, including the hanging pods.
+            Vector3 mass = Vector3.zero;
+            for (int i = 0; i < points; i++)
+            {
+                Vector3 p =
+                    anchor + right * values[at] + up * values[at + 1] + forward * values[at + 2];
+                host.Add(p, Mathf.RoundToInt(values[at + 3]), values[at + 4]);
+                mass += p - anchor;
+                at += 5;
+            }
+            q.center = anchor + mass / points;
+            q.end = host.positions.Count;
+            for (int i = 0; i < count; i++)
+            {
+                int vertex = words[at++];
+                if ((uint)vertex >= (uint)points)
+                    throw new System.IO.InvalidDataException("Invalid fracture index");
+                host.indices.Add(first + vertex);
+            }
+        }
+    }
+
+    void Chip(int index, float width, float height)
     {
         ref Shard q = ref pieces[index];
         q.first = positions.Count;
-        q.center = center;
+        q.center = Vector3.zero;
         q.rotation = Quaternion.identity;
         q.radius = Mathf.Min(width, height * .36f);
-        bool standing = index < Sections * Stands;
-        int stratum = index % Sections;
+        int seed = index;
         int sides = region == 2 ? 5 : 8;
         for (int i = 0; i < sides; i++)
         {
@@ -63,31 +153,14 @@ internal sealed partial class RiftBasin
             {
                 float a = (j % sides) * 2 * Mathf.PI / sides;
                 float irregular = 1 + .14f * Mathf.Sin(3 * a + seed);
-                if (standing)
-                {
-                    // Shared cut planes keep the formation continuous until impact.
-                    float t = (stratum + ring * .5f) / Sections;
-                    float radial =
-                        region == 0 ? 1.12f - .81f * t + .081f * Mathf.Sin(t * 17 + seed)
-                        : region == 1 ? 1.26f - .55f * t + .141f * Mathf.Sin(t * 23 + seed)
-                        : 1.07f - t * t * .99f;
-                    float cut = Mathf.Cos(2 * a + seed + t * 7) * (region == 1 ? .063f : .153f);
-                    float bevel = region == 1 && ring == 1 ? 1.08f : 1;
-                    var lean = Ray(seed * 2.13f) * (t * t * height * 1.35f);
-                    return anchors[seed]
-                        + lean
-                        + Vector3.up * height * (t * Sections + cut)
-                        + Ray(a + seed * .317f + t * .32f) * (width * irregular * radial * bevel);
-                }
                 float w =
                     ring == 1 ? 1.08f
-                    : ring == 2 && cap ? .065f
+                    : ring == 2 ? .065f
                     : .88f;
                 float y = height * ((ring - 1) * .5f + .099f * Mathf.Cos(2 * a + seed));
-                return center
-                    + Vector3.up * y
+                return Vector3.up * y
                     + Ray(a + seed * .317f) * (width * w * irregular)
-                    + (ring == 2 && cap ? Ray(seed) * width * .69f : Vector3.zero);
+                    + (ring == 2 ? Ray(seed) * width * .69f : Vector3.zero);
             }
             for (int r = 0; r < 2; r++)
             {
@@ -101,61 +174,11 @@ internal sealed partial class RiftBasin
             {
                 int k = Add(Vertex(i, r), 11, .65f);
                 Add(Vertex(i + 1, r), 11, .79f);
-                Vector3 capCenter = center + Vector3.up * (r - 1) * height * .49f;
-                if (standing)
-                {
-                    float t = (stratum + r * .5f) / Sections;
-                    capCenter =
-                        anchors[seed]
-                        + Ray(2.13f * seed) * (height * 1.35f * t * t)
-                        + Vector3.up * height * t * Sections;
-                }
+                Vector3 capCenter = Vector3.up * (r - 1) * height * .49f;
                 Add(capCenter, 11, 1);
                 indices.Add(k);
                 indices.Add(k + (r == 0 ? 1 : 2));
                 indices.Add(k + (r == 0 ? 2 : 1));
-            }
-        }
-        if (standing && region != 1)
-        {
-            var d = Ray(2.13f * seed);
-            float t = (stratum + .5f) / Sections;
-            var body =
-                anchors[seed] + Vector3.up * (height * t * Sections) + d * (height * 1.35f * t * t);
-            // The broken branch or satellite ice crystal travels with its parent.
-            for (int j = 0; j < (region == 0 ? 2 : 3); j++)
-            {
-                var axis = Ray(seed + 2.4f * j + 1.77f * stratum);
-                if (region == 0)
-                {
-                    var elbow = body + height * (axis * .83f + Vector3.up * .48f);
-                    Limb(body, elbow, width * .43f, width * .18f, 10);
-                    Limb(
-                        elbow,
-                        elbow + height * (axis * .28f + Vector3.up * .92f),
-                        width * .19f,
-                        .012f,
-                        10
-                    );
-                    Limb(
-                        elbow,
-                        elbow + height * (axis * .56f - Vector3.up * .06f),
-                        width * .13f,
-                        .012f,
-                        11
-                    );
-                }
-                else if (stratum < 3)
-                {
-                    var tip =
-                        body
-                        + height
-                            * (
-                                axis * (1.07f - t)
-                                + Vector3.up * (1.28f + .4f * Mathf.Sin(j + seed))
-                            );
-                    Limb(body, tip, width * .49f, .004f, 11);
-                }
             }
         }
         q.end = positions.Count;
@@ -166,6 +189,7 @@ internal sealed partial class RiftBasin
         positions.Clear();
         tags.Clear();
         indices.Clear();
+        var formations = new Outcrops(region);
         for (int i = 0; i < Stands; i++)
         {
             float a = i * 2.399963f + .13f;
@@ -184,17 +208,12 @@ internal sealed partial class RiftBasin
                 );
             shelfHeight[i] = span * (region == 0 ? 5.37f : 4.53f);
             for (int j = 0; j < Sections; j++)
-            {
-                float t = (j + .5f) / Sections;
-                var c =
-                    at + Vector3.up * ((j + .5f) * span) + Ray(i * 2.13f) * (span * 1.35f * t * t);
-                Section(i * Sections + j, c, r, span, i, j == 3 && region != 1);
-            }
+                formations.Stamp(this, i, j, at, span, r);
         }
         for (int i = Stands * Sections; i < pieces.Length; i++)
         {
             float r = Range(.056f, .25f);
-            Section(i, Vector3.zero, r, r * Range(.78f, 2.41f), i, true);
+            Chip(i, r, r * Range(.78f, 2.41f));
         }
         var id = new Vector2[positions.Count];
         for (int i = 0; i < pieces.Length; i++)
@@ -209,6 +228,8 @@ internal sealed partial class RiftBasin
             }
         }
         fracture = new Mesh { name = "Hunt / rigid fragments" };
+        if (positions.Count >= 65535)
+            fracture.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         fracture.SetVertices(positions);
         fracture.SetUVs(1, id);
         fracture.SetUVs(0, tags);

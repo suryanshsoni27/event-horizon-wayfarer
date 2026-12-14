@@ -219,6 +219,8 @@ public sealed partial class SurfaceArt : IDisposable
                 );
             WeightShift(Mathf.Min(.033f, dt), time, hurt, dead);
             FollowThrough(dt, dead);
+            if (heavy)
+                PosePortrait(dt, dead, beat: time + instinct * 4.3f);
             footDown = -1;
             var walk = root.InverseTransformDirection(travel);
             walk.y = 0;

@@ -1,5 +1,28 @@
 # Performance budget
 
+## Primal Visages · v0.30
+
+Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.
+
+| Encounter | Build | Median ms | P95 ms | P99 ms | 1% low FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Briarwing | 0.29 | 1.04 / 1.02 | 32.57 / 32.23 | 39.69 / 38.55 | 24.96 / 25.40 |
+| Briarwing | 0.30 | 1.04 / 1.10 | 32.38 / 31.81 | 39.14 / 39.18 | 24.81 / 25.18 |
+| Caldera Rex | 0.29 | 1.29 / 2.91 | 39.62 / 34.85 | 44.26 / 42.53 | 21.39 / 22.11 |
+| Caldera Rex | 0.30 | 2.84 / 1.28 | 36.43 / 38.85 | 44.12 / 44.90 | 21.12 / 21.18 |
+| Veilfrost | 0.29 | 2.36 / 2.28 | 27.54 / 27.62 | 36.95 / 37.19 | 26.03 / 25.40 |
+| Veilfrost | 0.30 | 2.31 / 2.30 | 27.99 / 27.58 | 36.52 / 36.09 | 25.54 / 26.12 |
+
+[v0.29 run 1](docs/validation/visages/prior-1.csv) · [v0.29 run 2](docs/validation/visages/prior-2.csv) · [v0.30 run 1](docs/validation/visages/current-1.csv) · [v0.30 run 2](docs/validation/visages/current-2.csv) · [Checks and counters](docs/validation/visages/report.json)
+
+An additional v0.30 run sampled CPU timing and render counters. Averages use only frames with a reported value. The GPU and per-frame allocation counters returned no samples. Long fights, loading spikes and sustained frame rates remain unmeasured.
+
+| Encounter | Mean CPU ms | Draw calls | SetPass | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Briarwing | 7.69 | 194 | 85 | 2,515,743 |
+| Caldera Rex | 8.98 | 222 | 96 | 1,753,952 |
+| Veilfrost | 7.09 | 202 | 93 | 1,500,772 |
+
 ## Creature motion · v0.29
 
 Two passes per build on the same Apple M4, windowed 1920 × 1080 Metal player, Ultra, full scale, uncapped. Five older players were temporarily suspended and resumed for each run. The three openings used the same simulated controller timeline, no recording, and a 1.5 second warmup per encounter. They span flight, first impact, recovery and a short sidestep. The samples are end-of-frame wall intervals. They can arrive in bursts and do not measure display cadence.

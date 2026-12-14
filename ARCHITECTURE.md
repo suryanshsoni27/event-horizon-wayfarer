@@ -1,5 +1,11 @@
 # Architecture
 
+## Creature portraits and breakable scenery · v0.30
+
+The [Blender pipeline](tools/predators/README.md#blender-portraits-and-breakable-props) evaluates six heads and jaws at two detail levels. `PredatorSkin` selects the WFF1 pair for the requested form. `CreatureArt` attaches it to the existing cervical pivot and mandible. `PredatorPortrait` drives the shared material with per-actor values. Color, depth and shadow passes use the same shape keys.
+
+`BasinFracture` loads the WFO1 kit for the region, stamps the sections into its existing mesh and keeps the original fracture anchors. `BasinCurrent` reads the strike clock and mouth pose. A dedicated random stream seeds one immutable mesh for ambient particles and the intake. Both paths are visual and add no persistent state.
+
 ## Creature motion · v0.29
 
 The shared WFB2 sculpts supply head, wing, armor and tail geometry. The offline WFS1 bake assembles a connected torso and limbs plus rigid plates. The player decodes and caches each form on first use. `PredatorRig.cs` feeds up to 33 rib-relative dual quaternions and per-limb loads to `PredatorWeights.hlsl`. All three render passes share the pose. `PredatorGait.cs` updates contact, toe rotation, lift, shoulder travel and recovery around the existing analytical IK. Save data does not depend on the renderer.

@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Compare v0.29 and v0.30 in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages-Compare.mp4)** · [1080p gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages.mp4) · [Mobile](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages-Mobile.mp4)
+
+[![Veilfrost banks above the ice field](docs/media/visages/veilfrost.jpg)](docs/PRIMAL_VISAGES.md)
+
+**v0.30** brings six animated Blender heads to Rift Trials and Dragon Realms. Read the windup in the face, follow the rush of air, and watch the ground break apart. [Game captures and controls](docs/PRIMAL_VISAGES.md) · [Editable Blender sources](ArtSource/Predators)
+
 **[Watch the creature motion comparison](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.29.0/Wayfarer-v0.29-Creature-Motion-Compare.mp4)** · [Six attacks in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.29.0/Wayfarer-v0.29-Creature-Motion.mp4) · [What changed](docs/CREATURE_MOTION.md)
 
 [![The Thorn Matriarch raises a foreclaw in the forest arena](docs/media/motion/thorn.jpg)](docs/CREATURE_MOTION.md)

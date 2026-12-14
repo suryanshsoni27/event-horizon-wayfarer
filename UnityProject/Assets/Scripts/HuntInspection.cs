@@ -107,6 +107,7 @@ public sealed partial class DefenseGame
                     still[j] = ScreenCapture.CaptureScreenshotAsTexture();
             }
             skin.surface.SetPropertyBlock(original);
+            yield return StudyPortrait(view, level, tests);
             Time.timeScale = savedTime;
             int noise = ChangedPixels(still[0], still[1]),
                 change = ChangedPixels(still[1], still[2]);
@@ -128,5 +129,85 @@ public sealed partial class DefenseGame
         InputSystem.RemoveDevice(pad);
         SaveChecks("rig-checks.json", tests);
         Application.Quit(tests.ContainsValue(false) ? 1 : 0);
+    }
+
+    IEnumerator StudyPortrait(
+        SurfaceArt.CreatureView view,
+        int level,
+        Dictionary<string, bool> tests
+    )
+    {
+        // Observe the in-game material under one fixed camera. Change a single key per pair.
+        var skull = view.skull.GetChild(0);
+        var face = skull.GetComponent<Renderer>();
+        var jaw = view.jaw.GetChild(0).GetComponent<Renderer>();
+        var natural = new MaterialPropertyBlock();
+        face.GetPropertyBlock(natural);
+        var form = natural.GetVector("_Expression");
+        var eye = natural.GetVector("_Pupil");
+        var mesh = skull.GetComponent<MeshFilter>();
+        bool Morphs(Mesh m) =>
+            m.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord1) == 4
+            && m.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord2) == 4;
+        var close = mesh.sharedMesh;
+        view.SelectDetail(view.root.position + view.root.forward * 350, 1);
+        tests["portrait_tiers_" + level] =
+            Morphs(close)
+            && mesh.sharedMesh != close
+            && Morphs(mesh.sharedMesh)
+            && face.sharedMaterial.IsKeywordEnabled("WF_FACE")
+            && face.sharedMaterial == jaw.sharedMaterial
+            && form.w > .2f;
+        view.SelectDetail(view.root.position, 1);
+        var focus = skull.TransformPoint(0, .093f, level >= 3 ? 1.63f : 1.45f);
+        var camera = focus + skull.TransformVector(.65f, .27f, 1.89f);
+        var look = Quaternion.LookRotation(focus - camera, skull.up);
+        var wait = new WaitForEndOfFrame();
+        var original = skull.localToWorldMatrix;
+        var probe = new MaterialPropertyBlock();
+        face.GetPropertyBlock(probe);
+        var capture = new Texture2D[4];
+        for (int j = -1; j < 4; j++)
+        {
+            yield return null;
+            cam.transform.SetPositionAndRotation(camera, look);
+            cam.fieldOfView = 42;
+            if (j <= 1)
+                face.SetPropertyBlock(natural);
+            else
+            {
+                var current = form;
+                current.w = 0;
+                probe.SetVector("_Expression", current);
+                var blink = eye;
+                blink.z = j == 3 ? 1 : 0;
+                probe.SetVector("_Pupil", blink);
+                face.SetPropertyBlock(probe);
+            }
+            yield return wait;
+            if (j >= 0)
+                capture[j] = ScreenCapture.CaptureScreenshotAsTexture();
+        }
+        face.SetPropertyBlock(natural);
+        int baseline = ChangedPixels(capture[0], capture[1]);
+        int snarl = ChangedPixels(capture[1], capture[2]);
+        int shut = ChangedPixels(capture[2], capture[3]);
+        tests["snarl_" + level] =
+            original == skull.localToWorldMatrix
+            && snarl > baseline + Screen.width * Screen.height / 550;
+        tests["blink_" + level] = shut > baseline + Screen.width * Screen.height / 4800;
+        Debug.Log(
+            $"HUNT_FACE {level} tension={form.w} eyelid={eye.z} noise={baseline} snarl={snarl} blink={shut}"
+        );
+        string[] names = { "control", "portrait", "relaxed", "blink" };
+        for (int i = 0; i < capture.Length; i++)
+        {
+            if (i != 0)
+                File.WriteAllBytes(
+                    Path.Combine(EvidenceDir(), names[i] + "-" + level + ".jpg"),
+                    capture[i].EncodeToJPG(96)
+                );
+            Destroy(capture[i]);
+        }
     }
 }

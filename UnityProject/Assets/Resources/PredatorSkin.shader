@@ -10,6 +10,7 @@ Shader "Orbit/PredatorSkin"
         _Breath ("Clock", Float) = 0
         _Gape ("Mandible angle", Float) = 0
         _Camber ("Wing flex", Float) = 0
+        _Expression ("Head inertia and snarl", Vector) = (0,0,0,0)
         _Pupil ("Pupil tracking and lid", Vector) = (0, 0, 0, 0)
         _Habitat ("Local key and climate", Vector) = (0,0,0,0)
         _Keel ("Torso plane in wing coordinates", Vector) = (1,0,0,.41)
@@ -21,7 +22,7 @@ Shader "Orbit/PredatorSkin"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
         float _Brood, _Hurt, _Dissolve, _Flare, _Breath, _Gape;
-        float4 _Pupil, _Morph, _Habitat, _Flex;
+        float4 _Expression, _Pupil, _Morph, _Habitat, _Flex;
         float4 _Keel;
         float _Camber, _Tuck;
     CBUFFER_END
@@ -35,6 +36,9 @@ Shader "Orbit/PredatorSkin"
             float4 ids : TEXCOORD1;
             float4 weights : TEXCOORD2;
             float4 offset : TEXCOORD3;
+        #elif defined(WF_FACE)
+            float4 snarl : TEXCOORD1;
+            float4 blink : TEXCOORD2;
         #endif
     };
     #if defined(WF_SKIN)
@@ -47,6 +51,23 @@ Shader "Orbit/PredatorSkin"
         #if defined(WF_SKIN)
         return MusclePose(a);
         #else
+        #if defined(WF_FACE)
+            float lid = saturate(_Pupil.z);
+            float pull = _Expression.w;
+            if (abs(a.uv.z-22) < .1)
+                pull *= 1-lid;
+            a.p += a.snarl.xyz*pull + a.blink.xyz*lid;
+            a.p += a.n*(.81*lid*(1-lid)*a.blink.w);
+            if (a.snarl.w > 0)
+            {
+                float drift = sin(_Breath*3.85 + a.uv.w + 3*a.uv.y);
+                float3 trail = float3(_Expression.xy, -_Expression.z);
+                trail.xy += float2(.021*drift,.016*sin(6*_Breath+a.uv.w));
+                trail.z += .34*_Expression.y + .029*drift;
+                a.p += a.snarl.w*trail;
+                a.n=normalize(a.n+float3(0,dot(a.n,trail)*a.snarl.w,0));
+            }
+        #endif
         if (_Flex.x == 2)
         {
             float z = a.p.z-.14;
@@ -69,7 +90,8 @@ Shader "Orbit/PredatorSkin"
             a.n.yz+=a.n.x*x*32*puff*d;
             a.n=normalize(a.n);
         }
-        if (a.uv.z > 9)
+        bool sail = abs(a.uv.z-17)<.1;
+        if (a.uv.z > 9 && a.uv.z < 19.9)
         {
             a.uv.z -= 10;
             // Gather the trailing tissue between the wing fingers. Apply the
@@ -105,7 +127,17 @@ Shader "Orbit/PredatorSkin"
             a.n.yz = mul(hinge, a.n.yz);
         }
         if (abs(a.uv.z - 7) < .1)
+        {
             a.p.z += sin(_Breath * 4.3 + a.p.y * 9 + a.p.x * 5) * .047 * a.uv.w;
+            if (!sail) a.uv.w=0;
+            // A travelling fold crosses the compliant skin between digits. The
+            // span mask vanishes on the bones and the fold relaxes during stow.
+            if (sail && a.uv.w>0 && _Tuck<.95)
+            {
+                float ripple=sin(29*a.uv.y-9.*_Breath+a.p.x*3.1);
+                a.p.y+=ripple*(.014+.032*abs(_Camber))*a.uv.w*(1.-saturate(_Tuck));
+            }
+        }
         return float4(0,0,0,1);
         #endif
     }
@@ -131,7 +163,7 @@ Shader "Orbit/PredatorSkin"
             }
             HLSLPROGRAM
             #pragma target 3.5
-            #pragma multi_compile_local _ WF_SKIN
+            #pragma multi_compile_local _ WF_SKIN WF_FACE
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
@@ -176,21 +208,38 @@ Shader "Orbit/PredatorSkin"
             }
             half3 iris(float2 uv, half3 c, float3 normal, float3 view)
             {
-                // Dark limbal rim, moving vertical pupil and two sizes of corneal reflection.
-                float lid = smoothstep(.38, .5, abs(uv.y) + abs(uv.x) * .31 + _Pupil.z * .59);
-                float2 q = uv - _Pupil.xy;
-                float radius = length(q);
-                float pupil = 1 - smoothstep(.88, 1.06, length(q * float2(10.4 + 4 * _Flare, 2.72)));
-                float halo = 1 - smoothstep(.36, .401, radius);
-                float fibre = .5 + .5 * sin(atan2(q.y, q.x + .00001) * 63 + sin(radius * 46));
-                float ring = 1 - smoothstep(.008, .037, abs(radius - .338));
-                half3 bulb = c * (.08 + .11 * fibre);
-                half3 globe = lerp(bulb, c * (1.42 + .43 * fibre + ring * 1.58) * (.62 + 1.26 * _Flare), halo) *
-                              (1 - pupil);
-                float3 refl = reflect(-view, normal);
-                float gleam = pow(saturate(dot(refl, normalize(float3(-.36, .71, .51)))), 32);
-                float spot = 1 - smoothstep(.032, .057, length(uv - float2(-.097, .135)));
-                return lerp(globe + .45 * gleam + spot * 2.7, half3(.023, .012, .011), lid);
+                // The wet outer surface moves with the head. The fibres behind it move
+                // with the pupil. Suppress subpixel rings at the long hunting distance.
+                float3 reflection=reflect(-view,normal);
+                float2 q=uv-_Pupil.xy;
+                float r=length(q);
+                float px=max(.003,fwidth(r));
+                float radial=atan2(q.y,q.x+.00001);
+                float vein=radial*87+2.9*sin(radial*17.0+5*r)+sin(47*r);
+                float fringe=cos(radial*31+3*r)*.5+.5;
+                float strands=sin(vein)*(1-smoothstep(.012,.076,px));
+                float edge=.326+.012*fringe;
+                float disc=1-smoothstep(edge-px,edge+px,r);
+                float density=1-smoothstep(.42,.51,abs(uv.y)+.25*abs(uv.x));
+                float2 slit=q*float2(8.1+4.3*_Flare,3.68);
+                float pupil=smoothstep(.83,1.09,length(slit));
+                float corona=1-smoothstep(.98,1.54,length(slit));
+                float stroma= .38+.43*fringe+.26*strands+.25*sin(r*27+strands);
+                half3 orb=half3(.007,.006,.009)+c*.024;
+                half3 irisColor=c*(stroma+.31)*(.93+1.13*_Flare);
+                irisColor+=pow(c,half3(.5,.5,.5))*(.20+.65*corona);
+                orb+=irisColor*disc*pupil*saturate( .58-q.y*2.17 );
+                float3 sky=normalize(float3(-.48,.63,.51));
+                float window=pow(saturate(dot(reflection,sky)),19);
+                float spot=length(uv-float2(-.112,.112)-reflection.xy*.058);
+                float bead=length(uv-float2(.108,-.12));
+                orb+=half3(.106,.168,.224)*window+.074*saturate(.15+reflection.y);
+                orb+=2.1*(1-smoothstep(.009,.032+px*.25,spot));
+                orb+=.75*(1-smoothstep(.004,.012+px*.22,bead));
+                #if !defined(WF_FACE)
+                    density*=1-smoothstep(.18,.92,_Pupil.z);
+                #endif
+                return lerp(half3(.009,.006,.01),orb,density);
             }
             half4 frag(V i) : SV_Target
             {
@@ -201,6 +250,15 @@ Shader "Orbit/PredatorSkin"
                 if (layer == 5)
                     return half4(iris(i.uv.xy, i.c.rgb, TransformObjectToWorldNormal(N), v), 1);
 
+                #if defined(WF_FACE)
+                    if (layer==22)
+                    {
+                        // Restore the surface normal after the two lids roll over the eyeball.
+                        float3 surface=SafeNormalize(cross(ddy(i.world),ddx(i.world)));
+                        float3 local=TransformWorldToObjectNormal(surface);
+                        N=SafeNormalize(lerp(N,local*sign(dot(local,N)),.77*_Pupil.z));
+                    }
+                #endif
                 float3 w = N * N;
                 w = w * w;
                 w /= max(.001, w.x + w.y + w.z);
@@ -216,13 +274,14 @@ Shader "Orbit/PredatorSkin"
                 float3 bumps = float3(0, X.rg) * w.x + float3(Y.g, 0, Y.r) * w.y + float3(Z.rg, 0) * w.z;
                 half4 etch = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, float2(i.uv.x * 2.7, i.uv.y * .519));
                 bool keratin = layer == 2 || layer == 3;
-                bool wet = layer == 4 || layer == 6;
+                bool wet = layer == 4 || layer == 6 || (layer==22 && i.uv.y<.19);
                 bool hide = layer == 0;
                 half cavity = hide ? h.b : keratin ? etch.a : h.a;
                 float wear = keratin ? .58 * etch.b + .42 * etch.a : h.a;
                 float rings = sin(i.uv.y * 179 + sin(i.uv.x * 31) * 1.5 + etch.a * 5);
                 float streak = sin(i.uv.x * 289 + sin(i.uv.y * 15) * .75 + etch.a * 2);
-                float relief = hide ? .56 : wet ? .106 : keratin ? .309 : .491;
+                float relief = hide ? .52 : wet ? .086 : layer==3 ? .087 : keratin ? .282 : .491;
+                if (layer>=20) relief=.154;
                 float3 mapped = normalize(N + bumps * relief);
                 #if defined(WF_SKIN)
                     // Sample in bind space before rotating the detail normal. Avoid
@@ -240,9 +299,11 @@ Shader "Orbit/PredatorSkin"
                 float wrinkles=i.compression.x*smoothstep(.63,.99,lined)*(1-smoothstep(.9,2.9,fwidth(groove)));
                 color*=1.-.24*wrinkles+.095*i.compression.y;
                 #endif
-                if (keratin)
-                    color *= .948 + .07 * rings + .086 * streak;
-                if (layer == 1 || keratin)
+                if (layer==2)
+                    color *= .937 + .054 * rings + .101 * streak;
+                if (layer==3)
+                    color *= 1.02+.042*streak;
+                if (layer == 1 || layer==2)
                 {
                     float shoulder = smoothstep(.12, .66, i.uv.y);
                     float pits = smoothstep(.14, .82, h.a + .17 * etch.a - .12);
@@ -271,9 +332,70 @@ Shader "Orbit/PredatorSkin"
                 sd.normalTS = half3(0, 0, 1);
                 sd.occlusion = .69 + .31 * cavity;
                 sd.smoothness = (wet ? .81 : layer == 3 ? .68 : layer == 1 ? .521 : .399) + .172 * (wear - .46);
+                #if defined(WF_FACE)
+                if (layer == 20 || layer == 21)
+                {
+                    // Run the highlights down the combed length of each lock. Clamp
+                    // their contrast at distance to avoid shimmer in the action camera.
+                    float2 q = i.uv.xy;
+                    float phase = i.uv.w;
+                    float strand = (q.x+.038*sin(8*q.y+phase+q.x*4))*94;
+                    float barbs = (q.y+abs(q.x-.5)*.39)*167+phase;
+                    float fiberPhase = layer==20 ? strand : barbs;
+                    float gain = 1-smoothstep(1.05,3.4,fwidth(fiberPhase));
+                    float silk = .19*sin(fiberPhase)*gain + .138*sin(strand*.411)*(1-smoothstep(2.,8.,fwidth(strand)));
+                    float spine=1-smoothstep(.003,.047,abs(q.x-.5));
+                    sd.albedo *= (.84+silk+.21*spine)*lerp(.52,1.28,q.y);
+                    sd.occlusion *= .64+.36*smoothstep(.06,.62,q.y);
+                    sd.smoothness = layer==20 ? .26+.56*silk : .39+.31*silk;
+                }
+                #endif
                 sd.alpha = 1;
+                #if defined(WF_FACE)
+                // Dark gingival margins and moving light from inside the gullet.
+                if (layer==4 || layer==6)
+                {
+                    half fold=saturate(.3+.7*h.a+.15*sin(dot(i.local,float3(88,41,30))));
+                    sd.albedo*=float3(.47,.39,.49)*(.51+.78*fold);
+                    sd.smoothness=.59+.14*fold;
+                    color=sd.albedo;
+                }
+                #endif
                 float pulse = 1 + .26 * sin(_Breath * 2.9 - i.local.x * 7);
                 sd.emission = i.c.rgb * i.c.a * pulse * (.85 + _Flare * 2.2);
+                #if defined(WF_FACE)
+                half3 fire = _Habitat.w>2.5 ? half3(.076,.56,1.36)
+                    : _Habitat.w>1.5 ? half3(1.63,.181,.021) : half3(1.13,.046,.102);
+                half heat = smoothstep(.38,1.,_Expression.w)*saturate(_Habitat.w);
+                if (layer==6 || layer==4 || layer==3)
+                {
+                    half center = saturate(1.-3.7*abs(i.local.x));
+                    half throat = layer==6 ? .256+center*1.13 :
+                        layer==4 ? (.058+.41*center)*saturate(1.49-i.local.z) : .081;
+                    sd.emission+=fire*(heat*throat*(.54+.46*h.a));
+                }
+                if(layer==20||layer==21)
+                {
+                    float r = i.uv.y-.74+.09*sin(i.uv.x*6+i.uv.w);
+                    half glint = smoothstep(.85,.991,.5+.5*cos(51*r))*(1.-smoothstep(.01,.12,abs(r)));
+                    sd.emission+=fire*heat*glint*.49;
+                }
+                #endif
+                if (layer == 7 && i.uv.w>0)
+                {
+                    // Chordwise capillaries and transmitted light on the thin flight surface.
+                    float2 m=i.uv.xy;
+                    float arc=m.x+.036*sin(11*m.y+3*i.local.x)+.018*sin(19*m.y+7*h.a);
+                    float capillary=abs(frac(arc*9.27)-.5);
+                    float width=.034+min(.29,fwidth(arc)*6.3);
+                    float network=(1.-smoothstep(.014,width,capillary))*saturate(i.uv.w*2.);
+                    float sheen=saturate(dot(-v,_Habitat.xyz)*.63+.37);
+                    half3 film=_Habitat.w>2.5 ? half3(.114,.73,1.03) :
+                        _Habitat.w>1.5 ? half3(1.27,.259,.064) : half3(.911,.084,.114);
+                    sd.albedo*=1.-.34*network;
+                    sd.emission+=film*(.026+.148*sheen)*i.uv.w*(.6+.62*h.a);
+                    sd.emission+=film*network*(.011+.071*_Flare);
+                }
                 half4 col = UniversalFragmentPBR(input, sd);
                 // Cool sky edge and a warm bounce under the jaw keep the eye socket readable at night.
                 half rim = pow(1 - saturate(dot(n, v)), 3);
@@ -297,6 +419,14 @@ Shader "Orbit/PredatorSkin"
                     col.rgb += tint * polish * (wet ? .42 : keratin ? .136 : .055) * cavity;
                     col.rgb += rim * tint * saturate(dot(n,lightDir)+.1) * .175;
                 }
+                #if defined(WF_FACE)
+                if(layer==20 || layer==21)
+                {
+                    float3 keyLight = _Habitat.w>.5 ? _Habitat.xyz : _MainLightPosition.xyz;
+                    half fringe = pow(saturate(dot(v,-keyLight)),2.4);
+                    col.rgb += color*(rim*.39+fringe*.28)*saturate(i.uv.y*1.48);
+                }
+                #endif
                 return col;
             }
             ENDHLSL
@@ -312,7 +442,7 @@ Shader "Orbit/PredatorSkin"
             ZWrite On
             HLSLPROGRAM
             #pragma target 3.5
-            #pragma multi_compile_local _ WF_SKIN
+            #pragma multi_compile_local _ WF_SKIN WF_FACE
             #pragma vertex vert
             #pragma fragment frag
             struct V
@@ -346,7 +476,7 @@ Shader "Orbit/PredatorSkin"
             ColorMask 0
             HLSLPROGRAM
             #pragma target 3.5
-            #pragma multi_compile_local _ WF_SKIN
+            #pragma multi_compile_local _ WF_SKIN WF_FACE
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"

@@ -1,5 +1,11 @@
 # Known issues and scope
 
+## Primal Visages · v0.30
+
+* The Titan’s shorter central ruff clears the pilot in the tested Twin Fall opening. Extreme jaw poses can still intersect the chest or ground. Side cameras and narrow FOV need more coverage.
+* The three arena families reuse a small number of prop silhouettes. Debris does not block navigation. Weather particles and the companion moons are local visual effects.
+* The fixed-step footage cannot demonstrate frame pacing. The available Metal counter run has no reliable GPU frame duration. The controller checks use synthetic input.
+
 ## Creature motion · v0.29
 
 The poses use anatomical approximations. Extreme twists can pinch the hide, armor can overlap, and some toe tips penetrate sloped ground. The camera can crop wings and horns. The visual test measures motion. Artistic quality still needs human review. Hands-on DualSense play, sustained frame pacing and first-load profiling remain open. The new rig decodes compressed geometry synchronously on first use. Debris stays cosmetic and resets with its arena.

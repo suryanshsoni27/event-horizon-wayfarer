@@ -89,21 +89,63 @@ public sealed partial class SurfaceArt
         return predator;
     }
 
+    // WFF1 contains evaluated Blender heads. Two extra half4 streams carry relative
+    // shape keys, tip inertia and the corneal arc. No skinned mesh CPU updates.
+    [StructLayout(LayoutKind.Sequential)]
+    struct PortraitVertex
+    {
+        public PackedTissue basis;
+        public uint snarlXY,
+            snarlZW,
+            blinkXY,
+            blinkZW;
+    }
+
+    static readonly VertexAttributeDescriptor[] portraitLayout =
+    {
+        new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+        new(VertexAttribute.Normal, VertexAttributeFormat.SNorm16, 4),
+        new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+        new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 4),
+        new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4),
+        new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 4),
+    };
+
+    Material portrait;
+
+    Material FaceMaterial(int kind)
+    {
+        if (kind != 2)
+            return Hide();
+        if (!portrait)
+        {
+            portrait = Own(new Material(Hide()));
+            portrait.EnableKeyword("WF_FACE");
+        }
+        return portrait;
+    }
+
+    static bool FacePart(int bone) => bone is 4 or 8 or 14 or 15;
+
     Mesh FaunaMesh(SurfaceEcology.Species species, int part)
     {
         int key = 32 * species.Id + part;
         if (faunaMeshes.TryGetValue(key, out var cached))
             return cached;
-        var asset = Resources.Load<TextAsset>("Predators/brood" + species.Id);
+        bool useFace = species.role == 2 && FacePart(part);
+        int stride = useFace ? 48 : 32;
+        var asset = Resources.Load<TextAsset>(
+            (useFace ? "Predators/visage" : "Predators/brood") + species.Id
+        );
         if (!asset)
             throw new InvalidDataException("Missing predator " + species.name);
         var bytes = asset.GetData<byte>();
         var words = bytes.Reinterpret<int>(1);
         if (
             words.Length < 3
-            || words[0] != 0x32424657
+            || words[0] != (useFace ? 0x31464657 : 0x32424657)
             || words[1] != species.Id
-            || words[2] < 14
+            || (useFace ? words[2] != 8 : words[2] < 14)
             || words[2] > 30
         )
             throw new InvalidDataException("Invalid predator header " + species.name);
@@ -111,6 +153,8 @@ public sealed partial class SurfaceArt
         uint seen = 0;
         for (int j = 0; j < words[2]; j++)
         {
+            if (at > bytes.Length - 12)
+                throw new InvalidDataException("Missing predator part " + species.name);
             int type = words[at / 4],
                 vertices = words[at / 4 + 1],
                 indices = words[at / 4 + 2];
@@ -118,29 +162,41 @@ public sealed partial class SurfaceArt
             int bone = type % 16;
             if (
                 type < 0
+                || at > bytes.Length
+                || (useFace && !FacePart(bone))
                 || type > 31
                 || vertices < 3
                 || vertices > 65535
                 || indices < 3
                 || indices % 3 != 0
                 || indices > 1000000
-                || at + vertices * 32 + indices * 2 > bytes.Length
+                || at + vertices * stride + indices * 2 > bytes.Length
             )
                 throw new InvalidDataException("Invalid predator geometry " + species.name);
             if ((seen & (1u << type)) != 0 || (type >= 16 && (seen & (1u << bone)) == 0))
                 throw new InvalidDataException("Unpaired predator mesh " + species.name);
             seen |= 1u << type;
             // The connected mesh already contains these regions in both LODs.
-            if (bone is 0 or 1 or 2 or 3 || (bone == 13 && species.role == 2))
+            // Read only the requested ground or flight portrait. Never upload the superseded head.
+            if (
+                bone is 0 or 1 or 2 or 3
+                || (
+                    species.role == 2
+                    && (bone == 13 || (useFace ? (bone >= 14) != (part >= 14) : FacePart(bone)))
+                )
+            )
             {
-                at += vertices * 32 + ((indices * 2 + 3) & ~3);
+                at += vertices * stride + ((indices * 2 + 3) & ~3);
                 continue;
             }
             var m = Own(new Mesh { name = species.name + " / anatomy " + type });
-            m.SetVertexBufferParams(vertices, tissueLayout);
-            var v = bytes.GetSubArray(at, vertices * 32).Reinterpret<PackedTissue>(1);
-            m.SetVertexBufferData(v, 0, 0, vertices);
-            at += vertices * 32;
+            m.SetVertexBufferParams(vertices, useFace ? portraitLayout : tissueLayout);
+            var v = bytes.GetSubArray(at, vertices * stride);
+            if (useFace)
+                m.SetVertexBufferData(v.Reinterpret<PortraitVertex>(1), 0, 0, vertices);
+            else
+                m.SetVertexBufferData(v.Reinterpret<PackedTissue>(1), 0, 0, vertices);
+            at += vertices * stride;
             m.SetIndexBufferParams(indices, IndexFormat.UInt16);
             var f = bytes.GetSubArray(at, indices * 2).Reinterpret<ushort>(1);
             m.SetIndexBufferData(f, 0, 0, indices);
@@ -148,11 +204,12 @@ public sealed partial class SurfaceArt
             m.subMeshCount = 1;
             m.SetSubMesh(0, new SubMeshDescriptor(0, indices));
             m.RecalculateBounds();
-            if (bone is 8 or 7 or 9 or 12 or 14)
+            if (useFace || bone is 8 or 7 or 9 or 12 or 14)
             {
                 var bounds = m.bounds;
                 bounds.Expand(
-                    bone == 9 ? 2.8f
+                    useFace ? .94f
+                    : bone == 9 ? 2.8f
                     : bone is 8 or 14 ? .69f
                     : .12f
                 );
@@ -162,6 +219,12 @@ public sealed partial class SurfaceArt
             if (type >= 16)
                 distant.Add(faunaMeshes[species.Id * 32 + bone], m);
         }
-        return faunaMeshes[key];
+        if (
+            at != bytes.Length
+            || !faunaMeshes.TryGetValue(key, out var result)
+            || !distant.ContainsKey(result)
+        )
+            throw new InvalidDataException("Incomplete predator model " + species.name);
+        return result;
     }
 }

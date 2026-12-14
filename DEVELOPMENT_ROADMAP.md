@@ -1,5 +1,11 @@
 # Development roadmap
 
+## After Primal Visages
+
+1. Record the playable chase camera from both sides of Twin Fall and the interrupted dive. Measure occlusion at the narrowest supported FOV.
+2. Replace the most conspicuous shared shoulder, paw and chest shapes with creature-specific sculpts. Test silhouette and contact in mixed fights.
+3. Profile a long encounter on Metal with GPU timing available. Budget the wing, translucent effects and nearby fur against the slowest frame intervals.
+
 ## After v0.29
 
 1. Run an extended controller session on the seventh roost and two later mixed packs. Review slope contact, occlusion, lock switching and long stalls.
