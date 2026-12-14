@@ -1,5 +1,9 @@
 # Event Horizon / Wayfarer
 
+**[Watch the full v0.18.0 gameplay video](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-v0.18.0-gameplay.mp4)** · [Download in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.18.0/Wayfarer-v0.18.0-Full-Gameplay.mp4) · [47 chapters](docs/media/wayfarer-v0.18.0-gameplay.txt)
+
+The 19-minute recording includes both Umbra endings, an expedition to Cinder, the Stormbreak rescue and two laps of the Coast Cup. It contains story spoilers.
+
 An offline Unity space adventure with a native C++ flight and surface simulation. Race the Pelagos coast, fly a survey around a black hole, and take a colony from its first landing to its first rocket launch. The campaign spans twelve chapters and 96 named worlds.
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
