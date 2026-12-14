@@ -283,7 +283,8 @@ public sealed partial class DefenseGame
         firstFilming = Array.IndexOf(args, "--firstlight-film") >= 0;
         bool profile = Array.IndexOf(args, "--firstlight-profile") >= 0;
         recordingLantern = Array.IndexOf(args, "--lantern-film") >= 0;
-        if (recordingLantern || captureGlass)
+        bool motor = Array.IndexOf(args, "--motor-qa") >= 0;
+        if (recordingLantern || captureGlass || motor)
             preferences.music = 0;
         bool probe = Array.IndexOf(args, "--lantern-preview") >= 0;
         bool lantern = recordingLantern || probe || Array.IndexOf(args, "--lantern-qa") >= 0;
@@ -500,6 +501,17 @@ public sealed partial class DefenseGame
             Passage.yaw = 34;
             newInteriorCamera = true;
             yield return FirstShot("crossing", 50);
+            if (motor)
+            {
+                if (
+                    !check(
+                        "six_different_traffic_bodies_with_correct_wheel_stations",
+                        FleetAssembled()
+                    )
+                )
+                    yield break;
+                yield return MotorFleet();
+            }
             Passage.yaw = bearing;
             yield return FirstWalk(pad, FirstObjective(), 1.35f, true);
             yield return FirstShot("cafe", 55);
@@ -548,6 +560,14 @@ public sealed partial class DefenseGame
             )
                 yield break;
             yield return FirstShot("rover", 43);
+            if (motor)
+            {
+                if (profile)
+                    yield return FirstProfile("rover");
+                if (!check("six_meridian_tires_on_the_raised_quay", roverView.ContactWheels == 6))
+                    yield break;
+                yield return MotorBody();
+            }
             // Inspect the fitted wheels from the street, then switch to the driver's seat.
             // These are the ordinary orbit stick and view-cycle actions available to players.
             for (int i = 0; i < 32; i++)
@@ -565,6 +585,8 @@ public sealed partial class DefenseGame
             if (!check("r3_puts_the_player_at_the_harbour_driving_controls", roverCameraMode == 1))
                 yield break;
             yield return FirstShot("cab", 43);
+            if (motor && profile)
+                yield return FirstProfile("cab");
             tap(GamepadButton.RightStick);
             tap(GamepadButton.RightStick);
             Vector3 from = Pos(player);
@@ -606,6 +628,13 @@ public sealed partial class DefenseGame
                 {
                     checks["driving_view"] = true;
                     yield return FirstShot("road", 39);
+                    if (motor)
+                    {
+                        tap(GamepadButton.RightStick);
+                        yield return FirstShot("moving-cab", 31);
+                        tap(GamepadButton.RightStick);
+                        tap(GamepadButton.RightStick);
+                    }
                 }
             }
             for (int i = 0; i < 100 && Vel(player).magnitude > .62f; i++)
@@ -621,6 +650,12 @@ public sealed partial class DefenseGame
                 )
             )
                 yield break;
+            if (motor)
+            {
+                SaveChecks("firstlight-checks.json", checks);
+                Application.Quit(0);
+                yield break;
+            }
             for (
                 int i = 0;
                 i < 720 && Vector3.Distance(expedition.Focus, FirstObjective()) > 2.25f;

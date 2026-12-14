@@ -1,5 +1,13 @@
 # Architecture
 
+## Meridian 06
+
+The Orbit bootstrap still assembles vehicles at runtime. The lander, First Light and Coast Cup resolve the player body through `RoverVehicleArt`. `RoverFieldCoach`, `RoverMeridian`, `RoverFieldWheel` and `RoverCabin` build the shell, openings, running gear and four seats in metres. The vehicle library owns shared meshes and materials. `RoverView` keeps steering and spin on separate pivots, feeds the instruments with a material property block and checks wheel travel against the active road sampler before falling back to planetary terrain. Steering limits, controller bindings, native physics and saves retain their existing contracts.
+
+`DawnportFleet` builds four traffic bodies. `DawnportBodywork` cuts the two wheel openings into each side. `DawnportCanopy` builds glass, seats, trim and lamps. Wheel rotation follows route distance and chassis lean follows the change of heading. The quay carriers use their existing crossing controller and cargo references. Both fleets dispose of their generated assets with the district.
+
+`MotorPanels` supplies the shared pressed panels, finish tags and decals. Run `python3 tools/build_motor_print.py` to regenerate the atlas with the repository’s Barlow font. `MotorFootprint` projects occlusion onto the opaque depth buffer enabled by OrbitPipeline. Its volume only bounds the shader. The effect has no collider or simulation authority.
+
 ## Needle Strait
 
 The existing Orbit scene still creates the game. The district and its characters are runtime meshes and rigs. There are no additional showcase scenes or prefab copies. The C++ simulation, world coordinates and URP version are unchanged.

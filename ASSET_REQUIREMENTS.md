@@ -2,6 +2,7 @@
 
 | In the playable slice | Next production asset |
 |---|---|
+| Meridian shell, running gear, four-place cab and six working traffic designs | Sculpted door returns, compression boots, underside wiring and baked wear at service edges. Add seated passenger variants for the city fleet. |
 | Saltglass terrace, ferry galleries, tide towers, glazed tram, foundry and press | Artist-authored waterfront transitions, service entrances and worker animations |
 | Fitted grooms and clothes, tinted visor, shared cell grips and time-aligned mouth curves | Unique actor head sculpts with corrective shapes, groom and cloth LODs, matched two-person performance capture and finger polish |
 | Cutter heat exchangers, hatch, roof and instrument housings | Aerospace material trim sheet, fitted hatches, more interior equipment and wear masks |

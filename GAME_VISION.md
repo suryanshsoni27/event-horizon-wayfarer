@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+Dawnport’s vehicles should tell you who is travelling and what they carry. The airport wagon has a fare light, the line crew leaves its cable drum exposed and the courier shields its cold load. The wider six-wheel Meridian takes four people from the quay to the cutter. Its lamps and orange recovery fittings give the crew a way to find it through the rain.
+
 At dawn the arch of Needle Gate lines up with the window in Saltglass House. The same arch stays visible from the café, through a tram window and on the way out of port. Keep that line clear as the coast grows.
 
 Daya’s glass press gives the player a reason to leave the direct route. The first lens lights up a real mount at the station. Returning from Umbra should make the passenger beside you and the work in the foundry feel different.

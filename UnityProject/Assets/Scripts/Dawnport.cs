@@ -5,7 +5,8 @@ public sealed class Dawnport : IDisposable
 {
     sealed class Vehicle
     {
-        public Transform Root;
+        public DawnportFleet.Car car;
+        public Transform Root => car.root;
         public float Distance,
             Speed;
     }
@@ -16,9 +17,12 @@ public sealed class Dawnport : IDisposable
     const float Straight = LaneEnd - LaneStart;
     const float Turn = Mathf.PI * LaneRadius;
     const float Circuit = 2 * (Straight + Turn);
+    readonly DawnportFleet fleet = new DawnportFleet();
     readonly Vehicle[] haulers = new Vehicle[4];
     readonly Transform[] drones = new Transform[3];
     float clock;
+
+    internal Transform LaneVehicle(int i) => haulers[i].Root;
 
     public PlanetExpedition.Planet Planet { get; }
     public DawnportArchitecture Architecture { get; }
@@ -36,11 +40,11 @@ public sealed class Dawnport : IDisposable
         for (int i = 0; i < haulers.Length; i++)
             haulers[i] = new Vehicle
             {
-                Root = Architecture.Vehicle(false),
+                car = fleet.Create(Architecture.Root, i),
                 Distance = (i + .4f) * Circuit / haulers.Length,
             };
         for (int i = 0; i < drones.Length; i++)
-            drones[i] = Architecture.Vehicle(true);
+            drones[i] = Architecture.Courier();
         Traffic(0, new Vector2(0, 400), 0);
     }
 
@@ -129,9 +133,25 @@ public sealed class Dawnport : IDisposable
             TrafficTravel += step;
             vehicle.Distance = Mathf.Repeat(vehicle.Distance + step, Circuit);
             Vector2 p = Lane(vehicle.Distance);
-            Vector3 at = Architecture.Local(p, .16f);
-            Vector3 f = Architecture.Local(Lane(vehicle.Distance + 2), .16f) - at;
+            // Fit the chassis between both axle contacts so the nose follows changes in grade.
+            Vector3 fore = Architecture.Local(Lane(vehicle.Distance + 1.244f), .026f);
+            Vector3 aft = Architecture.Local(Lane(vehicle.Distance - 1.247f), .026f);
+            Vector3 at = Architecture.Local(p, .026f);
+            at.y = (fore.y + aft.y) * .5f;
+            Vector3 f = fore - aft;
+            Vector3 next = Architecture.Local(Lane(vehicle.Distance + 2.47f), .026f) - at;
+            float bend = Vector3.SignedAngle(f, next, Vector3.up) * 1.65f;
             vehicle.Root.SetLocalPositionAndRotation(at, Quaternion.LookRotation(f, Vector3.up));
+            fleet.Animate(
+                vehicle.car,
+                dt,
+                step,
+                vehicle.Speed,
+                bend,
+                speed < vehicle.Speed - .1f || speed < .1f,
+                weather,
+                clock
+            );
         }
         for (int i = 0; i < drones.Length; i++)
         {
@@ -156,5 +176,6 @@ public sealed class Dawnport : IDisposable
         Crowd.Dispose();
         Civic.Dispose();
         Architecture.Dispose();
+        fleet.Dispose();
     }
 }

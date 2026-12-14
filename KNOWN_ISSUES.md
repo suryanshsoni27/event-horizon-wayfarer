@@ -1,5 +1,9 @@
 # Known issues and scope
 
+- The three road cars, postal float and two quay work vehicles follow assigned routes. They have no boarding or ownership interaction. Passenger seats remain unoccupied. The automated service pods use opaque sensor glazing.
+- The rover’s corner trim, glass highlights and tire contact darkening remain approximations. The shadow uses the scene depth buffer. The cockpit steering lines show steering input and do not predict obstacles. At rally speed the existing tire spray can break into visible dots. Extreme compression, fast tight turns and distant reflections need additional motion review.
+- The short stationary vehicle samples do not establish sustained performance across an entire lap. No physical gamepad was used in the Meridian automated checks.
+
 - The shore beyond the tram still shows a sharp transition. Distant offices are exterior geometry. The elevated wheel is a visible landmark. It has no docking interior.
 - The hero faces share base anatomy. Close-ups reveal collar and sleeve intersections, stylized hair, variable gaze and occasional exaggerated leans. The two-hand test samples palm targets during the transfer. It cannot establish collision-free fingers on every frame.
 - Rain exclusion uses bounded canopies. Waves, street and visor reflections approximate nearby lights, with no full scene reflection or hydrodynamic boat solver. The weather switch is available at home. The flight forecast takes over outside the apartment.

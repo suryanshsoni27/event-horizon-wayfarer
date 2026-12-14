@@ -102,7 +102,7 @@ def verify_return(checks):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.17.0/Event Horizon.app"
+        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.18.0/Event Horizon.app"
     )
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/firstlight-run")
     capture = parser.add_mutually_exclusive_group()

@@ -1,5 +1,7 @@
 using UnityEngine;
 using F = RoverMesh.Finish;
+using M = MotorPanels;
+using S = MotorPanels.Section;
 
 internal sealed partial class FirstLightCivicFurniture
 {
@@ -10,16 +12,15 @@ internal sealed partial class FirstLightCivicFurniture
         RearAxle = -.68f,
         FrontAxle = .64f,
         ContactRadius = .290f;
-    static readonly F FleetTeal = F(.23f, .52f, .53f, .27f, .50f, 0, -1),
-        FleetHoney = F(.85f, .55f, .21f, .23f, .52f, 0, -1),
+    static readonly F FleetTeal = M.Paint(0x19978d),
+        FleetHoney = M.Paint(0xf3a12b),
         Oyster = F(.82f, .80f, .68f, .27f, .50f, 0, -1),
         Graphite = F(.20f, .23f, .24f, .44f, .42f),
-        Sidewall = F(.19f, .20f, .195f, .025f, .32f),
+        Sidewall = M.Sidewall,
         Tread = F(.135f, .15f, .145f, .015f, .29f),
         Alloy = F(.54f, .59f, .58f, .67f, .46f),
         Webbing = F(.81f, .40f, .14f, .025f, .28f),
-        Linen = F(.57f, .59f, .46f, .008f, .22f),
-        Cushion = F(.23f, .27f, .265f, .015f, .28f);
+        Linen = F(.57f, .59f, .46f, .008f, .22f);
 
     static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
@@ -77,20 +78,12 @@ internal sealed partial class FirstLightCivicFurniture
                     Graphite,
                     Quaternion.Euler(21, 0, 0)
                 );
-            // Surface-mounted LED clusters have a dark bezel and a separate amber marker.
-            b.Box(V(s * .326f, .586f, .975f), V(.230f, .105f, .074f), Rubber);
-            b.Box(V(s * .331f, .589f, 1.013f), V(.147f, .046f, .013f), Lamp);
-            b.Box(V(s * .416f, .592f, 1.010f), V(.026f, .052f, .015f), Amber);
-            b.Box(V(s * .380f, .415f, -.987f), V(.19f, .102f, .054f), Graphite);
-            b.Box(V(s * .395f, .422f, -1.017f), V(.105f, .045f, .014f), Brake);
-            b.Box(V(s * .313f, .423f, -1.018f), V(.036f, .043f, .013f), Amber);
+            b.Box(V(s * .367f, .453f, -.987f), V(.212f, .15f, .054f), M.Carbon);
+            b.Box(V(s * .375f, .484f, -1.017f), V(.168f, .042f, .013f), Brake);
+            b.Box(V(s * .319f, .422f, -1.018f), V(.059f, .027f, .013f), Amber);
+            b.Bar(V(s * .14f, .302f, -.976f), V(s * .442f, .387f, -.959f), .027f, M.Satin, 8);
         }
-        b.Box(V(0, .365f, .994f), V(.86f, .092f, .076f), Rubber);
-        b.Box(V(0, .347f, -.984f), V(.90f, .083f, .068f), Rubber);
-        b.Box(V(0, .531f, .998f), V(.388f, .129f, .035f), Graphite);
-        for (int k = 0; k < 6; k++)
-            b.Box(V((k - 2.5f) * .055f, .532f, 1.019f), V(.013f, .078f, .011f), Iron);
-        CarrierCab(b, paint);
+        CarrierCab(b, paint, livery);
         CarrierLoad(b, livery, paint);
         return b;
     }
@@ -155,89 +148,201 @@ internal sealed partial class FirstLightCivicFurniture
             );
     }
 
-    static void CarrierCab(RoverMesh b, F paint)
+    // Autonomous working vehicles. The taller cold-chain pod wraps around a removable
+    // strapped crate. The line tender has a short cab so a loaded power reel clears it.
+    static void CarrierCab(RoverMesh b, F paint, int livery)
     {
-        // The forward compartment has a low step, the operator's inspection station, a
-        // rake to its windscreen and glazing separate from the pressed steelwork.
+        bool cold = livery == 0;
+        float top = cold ? 1.36f : 1.22f;
+        float rear = cold ? -.77f : -.024f;
+        float front = cold ? .317f : .398f;
+        Vector3 right = Vector3.right,
+            up = Vector3.up,
+            nose = Vector3.forward;
         b.Shell(
             new[]
             {
-                St(.438f, .625f, .672f, -.055f),
-                St(.464f, .625f, .688f, .12f),
-                St(.451f, .668f, .745f, .78f),
-                St(.392f, .655f, .712f, .887f),
+                St(.44f, .177f, .324f, .73f),
+                St(.544f, .155f, .347f, .91f),
+                St(.495f, .184f, .354f, 1.063f),
+                St(.378f, .24f, .314f, 1.112f),
             },
-            Graphite
+            M.Carbon
         );
         b.Shell(
             new[]
             {
-                St(.436f, 1.296f, 1.337f, -.099f),
-                St(.495f, 1.305f, 1.363f, -.015f),
-                St(.488f, 1.299f, 1.360f, .580f),
-                St(.444f, 1.285f, 1.326f, .696f),
+                St(.473f, .364f, .782f, .58f),
+                St(.556f, .324f, .725f, .863f),
+                St(.545f, .316f, .665f, 1.00f),
+                St(.446f, .397f, .578f, 1.075f),
             },
-            Oyster,
-            .14f
+            paint
         );
-        b.Box(V(0, .82f, -.021f), V(.84f, .30f, .063f), paint, Quaternion.Euler(3, 0, 0));
-        b.Box(V(0, .779f, .633f), V(.784f, .095f, .183f), Graphite, Quaternion.Euler(11, 0, 0));
-        b.Oval(V(-.10f, .685f, .215f), V(.48f, .094f, .37f), Cushion);
-        b.Box(V(-.10f, .814f, .089f), V(.421f, .271f, .103f), Cushion, Quaternion.Euler(-10, 0, 0));
-        b.Bar(V(-.12f, .765f, .625f), V(-.12f, .872f, .483f), .026f, Graphite, 8);
-        Vector3 steering = V(-.12f, .881f, .47f);
-        for (int k = 0; k < 16; k++)
-        {
-            Vector3 Rim(float a) =>
-                steering + V(.108f * Mathf.Cos(a), .069f * Mathf.Sin(a), -.083f * Mathf.Sin(a));
-            float a = k * Mathf.PI / 8;
-            b.Bar(Rim(a), Rim(a + Mathf.PI / 8), .012f, Rubber);
-            if (k % 5 == 0)
-                b.Bar(steering, Rim(a), .008f, Graphite);
-        }
-        b.Box(V(.235f, .848f, .61f), V(.19f, .105f, .035f), Rubber, Quaternion.Euler(-22, 0, 0));
-        b.Box(V(.235f, .850f, .585f), V(.15f, .068f, .009f), Sea, Quaternion.Euler(-22, 0, 0));
-        for (int s = -1; s <= 1; s += 2)
-        {
-            b.Bar(V(s * .441f, .727f, .816f), V(s * .450f, 1.297f, .611f), .028f, Graphite, 10);
-            b.Bar(V(s * .453f, .661f, -.021f), V(s * .450f, 1.309f, -.054f), .030f, Graphite, 10);
-            b.Bar(V(s * .455f, .778f, -.025f), V(s * .455f, .813f, .786f), .019f, Graphite, 8);
-            b.Bar(V(s * .456f, .679f, .054f), V(s * .459f, .803f, .059f), .018f, Alloy, 8);
-            b.Bar(V(s * .461f, 1.011f, .680f), V(s * .531f, 1.041f, .646f), .014f, Graphite);
-            b.Box(V(s * .539f, 1.046f, .652f), V(.045f, .106f, .071f), Graphite);
-            b.Box(V(s * .539f, 1.046f, .613f), V(.038f, .083f, .009f), Alloy);
-        }
-        b.Bar(V(-.44f, .753f, .814f), V(.44f, .753f, .814f), .022f, Graphite, 10);
-        // A wiper, passenger grab and roof marker give a human scale to the front-quarter view.
-        b.Bar(V(-.247f, .770f, .819f), V(.047f, 1.032f, .727f), .010f, Iron);
-        b.Bar(V(-.029f, .940f, .761f), V(.151f, 1.144f, .687f), .010f, Rubber);
-        b.Box(V(.324f, 1.316f, .639f), V(.087f, .026f, .037f), Amber);
-    }
-
-    static RoverMesh CarrierWindows()
-    {
-        var b = new RoverMesh();
-        b.Face(
-            V(-.442f, .751f, .817f),
-            V(.442f, .751f, .817f),
-            V(.449f, 1.298f, .611f),
-            V(-.449f, 1.298f, .611f),
-            Vector3.forward,
-            Oyster
+        b.Shell(
+            new[]
+            {
+                St(.494f, .395f, .611f, .976f),
+                St(.526f, .384f, .598f, 1.026f),
+                St(.446f, .417f, .56f, 1.093f),
+            },
+            M.Seam
         );
-        for (int s = -1; s <= 1; s += 2)
-        {
-            // Open side windows behind a quarter light expose the control station and through-view.
-            b.Face(
-                V(s * .454f, .809f, .510f),
-                V(s * .442f, .804f, .796f),
-                V(s * .449f, 1.296f, .611f),
-                V(s * .452f, 1.303f, .504f),
-                Vector3.right * s,
-                Oyster
+        for (int j = 0; j < 3; j++)
+            b.Bar(
+                V(-.188f, .425f + j * .043f, 1.10f),
+                V(.188f, .425f + j * .043f, 1.10f),
+                .01f,
+                M.Tub,
+                6
             );
+        b.Mark(V(0, .344f, 1.08f), right * .138f, up * .056f, livery, 3, M.Stencil);
+        b.Mark(V(0, .475f, -1.012f), -right * .174f, up * .076f, livery, 3, M.Stencil);
+        b.Shell(
+            new[]
+            {
+                St(.422f, .60f, .93f, -.07f),
+                St(.47f, .62f, top - .009f, .065f),
+                St(.488f, .66f, top, front),
+                St(.50f, .67f, .864f, .80f),
+                St(.437f, .682f, .724f, .884f),
+            },
+            M.Window,
+            .144f
+        );
+        if (cold)
+        {
+            b.Shell(
+                new[]
+                {
+                    St(.403f, .641f, 1.097f, -.963f),
+                    St(.524f, .632f, 1.261f, -.82f),
+                    St(.524f, .643f, 1.328f, -.379f),
+                    St(.528f, .64f, 1.324f, .038f),
+                    St(.462f, .657f, 1.268f, .13f),
+                },
+                M.Ceramic,
+                .138f
+            );
+            b.Box(V(0, .917f, -.956f), V(.732f, .358f, .049f), M.Tub);
+            b.Box(V(0, .921f, -.983f), V(.65f, .262f, .024f), paint);
+            for (int j = 0; j < 4; j++)
+                b.Bar(
+                    V(-.268f, .865f + j * .041f, -1.002f),
+                    V(.268f, .865f + j * .041f, -1.002f),
+                    .009f,
+                    M.Seam,
+                    6
+                );
         }
-        return b;
+        b.Shell(
+            new[]
+            {
+                St(.418f, top - .106f, top - .032f, rear - .048f),
+                St(.5f, top - .046f, top + .021f, rear + .044f),
+                St(.511f, top - .04f, top + .018f, front),
+                St(.439f, top - .063f, top + .007f, front + .101f),
+            },
+            cold ? paint : M.Carbon
+        );
+        b.Bar(
+            V(-.365f, top - .031f, front + .105f),
+            V(.365f, top - .031f, front + .105f),
+            .011f,
+            cold ? M.White : M.Signal,
+            8
+        );
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Vector3 point(float x, float y, float z) => V(s * x, y, z);
+            var outwards = right * s;
+            M.Wing(
+                b,
+                s,
+                paint,
+                paint,
+                M.Tub,
+                new S(-.951f, .353f, .527f, .597f, .675f),
+                new S(-.708f, .341f, .602f, .616f, .741f),
+                new S(-.054f, .327f, .572f, .562f, .772f),
+                new S(.598f, .315f, .608f, .612f, .788f),
+                new S(.822f, .277f, .611f, .565f, .738f),
+                new S(1.011f, .33f, .533f, .48f, .634f)
+            );
+            b.Bar(
+                point(.476f, top - .012f, front + .018f),
+                point(.493f, .79f, .832f),
+                .023f,
+                M.Carbon,
+                8
+            );
+            b.Bar(point(.483f, top - .033f, .026f), point(.499f, .71f, -.025f), .032f, paint, 8);
+            b.Bar(point(.471f, .573f, 1.078f), point(.272f, .572f, 1.11f), .016f, M.White, 8);
+            b.Bar(
+                point(.478f, .567f, 1.07f),
+                point(.493f, .441f, 1.064f),
+                .016f,
+                cold ? M.White : M.Signal,
+                8
+            );
+            b.Lens(point(.377f, .483f, 1.099f), nose, .041f, M.Satin, 12);
+            b.Lens(point(.377f, .483f, 1.103f), nose, .03f, M.White, 12);
+            M.Panel(
+                b,
+                outwards,
+                .061f,
+                M.Tub,
+                M.Seam,
+                point(.571f, .38f, -.263f),
+                point(.571f, .557f, -.293f),
+                point(.571f, .623f, -.188f),
+                point(.571f, .625f, .211f),
+                point(.571f, .395f, .267f)
+            );
+            b.Mark(
+                point(.575f, .493f, -.022f),
+                -s * nose * .192f,
+                up * .083f,
+                livery,
+                3,
+                M.Stencil
+            );
+            if (cold)
+            {
+                M.Panel(
+                    b,
+                    outwards,
+                    .041f,
+                    paint,
+                    M.Seam,
+                    point(.537f, .763f, -.767f),
+                    point(.537f, 1.17f, -.743f),
+                    point(.537f, 1.258f, -.354f),
+                    point(.537f, 1.243f, -.066f),
+                    point(.537f, .767f, -.13f)
+                );
+                b.Mark(
+                    point(.543f, .986f, -.435f),
+                    -s * nose * .248f,
+                    up * .126f,
+                    livery,
+                    3,
+                    M.Stencil
+                );
+                b.Bar(point(.541f, 1.165f, -.686f), point(.541f, 1.165f, -.18f), .012f, M.White, 6);
+            }
+            else
+            {
+                b.Bar(point(.494f, .705f, -.902f), point(.494f, 1.118f, -.061f), .03f, M.Carbon, 8);
+                b.Bar(point(.496f, .722f, -.902f), point(.496f, .783f, -.066f), .048f, paint, 8);
+            }
+        }
+        if (!cold)
+        {
+            b.Bar(V(-.414f, top + .052f, .125f), V(.414f, top + .052f, .125f), .045f, M.Tub, 8);
+            foreach (float x in new[] { -.324f, -.205f, .205f, .324f })
+                b.Lens(V(x, top + .052f, .167f), nose, .032f, M.Signal, 10);
+        }
     }
 
     static void CarrierLoad(RoverMesh b, int livery, F paint)

@@ -1,0 +1,117 @@
+{
+  "version": "0.18.0",
+  "platform": "macOS arm64, Apple M4 Metal, Unity 6000.6.10f1, URP 17.6.0",
+  "baseCommit": "ddcd259891b195b702344432692541a2370a21bb",
+  "contents": {
+    "Contents/MacOS/Event Horizon": "a9a0d8515de7af4a135eea097b6e1ac56eb79fb923f7e63f1e259ffa0b8e1fdf",
+    "Contents/Resources/Data/Managed/Assembly-CSharp.dll": "41da9d392c29181958a2b92104bd8315886e57c2ea277bdafbb807899ae52e73",
+    "Contents/Resources/Data/globalgamemanagers": "85a768e0eff788b739f54aea23d8a91aa760cf55e644876cfc4dd03938c6c5c0",
+    "Contents/_CodeSignature/CodeResources": "121f30547a68705f17aadd5f347393f6847e53f6925a4f2f853b93261c152b21",
+    "Contents/Resources/Data/resources.assets": "1a429834b0ea2fa9cc83177c096546b7ac44c4e18fe949cda864c1f56b3415eb",
+    "Contents/Resources/Data/resources.assets.resS": "9fa03dd796e1fb6adb8219428251cf34b0f98fbd4539971d0e903d4ce76a6b3a"
+  },
+  "unityTests": {
+    "edit": 14,
+    "play": 1
+  },
+  "packaged": {
+    "suites": {
+      "animation": 29,
+      "inhabited-worlds": 50,
+      "cinematic-art": 42,
+      "ecology": 49,
+      "head-pilot": 50,
+      "production": 33,
+      "voyager": 87,
+      "civilization": 64,
+      "game": 29,
+      "planet": 20,
+      "expanse": 33,
+      "surface": 33,
+      "cosmos": 28,
+      "input-controller": 51,
+      "input-campaign": 44,
+      "dawnport": 41,
+      "chronicles": 74,
+      "stormbreak": 66,
+      "race": 23,
+      "worlds": 17
+    },
+    "passed": 863,
+    "mode": "World art stills. Skips the film-only booster-separation check."
+  },
+  "controller": "Unity synthetic gamepad",
+  "rally": {
+    "inputs": 2065,
+    "gates": 17,
+    "place": 1,
+    "finishes": 1,
+    "wins": 1,
+    "lowestPlace": 2,
+    "highestPlace": 1,
+    "phase": "Finished",
+    "reason": "None",
+    "seconds": 85.79991912841797,
+    "firstLap": 42.4187126159668,
+    "secondLap": 42.34120559692383,
+    "travel": 1576.7039794921875,
+    "maxStep": 2.698455810546875,
+    "peakSpeed": 19.284944534301758,
+    "maxLateral": 4.661188125610352,
+    "minRivalSpeed": 11.558769226074219,
+    "maxRivalSpeed": 19.700000762939453,
+    "largestSteer": 1.0,
+    "firstPrizeAlloy": 125.0,
+    "firstPrizeScience": 20.0
+  },
+  "driver": {
+    "quay_signal_holds_actual_freight_and_reopens_after_pedestrians": true,
+    "staff_serves_a_queued_customer_and_porters_deliver_physical_loads": true,
+    "loaded_quay_resumes_exact_queue_vehicle_and_walking_positions": true,
+    "daylight_lunch_storm_cover_and_night_shift_reach_different_appointments": true,
+    "five_unique_quality_profiles_with_legacy_default": true,
+    "fresh_title_defaults_to_first_light": true,
+    "cross_wakes_at_saltglass_while_rover_is_parked": true,
+    "pilot_wears_articulated_tide_suit_and_embroidered_pack": true,
+    "saltglass_imported_settee": true,
+    "saltglass_imported_loungechair": true,
+    "saltglass_imported_parlourplant": true,
+    "shutters_respond_to_context_button": true,
+    "walk_and_collect_tide_ledger": true,
+    "walk_into_animated_lift": true,
+    "mid_lift_slot_survives_reload": true,
+    "options_freezes_local_clock_and_lift": true,
+    "lift_reaches_walkable_promenade": true,
+    "six_different_traffic_bodies_with_correct_wheel_stations": true,
+    "cross_quay_and_collect_recording": true,
+    "r1_frames_the_living_steward_across_the_counter": true,
+    "right_stick_returns_the_camera_to_free_exploration": true,
+    "walk_down_ramp_and_enter_deployed_rover": true,
+    "six_meridian_tires_on_the_raised_quay": true,
+    "parked_survey_coach_can_be_viewed_in_profile": true,
+    "r3_puts_the_player_at_the_harbour_driving_controls": true,
+    "driving_view": true,
+    "native_rover_drive_brake_and_disembark_at_berth": true
+  },
+  "visualChecks": {
+    "matchedFrames": 15,
+    "additionalFrames": 1,
+    "modelTriangles": [
+      40848,
+      45060
+    ],
+    "quayWheelContacts": [
+      0,
+      6
+    ]
+  },
+  "comparison": {
+    "release": "0.18.0",
+    "control": "0.17.0 with capture instrumentation",
+    "sha256": "f918f5ace0e00b80e64202c3be62c8435c231acbf87a2c8a35c4c068dac849ce"
+  },
+  "extendedTour": 108,
+  "legacy-private": 8,
+  "legacy-public": 8,
+  "lowMotorRoute": 27
+}

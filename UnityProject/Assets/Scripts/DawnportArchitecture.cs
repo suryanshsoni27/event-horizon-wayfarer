@@ -667,62 +667,32 @@ public sealed class DawnportArchitecture : IDisposable
         panel.AddComponent<MeshRenderer>().sharedMaterial = material;
     }
 
-    public Transform Vehicle(bool aerial)
+    public Transform Courier()
     {
         var batch = new FrontierArt.Batch();
-        if (aerial)
+        batch.Add(
+            ProductionGeometry.PressureHull,
+            Vector3.zero,
+            new Vector3(1.65f, 1.8f, 3.05f),
+            Ceramic
+        );
+        batch.Box(new Vector3(0, 0.14f, -0.25f), new Vector3(3.8f, 0.16f, 1.5f), Metal);
+        for (int side = -1; side <= 1; side += 2)
         {
             batch.Add(
                 ProductionGeometry.PressureHull,
-                Vector3.zero,
-                new Vector3(1.65f, 1.8f, 3.05f),
-                Ceramic
+                new Vector3(side * 1.56f, 0.02f, -0.14f),
+                new Vector3(0.76f, 0.8f, 1.75f),
+                Metal
             );
-            batch.Box(new Vector3(0, 0.14f, -0.25f), new Vector3(3.8f, 0.16f, 1.5f), Metal);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                batch.Add(
-                    ProductionGeometry.PressureHull,
-                    new Vector3(side * 1.56f, 0.02f, -0.14f),
-                    new Vector3(0.76f, 0.8f, 1.75f),
-                    Metal
-                );
-                batch.Box(
-                    new Vector3(side * 1.62f, -0.24f, -0.23f),
-                    new Vector3(0.37f, 0.095f, 0.54f),
-                    Cyan
-                );
-            }
-            batch.Box(new Vector3(0, 0.4f, 0.35f), new Vector3(0.78f, 0.32f, 1.32f), Glass);
-        }
-        else
-        {
-            batch.Box(new Vector3(0, 0.57f, 0), new Vector3(1.68f, 0.65f, 3.55f), Metal);
-            batch.Box(new Vector3(0, 1.2f, 0.95f), new Vector3(1.52f, 0.76f, 1.4f), Ceramic);
             batch.Box(
-                new Vector3(0, 1.35f, 1.59f),
-                new Vector3(1.33f, 0.47f, 0.12f),
-                Glass,
-                Quaternion.Euler(-15, 0, 0)
+                new Vector3(side * 1.62f, -0.24f, -0.23f),
+                new Vector3(0.37f, 0.095f, 0.54f),
+                Cyan
             );
-            batch.Box(new Vector3(0, 1.18f, -0.65f), new Vector3(1.44f, 1.05f, 1.59f), Amber);
-            batch.Box(new Vector3(0, 0.66f, 1.805f), new Vector3(1.47f, 0.10f, 0.095f), Cyan);
-            batch.Box(new Vector3(0, 0.67f, -1.805f), new Vector3(1.43f, 0.09f, 0.095f), Violet);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                batch.Box(
-                    new Vector3(side * 0.67f, 0.23f, 0),
-                    new Vector3(0.27f, 0.23f, 2.3f),
-                    Charcoal
-                );
-                batch.Box(
-                    new Vector3(side * 0.67f, 0.08f, 0),
-                    new Vector3(0.16f, 0.08f, 1.8f),
-                    Cyan
-                );
-            }
         }
-        return art.Render(Root, batch, aerial ? "Courier drone" : "Hover freight hauler");
+        batch.Box(new Vector3(0, 0.4f, 0.35f), new Vector3(0.78f, 0.32f, 1.32f), Glass);
+        return art.Render(Root, batch, "Courier drone");
     }
 
     public void SetDetail(float distance, int quality)

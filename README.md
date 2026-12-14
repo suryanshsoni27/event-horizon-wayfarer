@@ -4,15 +4,23 @@ An offline Unity space adventure with a native C++ flight and surface simulation
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
 
-## Needle Strait · local v0.17.0
+## Meridian 06 · local v0.18.0
+
+![Meridian 06 on the waterfront in First Light](docs/media/meridian-06.jpg)
+
+Choose **Begin First Light**. Check the two working vehicles at the café crossing, take Senn’s recording and board the six-wheel Meridian. Use the right stick to orbit it. Press **V** or **R3** to cycle between the driver’s seat, bonnet and chase camera. Watch the steering guide and the six suspension indicators as you drive to the berth.
+
+The Dawnport loop also carries a Gannet airport wagon, a Barge postal float, an [Oriel fastback](docs/media/meridian-oriel.jpg) and an Aster express. These are autonomous traffic. You can also drive the Meridian in **Race the Coast Cup**.
+
+The public download above remains v0.16.0. See [the local build and verification notes](IMPLEMENTATION_STATUS.md) and [M4 frame timings](PERFORMANCE_BUDGET.md).
+
+## Needle Strait · v0.17.0
 
 From **Begin First Light**, walk to the middle window in Saltglass House. Step onto the terrace and press **F3** or **D-pad Down** to bring in the storm. The same control clears the sky while you are still at home. Return to the ledger and lift as usual.
 
 At Daybreak, take Senn’s recording. Before getting into the rover, go up Lantern Steps to **03 Glassworks**. Press **E** or **R1** at the stop to ride with Daya. Work the glass press, look for your lens back at the station and return to the rover. This excursion is optional. You can also visit the works on the return missions outside the cargo and console stages.
 
 ![Needle Gate and the working harbor from Saltglass House](docs/media/needle-strait.jpg)
-
-The download above is the previous public release. This checkout builds the new route. See [implementation and controller checks](IMPLEMENTATION_STATUS.md) and [M4 frame timings](PERFORMANCE_BUDGET.md).
 
 ## Lantern Steps
 
@@ -51,6 +59,7 @@ Choose **Begin First Light** on an empty flight record, or select **First Light 
 |---|---|---|
 | Walk, look, run | WASD, mouse, Shift | Left stick, right stick, click left stick |
 | Pick up the ledger, call the lift, talk, board the cutter | E | R1 |
+| Cycle rover camera | V | R3 |
 | Drive, steer, reverse and brake | W, A/D, S, Space | R2, left stick, L2, Cross |
 | Park at the berth, step outside | Stop and press E or J | Stop and press R1 or Triangle |
 | Engage or release flight guidance | E | R1 |

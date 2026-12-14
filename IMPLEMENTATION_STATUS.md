@@ -1,6 +1,25 @@
 # Implementation status
 
-## Needle Strait · v0.17.0 local build
+## Meridian 06 · v0.18.0 local build
+
+Open `Build/Wayfarer 0.18.0/Event Horizon.app` on Apple Silicon. Start **Race the Coast Cup** to drive immediately, or **Begin First Light** to see the working waterfront. Take Senn’s recorder and board the rover. Press **V** or **R3** for the driver’s seat.
+
+- The four-seat rover has a redesigned hull, wheel arches, tread, recovery hardware, cockpit, lamp clusters and glazing. The instrument rail shows wheel travel, steering, gear, braking and speed. The six suspension samples use the driving surface on raised roads. At the same quay stop, the instrumented previous build reported zero contacts and this build reported six.
+- The four Dawnport traffic bodies and two quay service vehicles run on the existing routes. They remain autonomous. The three rival crews retain their competition shells with updated finishes. Construction occurs in the existing Orbit scene at runtime.
+- The [before and after measurements](PERFORMANCE_BUDGET.md) include GPU and frame-time percentiles. Open `archive/Wayfarer-v0.18.0-Motors.html` locally for 15 comparisons and the moving dashboard. The viewer embeds 31 original player frames. Exterior detail cameras share vehicle-relative offsets. The drive uses the current in-game camera in each build.
+- The [validation record](docs/validation/meridian-validation.json) covers 14 Edit Mode tests, one Play Mode test and 863 packaged assertions. The world-art suite used stills, so the film-only booster separation assertion was outside this run. The Low and Ultra motor routes each passed 27 checks with 16 vehicle views. Separately, the full story tour passed 108 checks and captured 55 views. Both pre-Lantern dispositions survived conversation and save reload. The rally crossed 17 gates and finished first over 1,577 m. The input device was a synthetic gamepad. The local app passed ad hoc signature verification and the [package scan](docs/validation/meridian-app-security-summary.json).
+
+Reproduce the motor route from the repository root. Provide the earlier instrumented run to make a local comparison. The standard v0.17 player predates the additional camera flag.
+
+```sh
+python3 tools/check_motors.py --profile --output evidence/motors/current
+python3 tools/check_motors.py --low --output evidence/motors/current-low
+python3 tools/check_motors.py --reuse --output evidence/motors/current --before evidence/motors/before --review evidence/motors/current-review.html
+```
+
+See [the current constraints](KNOWN_ISSUES.md) and [the next review](NEXT_SESSION.md).
+
+## Needle Strait · earlier v0.17.0 build
 
 Start **First Light**. The central Saltglass panel slides open as you approach. Toggle the coastal squall with **F3** or **D-pad Down** on either side of the door. Take the lift, cross to Daybreak and collect the recording. At the top of Lantern Steps, use **E** or **R1** at the Line 03 stop. Ride to Daybreak Glass with Daya, use the press and return. The installed lens stays lit. The original rover, cutter, relay, Umbra and return routes are still accessible.
 
@@ -30,7 +49,7 @@ The extended player run passed 108 checks with 55 gameplay views and 19 camera m
 
 The [packaged validation](docs/validation/needle-strait-validation.json) covers 864 distinct assertions across 20 reports. The first batch passed 846 before the optional planetary movie filled its scratch space. Planetary stills then passed all 17 assertions at 1920 × 1080. A motion capture of the same route at 960 × 540 passed all 18, including booster separation during the longer launch. This retry is separate from the 1080p comparison frames and profiling. See the [capture hashes](docs/validation/needle-strait-captures.json) and [arm64 package verification](docs/validation/needle-strait-package.json). The Mac app is signed locally with no Developer ID notarization.
 
-The local app is `Build/Wayfarer 0.17.0/Event Horizon.app`. Open `archive/Wayfarer-v0.17.0-Visual-Review.html` for 16 before-and-after pairs and 18 additional views. The review embeds 50 original player captures. The controller checks and capture tools are in the repository. The binary and full review stay local.
+The v0.17 app remains at `Build/Wayfarer 0.17.0/Event Horizon.app`. Open `archive/Wayfarer-v0.17.0-Visual-Review.html` for 16 before-and-after pairs and 18 additional views. The review embeds 50 original player captures. The controller checks and capture tools are in the repository. The binary and full review stay local.
 
 For current evidence see [the performance report](PERFORMANCE_BUDGET.md) and [remaining issues](KNOWN_ISSUES.md). The entries below describe earlier builds.
 

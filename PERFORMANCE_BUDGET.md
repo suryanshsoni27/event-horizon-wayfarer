@@ -1,5 +1,22 @@
 # Performance budget
 
+## Meridian 06 · M4 vehicle checks
+
+Apple M4, Metal, Ultra (quality 2), 1920 × 1080, 60 FPS cap. The control is the prior checkout with the capture path added. Both players ran the same scripted route with the other five game processes paused for measurement. Each stop used 45 warm-up frames and one 180-frame sample. The chase and cab measurements are parked. The separate moving capture exercises the instruments.
+
+| Stop | Build | FPS | Median ms | p95 | p99 | 1% low FPS | CPU ms | GPU ms | Draws | SetPass | M tris | MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Chase | v0.17 | 60.00 | 16.67 | 16.67 | 16.69 | 59.90 | 16.67 | 8.32 | 953 | 92 | 4.077 | 410.9 |
+| Chase | v0.18 | 60.00 | 16.67 | 16.67 | 16.68 | 59.80 | 16.67 | 8.54 | 946 | 97 | 4.079 | 408.6 |
+| Cab | v0.17 | 59.67 | 16.67 | 17.18 | 17.59 | 51.54 | 16.76 | 8.03 | 889 | 93 | 3.867 | 413.6 |
+| Cab | v0.18 | 59.70 | 16.67 | 17.23 | 17.59 | 53.33 | 16.75 | 8.25 | 885 | 99 | 3.911 | 410.0 |
+| Saltglass | v0.17 | 52.93 | 16.67 | 33.92 | 33.97 | 29.42 | 19.17 | 11.41 | 632 | 95 | 3.852 | 321.9 |
+| Saltglass | v0.18 | 52.93 | 16.67 | 33.36 | 33.40 | 29.84 | 19.17 | 11.61 | 632 | 95 | 3.852 | 322.8 |
+| Daybreak | v0.17 | 59.66 | 16.67 | 17.24 | 17.59 | 54.24 | 16.76 | 10.60 | 578 | 90 | 3.344 | 384.5 |
+| Daybreak | v0.18 | 60.00 | 16.67 | 16.67 | 16.69 | 59.92 | 16.67 | 10.73 | 585 | 90 | 3.383 | 381.5 |
+
+The detailed player vehicle grew from 40,848 to 45,060 triangles in the model counter. Both vehicle views cost about 0.22 ms more mean GPU time in this sample. Saltglass still missed the 16.67 ms budget regularly. These are single runs with live motion. The CPU sample includes pacing. Draws, SetPass and triangles are per-frame means for the whole scene. Memory is Unity’s allocated memory snapshot. The profiler reported no samples for GC or the render thread. See the [raw timing summaries](docs/validation/meridian-performance.json).
+
 ## Needle Strait · Apple M4
 
 Five older game players were running when this session began. Their state during the earlier v0.16 report is unknown. For a more useful comparison we temporarily paused five other Wayfarer processes on the same M4 and restored them after each session. The desktop remained active. The instrumented v0.16 control uses the same camera and timing code as the new build. The captures request the same lighting, position, lens and weather. Motion and simulation continue in both. The timing windows follow the ordinary route cameras, separately from the comparison captures.

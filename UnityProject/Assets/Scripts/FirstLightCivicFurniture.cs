@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 // Shared, low-draw-call PBR geometry. Signal lenses, brake lamps, four wheels and the counter
 // cup are driven by the same simulation that controls the right of way and the café orders.
@@ -30,8 +29,11 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
         Cargo = F(.57f, .38f, .23f, .10f, .30f);
     readonly FirstLightCivic city;
     readonly Transform root;
+
+    internal Transform Carrier(int i) => carts[i];
+
+    readonly MotorFootprint patches = new MotorFootprint(AxleX, .66f, ContactRadius, 2);
     readonly Transform[] carts = new Transform[2];
-    readonly Material fleetGlass;
     readonly MeshRenderer[] hulls = new MeshRenderer[2];
     readonly Transform[,] wheels = new Transform[2, 4];
     readonly GameObject[] indications = new GameObject[5];
@@ -53,11 +55,7 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
         {
             name = "Dawnport / transit enamel and service pottery",
         };
-        Finish.SetTexture("_FieldWear", Resources.Load<Texture2D>("WayfarerUI/FieldRoverCoating"));
-        fleetGlass = new Material(Resources.Load<Shader>("StormbreakGlazing"))
-        {
-            name = "Dawnport / laminated service cab glazing",
-        };
+        MotorPanels.Bind(Finish);
         Crossing();
         instruments[0] = Build("Glazed harbor cup", Mug(false));
         instruments[1] = Build("Steel pour pot", Mug(true));
@@ -109,7 +107,6 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
             );
         }
         var tires = Build("Harbour fleet / moulded radial and pressed rim", Wheel());
-        var panes = Build("Harbour fleet / wraparound cab windscreen", CarrierWindows());
         for (int i = 0; i < 2; i++)
         {
             carts[i] = Part(
@@ -117,11 +114,8 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
                 Build("Port tractor coachwork " + i, Vehicle(i)),
                 root
             );
+            patches.Place(carts[i], -.004f);
             hulls[i] = carts[i].GetComponent<MeshRenderer>();
-            var windows = Part("Windscreen and quarter lights", panes, carts[i])
-                .GetComponent<MeshRenderer>();
-            windows.sharedMaterial = fleetGlass;
-            windows.shadowCastingMode = ShadowCastingMode.Off;
             for (int j = 0; j < 4; j++)
             {
                 wheels[i, j] = Part("Articulated wheel", tires, carts[i]);
@@ -213,7 +207,7 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
             );
             walk.Bar(
                 lamp - Vector3.up * .015f,
-                lamp + new Vector3(.080f, -.135f, 0),
+                lamp + new Vector3(.080f, -0.135f, 0),
                 .017f,
                 Green,
                 8
@@ -384,7 +378,7 @@ internal sealed partial class FirstLightCivicFurniture : System.IDisposable
             Object.Destroy(root.gameObject);
         foreach (var m in meshes)
             Object.Destroy(m);
+        patches.Dispose();
         Object.Destroy(Finish);
-        Object.Destroy(fleetGlass);
     }
 }

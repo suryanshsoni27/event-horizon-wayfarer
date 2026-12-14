@@ -843,7 +843,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             var person = i == 0 ? crew : buddies[i - 1];
             person.gameObject.SetActive(true);
             person.localScale = Vector3.one * .90f;
-            Vector3 local = new Vector3(i % 2 == 0 ? -.53f : .53f, 1.13f, i < 2 ? .57f : -.82f);
+            Vector3 local = new Vector3(i % 2 == 0 ? -.53f : .53f, .924f, i < 2 ? .57f : -.82f);
             person.position = vehicle.TransformPoint(local);
             person.rotation = vehicle.rotation * Quaternion.Euler(0, 180, 0);
             if (i > 0)

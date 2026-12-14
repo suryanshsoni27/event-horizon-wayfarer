@@ -9,6 +9,7 @@ internal sealed partial class RoverVehicleArt : IDisposable
 {
     static RoverVehicleArt library;
     int users;
+    public readonly MotorFootprint footprint = new MotorFootprint(1.80f, 1.35f, .52f, 3);
     readonly List<Mesh> owned = new List<Mesh>();
     readonly Mesh[] bodies = new Mesh[4],
         wheels = new Mesh[2],
@@ -49,9 +50,9 @@ internal sealed partial class RoverVehicleArt : IDisposable
     static readonly F[] color =
     {
         Coat(0xe0b456, .25f, .51f),
-        Coat(0x3174ad, .25f, .56f),
-        Coat(0xc15c33, .23f, .42f),
-        Coat(0x80c8ac, .20f, .58f),
+        MotorPanels.Paint(0x2f6ac1),
+        MotorPanels.Paint(0xe85521),
+        MotorPanels.Paint(0x61d5b1),
     };
 
     static Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
@@ -71,8 +72,9 @@ internal sealed partial class RoverVehicleArt : IDisposable
     {
         paint = new Material(Resources.Load<Shader>("RoverCoachwork"));
         paint.SetTexture("_Marks", Resources.Load<Texture2D>("WayfarerUI/CoastRoverMarks"));
-        paint.SetTexture("_FieldWear", Resources.Load<Texture2D>("WayfarerUI/FieldRoverCoating"));
+        MotorPanels.Bind(paint);
         window = new Material(Resources.Load<Shader>("StormbreakGlazing"));
+        window.SetFloat("_VehicleGlass", 1);
         var b = new RoverMesh();
         b.Bar(P(-.21f, 0, 0), P(0, 0, 1), .049f, graphite);
         b.Bar(P(.21f, 0, 0), P(0, 0, 1), .049f, graphite);
@@ -96,20 +98,7 @@ internal sealed partial class RoverVehicleArt : IDisposable
         b.Bar(Vector3.zero, Z, .039f, chrome, 8);
         piston = Save(b, "Polished damper piston");
         b = new RoverMesh();
-        for (int i = 0; i < 14; i++)
-        {
-            float a = i * Mathf.PI / 7,
-                c = (i + 1) * Mathf.PI / 7;
-            b.Bar(
-                P(Mathf.Cos(a) * .19f, Mathf.Sin(a) * .19f, 0),
-                P(Mathf.Cos(c) * .19f, Mathf.Sin(c) * .19f, 0),
-                .019f,
-                black,
-                5
-            );
-        }
-        b.Bar(-X * .17f, X * .17f, .023f, alloy);
-        b.Bar(Vector3.zero, -Y * .17f, .022f, alloy);
+        MeridianYoke(b);
         steeringRim = Save(b, "Yoke / steering control");
     }
 
@@ -669,6 +658,7 @@ internal sealed partial class RoverVehicleArt : IDisposable
             return;
         foreach (var m in owned)
             UnityEngine.Object.Destroy(m);
+        footprint.Dispose();
         UnityEngine.Object.Destroy(paint);
         UnityEngine.Object.Destroy(window);
         library = null;

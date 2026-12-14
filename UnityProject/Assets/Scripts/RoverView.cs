@@ -12,10 +12,20 @@ public sealed class RoverView : MonoBehaviour
     readonly Transform[] arms = new Transform[6],
         dampers = new Transform[6],
         pistons = new Transform[6];
+    internal delegate bool RoadSample(
+        PlanetExpedition.Planet planet,
+        Vector3 point,
+        out Vector3 floor,
+        out Vector3 up
+    );
+    internal RoadSample RoadSampler { private get; set; }
     readonly float[] travel = new float[6];
     readonly Dictionary<Renderer, bool> flightRenderers = new Dictionary<Renderer, bool>();
     readonly List<Renderer> search = new List<Renderer>();
     readonly MaterialPropertyBlock lamps = new MaterialPropertyBlock();
+    static readonly int LeftId = Shader.PropertyToID("_TravelL"),
+        RightId = Shader.PropertyToID("_TravelR");
+    static readonly int DriveId = Shader.PropertyToID("_Drive");
     static readonly int BrakeId = Shader.PropertyToID("_Brake"),
         ReverseId = Shader.PropertyToID("_Reverse"),
         WetId = Shader.PropertyToID("_Wet");
@@ -26,7 +36,8 @@ public sealed class RoverView : MonoBehaviour
         windshieldWiper;
     float surveyPhase,
         wiperPhase = 1;
-    MeshRenderer shell;
+    MeshRenderer shell,
+        contactShade;
     Light headlight;
     TextMesh dash;
     Material dashInk;
@@ -95,6 +106,7 @@ public sealed class RoverView : MonoBehaviour
         built = true;
         art = RoverVehicleArt.Acquire();
         bool player = id == 0;
+        contactShade = art.footprint.Place(transform, -.95f);
         deck = Node(transform, "Sprung chassis / cabin");
         shell = Surface(deck, art.Body(id), art.paint);
         var panes = Surface(
@@ -112,16 +124,16 @@ public sealed class RoverView : MonoBehaviour
             windshieldWiper.localPosition = RoverVehicleArt.WiperSocket;
             Surface(windshieldWiper, art.Wiper(), art.paint);
             yoke = Node(deck, "Driver steering wheel");
-            yoke.localPosition = new Vector3(-.53f, 1.19f, .97f);
+            yoke.localPosition = new Vector3(-.53f, 1.056f, .974f);
             Surface(yoke, art.steeringRim, art.paint);
             dash = Node(deck, "Driver / digital speedometer").gameObject.AddComponent<TextMesh>();
             dash.transform.SetLocalPositionAndRotation(
-                new Vector3(-.07f, 1.22f, 1.147f),
+                new Vector3(-.066f, 1.219f, 1.136f),
                 Quaternion.Euler(15, 0, 0)
             );
             dash.font = Resources.Load<Font>("WayfarerUI/BarlowCondensed-SemiBold");
             dash.fontSize = 64;
-            dash.characterSize = .016f;
+            dash.characterSize = .0118f;
             dash.anchor = TextAnchor.MiddleCenter;
             dash.color = new Color(.47f, .97f, .88f);
             var display = dash.GetComponent<MeshRenderer>();
@@ -139,7 +151,7 @@ public sealed class RoverView : MonoBehaviour
             headlight.spotAngle = 65;
             headlight.innerSpotAngle = 34;
             headlight.shadows = LightShadows.None;
-            headlight.transform.localPosition = new Vector3(0, .52f, 2.13f);
+            headlight.transform.localPosition = new Vector3(0, .47f, 2.86f);
             headlight.transform.localRotation = Quaternion.Euler(8, 0, 0);
             CreateTrail();
         }
@@ -295,6 +307,10 @@ public sealed class RoverView : MonoBehaviour
                 Quaternion.LookRotation(RoverVehicleArt.WiperAxis, Vector3.up)
                 * Quaternion.AngleAxis(Mathf.Lerp(-76f, 5f, wipe), Vector3.forward);
         }
+        // Quay asphalt and race decking can be metres above the native terrain.
+        // Use the very same road resolver used for longitudinal forces.
+        var planet =
+            terrain != null && RoadSampler != null ? terrain.Nearest(transform.position) : null;
         ContactWheels = 0;
         SuspensionTravel = 0;
         for (int i = 0; i < 6; i++)
@@ -302,10 +318,17 @@ public sealed class RoverView : MonoBehaviour
             int side = i % 2 == 0 ? -1 : 1;
             var stored = new Vector3(anchors[i].x * .35f, -.055f, anchors[i].z * .68f);
             Vector3 p = Vector3.Lerp(stored, anchors[i], t);
-            float offset =
-                terrain != null
-                    ? Mathf.Clamp(.52f - terrain.Alt(transform.TransformPoint(p)), -.21f, .23f)
-                    : 0;
+            float offset = 0;
+            if (terrain != null)
+            {
+                Vector3 point = transform.TransformPoint(p);
+                float clearance =
+                    planet != null
+                    && RoadSampler(planet, point, out Vector3 road, out Vector3 roadUp)
+                        ? Vector3.Dot(point - road, roadUp.normalized)
+                        : terrain.Alt(point);
+                offset = Mathf.Clamp(.52f - clearance, -.21f, .23f);
+            }
             travel[i] = Mathf.Lerp(travel[i], offset * t, follow);
             p.y += travel[i];
             SuspensionTravel = Mathf.Max(SuspensionTravel, Mathf.Abs(travel[i]));
@@ -341,6 +364,7 @@ public sealed class RoverView : MonoBehaviour
             Span(dampers[i], top, join, t);
             Span(pistons[i], join, axle, t);
         }
+        contactShade.enabled = t > .91f && ContactWheels >= 2;
         BrakeLamps = braking && t > .70f;
         lamps.SetFloat(BrakeId, BrakeLamps ? 1 : 0);
         lamps.SetFloat(ReverseId, speed < -.3f ? 1 : 0);
@@ -350,6 +374,15 @@ public sealed class RoverView : MonoBehaviour
                 : surface == 2 ? .23f
                 : 0
         );
+        if (id == 0)
+        {
+            lamps.SetFloat(DriveId, Mathf.Clamp01(Mathf.Abs(speed) / 22.5f));
+            lamps.SetVector(
+                LeftId,
+                new Vector4(travel[0], travel[2], travel[4], SteerDegrees / 32)
+            );
+            lamps.SetVector(RightId, new Vector4(travel[1], travel[3], travel[5], 0));
+        }
         shell.SetPropertyBlock(lamps);
         if (headlight != null)
             headlight.enabled = quality > 0 && fraction > .75f;

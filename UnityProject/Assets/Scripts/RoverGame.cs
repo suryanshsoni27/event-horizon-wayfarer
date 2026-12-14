@@ -36,6 +36,7 @@ public sealed partial class DefenseGame
         root.transform.SetParent(rocket, false);
         roverView = root.AddComponent<RoverView>();
         roverView.Build();
+        roverView.RoadSampler = SampleDrivenRoad;
     }
 
     void ResetRover()
@@ -444,8 +445,8 @@ public sealed partial class DefenseGame
         {
             Vector3 eye =
                 roverCameraMode == 1
-                    ? new Vector3(-0.53f, 1.60f, 0.36f)
-                    : new Vector3(0, 0.96f, 1.59f);
+                    ? new Vector3(-.53f, 1.506f, .291f)
+                    : new Vector3(0, 1.03f, 1.85f);
             Quaternion view =
                 shipRotation
                 * Quaternion.Euler(
