@@ -2,6 +2,8 @@
 
 | In the playable slice | Next production asset |
 |---|---|
+| Glass Coast towers, piers, porters and cars | District-specific storefronts, street props, four-seat car interiors, close-up driver poses and animated unloading. |
+| Echo Point, Nivalis, Umbra and Pelagos | Artist-directed orbital cloud volumes, sunlit ring particles and more detailed eclipse shadows. |
 | Meridian shell, running gear, four-place cab and six working traffic designs | Sculpted door returns, compression boots, underside wiring and baked wear at service edges. Add seated passenger variants for the city fleet. |
 | Saltglass terrace, ferry galleries, tide towers, glazed tram, foundry and press | Artist-authored waterfront transitions, service entrances and worker animations |
 | Fitted grooms and clothes, tinted visor, shared cell grips and time-aligned mouth curves | Unique actor head sculpts with corrective shapes, groom and cloth LODs, matched two-person performance capture and finger polish |

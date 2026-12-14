@@ -79,7 +79,9 @@ public sealed partial class DefenseGame
             simSeconds,
             dt,
             storm,
-            FirstLightHere ? FirstLightFront : -1,
+            FirstLightHere ? FirstLightFront
+                : GlassSession && GlassDriving ? CoastForecast
+                : -1,
             FirstLightSheltered,
             firstQuay != null
                 && FirstLightActive

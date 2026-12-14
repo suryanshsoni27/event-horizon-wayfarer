@@ -1,6 +1,9 @@
 # Known issues and scope
 
-- The three road cars, postal float and two quay work vehicles follow assigned routes. They have no boarding or ownership interaction. Passenger seats remain unoccupied. The automated service pods use opaque sensor glazing.
+- The road expansion is on Pelagos. The 14.55 km figure is the sum of unique centreline distances in the chart. Driving between apron markers covered 13.94 km over 20 separately staged runs. Freestanding buildings repeat modules and most are scenery. The freight transfer uses a stop interaction. Six animated workers serve the closest gallery. The other locations do not each run a full population simulation.
+- The three playable road cars share the native rover controller with different speeds, acceleration and wheel geometry. They use exterior, roof and nose views. The Meridian retains its detailed driver cabin. The postal float and quay vehicles remain automated. The following assist cannot prevent every collision or traffic overlap.
+- Nivalis’s ice bands are optical. Cloud layers, city lights and spiral dust are shader approximations. The parked telescope suspends the driving simulation. Frame-time spikes still need work.
+- The Mac app uses a local ad hoc signature. Use a temporary QA output folder when starting via Launch Services. A run writing a backup link in Desktop stalled. The same test passed with system temporary storage. Ordinary play uses Unity’s application data folder.
 - The rover’s corner trim, glass highlights and tire contact darkening remain approximations. The shadow uses the scene depth buffer. The cockpit steering lines show steering input and do not predict obstacles. At rally speed the existing tire spray can break into visible dots. Extreme compression, fast tight turns and distant reflections need additional motion review.
 - The short stationary vehicle samples do not establish sustained performance across an entire lap. No physical gamepad was used in the Meridian automated checks.
 

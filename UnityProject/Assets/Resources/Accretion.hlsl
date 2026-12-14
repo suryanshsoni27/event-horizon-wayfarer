@@ -41,9 +41,9 @@ float4 AccretionGas(float r, float azimuth, float lineOfSight, float viewHeight,
     float temperature = pow(radiusFraction, .75) * pow(max(.0001, 1 - sqrt(radiusFraction)), .25);
     float observed = temperature * doppler * (.9 + .19 * lumps + .13 * striae);
     float3 heat =
-        lerp(float3(.90, .10, .018), float3(1.52, .52, .115), smoothstep(.13, .38, observed));
-    heat = lerp(heat, float3(2.20, 1.53, .72), smoothstep(.29, .49, observed));
-    heat = lerp(heat, float3(2.55, 2.40, 2.08), smoothstep(.48, .65, observed));
+        lerp(float3(1.28, .062, .006), float3(1.78, .36, .046), smoothstep(.13, .38, observed));
+    heat = lerp(heat, float3(2.44, 1.18, .205), smoothstep(.29, .49, observed));
+    heat = lerp(heat, float3(2.71, 2.41, 1.82), smoothstep(.48, .65, observed));
     float optical = taper * (.46 + 1.15 * lumps) / max(.32, abs(viewHeight));
     float alpha = 1 - exp(-optical * 1.42);
     float power = pow(doppler, 3) * (.46 + 2.08 * lumps + .89 * striae) * pow(radiusFraction, 1.15);
@@ -53,6 +53,8 @@ float4 AccretionGas(float r, float azimuth, float lineOfSight, float viewHeight,
     float flare = knot * inner * max(0., eddy);
     float3 radiance = heat * power * (.79 + .17 * striae + .31 * flare);
     radiance += float3(.25, .095, .025) * inner * (.15 + .77 * striae);
+    float wisps = pow(saturate(.48 + .52 * sin(winding * 164. + eddy * 1.7 + 5. * gas.g)), 6.);
+    radiance += resolved * float3(1.75, .46, .059) * wisps * (.31 + lumps) * (.46 + inner);
     radiance /= 1. + max(0., radiance - 2.5) * .095;
     return float4(radiance, alpha);
 }

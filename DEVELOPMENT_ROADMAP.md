@@ -2,6 +2,8 @@
 
 | Priority | Playable milestone | Acceptance condition |
 |---|---|---|
+| Local v0.19 | Glass Coast and Echo Point | Complete a bridge delivery, switch cars, use all five live views and reload independently. |
+| Next | Distinct inland destinations | Give Solstice and White Salt walkable interiors and different jobs. Test street-to-building contact and frame time at speed. |
 | Shipped | First Light on Pelagos | The packaged game completes both endings from the apartment via the lift, café, rover, cutter, relay and Umbra. A saved lift resumes in motion. Measurements and captures are linked from the implementation status. |
 | Shipped | Tide Service waterfront | Play the face-to-face handoff, visit the market and drive the rebuilt Survey 06 through the port. Compare the published frames on both releases. |
 | Shipped | Lantern Steps | Return on both decisions, carry the cell or reel, restore the clinic or receiver, talk to Senn, and reload to hear the local response. |

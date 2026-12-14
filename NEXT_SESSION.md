@@ -1,8 +1,8 @@
 # Next session
 
-The current local build is Meridian 06 v0.18.0. The pre-vehicle checkpoint is `checkpoint/needle-v017-ddcd259`. Open `archive/Wayfarer-v0.18.0-Motors.html` and repeat `python3 tools/check_motors.py --profile` against the current player.
+The latest local player is `Build/Wayfarer 0.19.0/Event Horizon.app`. The pre-work checkpoint is `checkpoint/meridian-v018-7316092`. See [Glass Coast controls](IMPLEMENTATION_STATUS.md) and [test results](docs/validation/glass-coast.json). The public Mac release is still v0.16.0.
 
-First follow a full Coast Cup lap in the driver’s seat, then review the outside front wheel at full steering lock and maximum travel. Record a close view of the back of each city vehicle in a turn. Check the cockpit scale on a physical controller and inspect the live brake and reverse lamps. Continue the waterfront and character work below.
+Use a physical DualSense to collect the Tidegate job, overtake on Sound Bridge, deliver at Calder Quay and return from the observatory. Follow the alternate line through West Market. Check merging traffic and car-to-curb contact at speed. Capture a clean moving M4 profile before scaling up the districts. Prioritize distinct interiors and on-foot work at Solstice and White Salt.
 
 Open [the current status](IMPLEMENTATION_STATUS.md), [known issues](KNOWN_ISSUES.md) and [M4 timings](PERFORMANCE_BUDGET.md). The untouched base for the visual pass is `checkpoint/lantern-v016-f625724`. Keep the live Orbit game and existing save slots.
 

@@ -544,7 +544,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             clouds.GetComponent<MeshFilter>().sharedMesh = ShellMesh();
             Destroy(clouds.GetComponent<Collider>());
             clouds.transform.SetParent(root.transform, false);
-            clouds.transform.localScale = Vector3.one * (radius + radius * .16f) * 2;
+            clouds.transform.localScale = Vector3.one * (radius + radius * .021f) * 2;
             var cm = new Material(Shader.Find("Orbit/Clouds"));
             cm.SetFloat("_Seed", (float)body.seed);
             cm.SetFloat(
@@ -583,6 +583,8 @@ public sealed class PlanetExpedition : MonoBehaviour
         foreach (var r in root.GetComponentsInChildren<Renderer>())
             if (r.name == "Weather / moving cloud layer")
                 entry.owned.Add(r.sharedMaterial);
+        if (key == "S0P2" && radius > 100)
+            NivalisRings.Attach(root, radius);
         planets.Add(entry);
         if (key == "HOME" && radius > 100)
             entry.headland = DawnportHeadlandView.Attach(entry);
@@ -832,7 +834,7 @@ public sealed class PlanetExpedition : MonoBehaviour
             jump = true;
     }
 
-    public void SeatCrew(Transform vehicle, float deployment)
+    public void SeatCrew(Transform vehicle, float deployment, bool compact = false)
     {
         if (OnFoot)
             return;
@@ -844,6 +846,11 @@ public sealed class PlanetExpedition : MonoBehaviour
             person.gameObject.SetActive(true);
             person.localScale = Vector3.one * .90f;
             Vector3 local = new Vector3(i % 2 == 0 ? -.53f : .53f, .924f, i < 2 ? .57f : -.82f);
+            if (compact)
+            {
+                person.localScale = Vector3.one * .69f;
+                local = new Vector3(local.x * .78f, -.48f, local.z * .86f);
+            }
             person.position = vehicle.TransformPoint(local);
             person.rotation = vehicle.rotation * Quaternion.Euler(0, 180, 0);
             if (i > 0)

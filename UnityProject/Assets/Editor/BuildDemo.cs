@@ -210,7 +210,7 @@ public static class BuildDemo
             if (changed)
                 importer.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion = "0.18.0";
+        PlayerSettings.bundleVersion = "0.19.0";
         PlayerSettings.enableFrameTimingStats = true;
         PlayerSettings.companyName = "Orbital Field Lab";
         PlayerSettings.productName = "Event Horizon";
@@ -275,7 +275,26 @@ public static class BuildDemo
                 new System.Xml.Linq.XElement("key", "NSCameraUseContinuityCameraDeviceType"),
                 new System.Xml.Linq.XElement("true")
             );
-        plist.Save(info);
+        // Mono serializes an empty internal DTD subset as "[]", rejected by
+        // Apple's property-list reader even when direct execution still works.
+        plist.DocumentType?.Remove();
+        using (
+            var outputPlist = new System.IO.StreamWriter(
+                info,
+                false,
+                new System.Text.UTF8Encoding(false)
+            )
+        )
+            plist.Save(outputPlist);
+        var validation = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("/usr/bin/plutil", "-lint \"" + info + "\"")
+            {
+                UseShellExecute = false,
+            }
+        );
+        validation.WaitForExit();
+        if (validation.ExitCode != 0)
+            throw new System.Exception("macOS could not parse the player's Info.plist.");
         // Re-apply a local ad-hoc signature after the Info.plist capability update.
         var signing = System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo(

@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+A courier run should connect the scale of an individual delivery to the scale of the system. Start among the porters at Tidegate. Cross the shipping channel under the copper stays. Park at the next exchange and use Echo Point to look back at the planet that carries the road.
+
 Dawnport’s vehicles should tell you who is travelling and what they carry. The airport wagon has a fare light, the line crew leaves its cable drum exposed and the courier shields its cold load. The wider six-wheel Meridian takes four people from the quay to the cutter. Its lamps and orange recovery fittings give the crew a way to find it through the rain.
 
 At dawn the arch of Needle Gate lines up with the window in Saltglass House. The same arch stays visible from the café, through a tram window and on the way out of port. Keep that line clear as the coast grows.

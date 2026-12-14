@@ -179,7 +179,11 @@ public sealed partial class FirstLightQuay
                 w = RoadWidth(x);
             for (int sign = -1; sign <= 1; sign += 2)
             {
-                if (Mathf.Abs(x + 53) < 6 || Mathf.Abs(x - 7) < 6)
+                if (
+                    Mathf.Abs(x + 53) < 6
+                    || Mathf.Abs(x - 7) < 6
+                    || (sign > 0 && Mathf.Abs(x + 4) < 9)
+                )
                     continue;
                 Vector3 a = At(x, z + sign * (w + .19f)),
                     b = At(x + 1.90f, RoadCenter(x + 1.90f) + sign * (RoadWidth(x + 1.90f) + .19f));
@@ -200,6 +204,8 @@ public sealed partial class FirstLightQuay
         }
         for (int j = 0; j < 4; j++)
         {
+            if (j == 3)
+                continue;
             float x = -43 + j * 13.2f,
                 z = RoadCenter(x) + RoadWidth(x) + 2.41f;
             var p = Native(x - Anchor.x, z - Anchor.y);

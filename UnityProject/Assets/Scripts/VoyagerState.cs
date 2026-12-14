@@ -55,6 +55,7 @@ public sealed class VoyagerState
     public Crisis crisis = new Crisis();
     public DawnportJobs.Progress dawnport;
     public FirstLightCampaign firstLight;
+    public CoastLog coast;
     public StormbreakRun stormbreak;
     public RallyRecord rally;
     public bool umbraSurvey,
@@ -621,6 +622,7 @@ public sealed class VoyagerState
             || !dawnport.Validate()
             || !stormbreak.Validate()
             || !rally.Validate()
+            || (coast != null && !coast.Valid())
             || umbraPlate < 0
             || umbraPlate > 3
             || umbraSurvey && umbraPlate >= 3

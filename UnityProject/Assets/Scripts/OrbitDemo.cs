@@ -318,6 +318,7 @@ public class OrbitDemo : MonoBehaviour
         quad.transform.localPosition = Vector3.forward;
         float height = 2 * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f);
         quad.transform.localScale = new Vector3(height * cam.aspect, height, 1);
+        Shader.SetGlobalTexture("_SiderealFlow", Resources.Load<Texture2D>("SiderealFlow"));
         Shader.SetGlobalTexture("_WayfarerAccretion", Resources.Load<Texture2D>("AccretionFlow"));
         rayMaterial = new Material(Shader.Find("Orbit/Schwarzschild"));
         quad.GetComponent<Renderer>().sharedMaterial = rayMaterial;

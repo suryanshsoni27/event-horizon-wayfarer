@@ -21,6 +21,7 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        ClearViaduct();
         ClearFirstLight();
         ClearCoast();
         if (rallyMap != null)
@@ -112,6 +113,8 @@ public sealed partial class DefenseGame
             flightWeather == null ? 0 : flightWeather.Intensity,
             FirstLightQuayAvailable ? voyager.firstLight.LocalMinutes : -1
         );
+        if (GlassSession && Passage?.beat == FirstLightBeat.Unstarted && firstQuay != null)
+            firstQuay.Tick(dt, 1, 1, 1, flightWeather?.Intensity ?? 0);
         if (Passage?.beat == FirstLightBeat.Complete && firstQuay != null)
         {
             float weather = flightWeather?.Intensity ?? 0;

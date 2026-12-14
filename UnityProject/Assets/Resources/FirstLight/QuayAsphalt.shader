@@ -46,6 +46,7 @@ Shader "Orbit/Quay Asphalt"
                 float3 n : TEXCOORD1;
                 float2 road : TEXCOORD2;
                 float width : TEXCOORD3;
+                float junction : TEXCOORD4;
             };
             V vert(A a)
             {
@@ -55,6 +56,7 @@ Shader "Orbit/Quay Asphalt"
                 o.n = TransformObjectToWorldNormal(a.n);
                 o.road = a.uv;
                 o.width = a.profile.x;
+                o.junction = a.profile.y;
                 return o;
             }
             half4 frag(V i) : SV_Target
@@ -91,7 +93,13 @@ Shader "Orbit/Quay Asphalt"
                 float stripe = 1 - smoothstep(.065 - aa, .065 + aa, abs(rim + .31));
                 float dash = (1 - smoothstep(.072 - aa, .072 + aa, abs(across))) *
                              (1 - smoothstep(.22, .25, abs(frac(metre / 7.5) - .5)));
-                float wear = saturate(.34 + grit * 1.42 + chips * .96);
+                float wear = saturate(.34 + grit * 1.42 + chips * .96) * (1 - i.junction);
+                float joints = 1 - smoothstep(.022, .052 + aa, abs(frac(metre / 32) - .5) * 32);
+                base *= 1 - .42 * joints;
+                float ribs = smoothstep(.6, .86, frac(metre * 1.6));
+                base *= 1 - .24 * ribs * (1 - smoothstep(.09, .17, abs(rim + .59)));
+                float cats = (1 - smoothstep(.07, .1 + aa, abs(across))) *
+                             (1 - smoothstep(.08, .12 + aa, abs(frac(metre / 7.5) - .1) * 7.5));
                 base = lerp(base, float3(.86, .84, .70), stripe * wear);
                 base = lerp(base, float3(.91, .62, .23), dash * wear);
                 float wet = WeatherAt(i.w);
@@ -100,6 +108,7 @@ Shader "Orbit/Quay Asphalt"
                 s.smoothness = lerp(.24 + grit * .08 + seam * .16, .47 + .23 * deposit + .13 * laid, wet);
                 s.normalTS = half3(0, 0, 1);
                 s.occlusion = 1;
+                s.emission = half3(1, .69, .28) * cats * wear;
                 s.alpha = 1;
                 InputData d = (InputData)0;
                 d.positionWS = i.w;

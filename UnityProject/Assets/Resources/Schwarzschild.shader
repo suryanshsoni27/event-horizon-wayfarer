@@ -28,6 +28,7 @@ Shader "Orbit/Schwarzschild"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Accretion.hlsl"
+            #include "Sidereal.hlsl"
             struct A
             {
                 float4 positionOS : POSITION;
@@ -35,7 +36,7 @@ Shader "Orbit/Schwarzschild"
             struct V
             {
                 float4 positionCS : SV_POSITION;
-                float3 world : TEXCOORD0;
+                float3 sight : TEXCOORD0;
             };
             struct O
             {
@@ -47,8 +48,11 @@ Shader "Orbit/Schwarzschild"
             V vert(A i)
             {
                 V o;
-                o.world = TransformObjectToWorld(i.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.world);
+                // The ray quad is exactly one metre in front of the lens.
+                // Subtracting two world positions here loses subpixel precision
+                // when an observatory camera is many kilometres from the origin.
+                o.sight = mul((float3x3)UNITY_MATRIX_M, i.positionOS.xyz) - UNITY_MATRIX_V[2].xyz;
+                o.positionCS = mul(UNITY_MATRIX_P, float4(mul((float3x3)UNITY_MATRIX_V, o.sight), 1));
                 return o;
             }
             float hash(float2 p)
@@ -75,43 +79,75 @@ Shader "Orbit/Schwarzschild"
             {
                 return n3(p) * .57 + n3(p * 2.03 + 7) * .28 + n3(p * 4.11 + 19) * .15;
             }
-            float3 galaxy(float3 d, float3 center, float scale)
+
+            float3 starSpiral(float3 d, float3 axis, float radius)
             {
-                float forward = dot(d, center);
-                if (forward < .9)
+                float face = dot(axis, d);
+                if (face < .84)
                     return 0;
-                float3 right = normalize(cross(center, float3(0, 1, 0))), up = cross(right, center);
-                float2 p = float2(dot(d, right), dot(d, up) * 2.6) / (forward * scale);
-                float r = length(p), angle = atan2(p.y, p.x);
-                float core = exp(-r * 19), arms = pow(.5 + .5 * sin(angle * 3 - log(max(.02, r)) * 5), 5) *
-                                                  exp(-r * 3) * smoothstep(.035, .18, r);
-                return float3(.45, .53, .68) * arms * .25 + float3(.8, .64, .4) * core * .65;
+                float3 right = normalize(cross(axis, float3(0, 1, 0)));
+                float2 plane = float2(dot(right, d), dot(cross(right, axis), d) * 1.63) / (face * radius);
+                float r = length(plane);
+                if (r > 1.35)
+                    return 0;
+                float3 veins = SAMPLE_TEXTURE2D_LOD(_SiderealFlow, sampler_SiderealFlow, plane * .69, 1).rgb;
+                float angle = atan2(plane.y, plane.x + .000001) + 2.02 * log(r + .089);
+                float3 knots =
+                    SAMPLE_TEXTURE2D_LOD(_SiderealFlow, sampler_SiderealFlow, plane * 2.18 + .142, 0).rgb;
+                float phase = 2 * angle + veins.x * 2 + (knots.x - .5) * .88;
+                float arms = pow(saturate(.5 + .5 * cos(phase)), 3);
+                float ribbon = pow(saturate(.5 + .5 * cos(phase * 2 - .78)), 3) * .31;
+                float sparks = smoothstep(.54, .84, veins.y * .38 + knots.y * .72);
+                float3 cool = lerp(float3(.095, .22, 1.1), float3(1., .106, .37), saturate(veins.z * 1.26));
+                float3 warm = float3(1.27, .42, .193);
+                float3 nebula = lerp(warm, cool, smoothstep(.08, .58, r));
+                float dust = smoothstep(.18, .51, veins.x * .76 + knots.z * .45);
+                float3 disk = (.105 + arms + .45 * ribbon) * nebula * (.23 + veins.x * veins.x + sparks * 2.8) *
+                              exp(-r * 2.37) * (.21 + dust);
+                float3 core = float3(5.2, 2.1, .91) * exp(-r * 17) + float3(.42, .089, .045) * exp(-r * 4.1);
+                return (disk * 1.62 + core) * (1 - smoothstep(.77, 1.35, r));
             }
+
             float3 sky(float3 d)
             {
                 d = normalize(d);
+                float lod = clamp(log2(1050. / _ScaledScreenParams.y), 0., 2.);
+                float3 curl = Veils(d, .54, 4.87, lod);
+                float3 filaments = Veils(d, 1.42, 9.13, lod + .5);
+                float w =
+                    dot(d, normalize(float3(.23, 1, .31))) + .37 * (curl.x - .5) + .075 * (filaments.x - .5);
+                float band = exp(-abs(w) * 8.1);
                 float2 uv = float2(atan2(d.z, d.x) / 6.2831853 + .5, asin(clamp(d.y, -1, 1)) / 3.14159265 + .5);
-                float clouds = fbm(d * 28 + 13),
-                      lane = dot(d, normalize(float3(.12, 1, .23))) + (fbm(d * 5) - .5) * .12,
-                      band = exp(-pow(lane / .14, 2));
-                float dust = smoothstep(.31, .69, clouds);
-                float cut = 1 - smoothstep(.48, .67, fbm(d * 48 + 91));
-                float3 c = float3(.003, .005, .012) +
-                           band * lerp(float3(.007, .012, .024), float3(.13, .11, .16), dust) * (.3 + .7 * cut);
-                c += pow(band, 3) * dust * cut * float3(.05, .033, .025);
+                float knots = saturate(.52 + .45 * sin(dot(d, float3(7, -2, 4)) + curl.r * 3.1) +
+                                       .37 * (filaments.x - .5));
+                float cavities = smoothstep(.26, .61, curl.r * .55 + filaments.r * .45);
+                float ridge = pow(saturate(curl.b * .68 + filaments.b * .55), 2.);
+                float3 dust =
+                    lerp(float3(.021, .066, .52), float3(.38, .04, .37), smoothstep(.35, .75, curl.g));
+                dust += ridge * lerp(float3(.21, .37, .92), float3(1.08, .08, .21), knots);
+                float3 c =
+                    float3(.0015, .0029, .009) + dust * (.068 + .75 * knots) * band * (.08 + 1.23 * cavities);
+                c += float3(.017, .058, .12) * exp(-3.3 * abs(w)) * (1. - knots) * curl.r;
                 [unroll] for (int l = 0; l < 3; l++)
                 {
-                    float2 grid = uv * float2(680, 340) * (1 + l * .61);
-                    float2 cell = floor(grid), f = frac(grid);
-                    float h = hash(cell + 17 * l);
-                    float2 center = float2(hash(cell + 9), hash(cell + 31));
-                    float r = length(f - center);
-                    float star = exp(-r * r / (l == 0 ? .0018 : .0006)) * step(.986 - band * .015, h);
-                    c += star * lerp(float3(.5, .7, 1), float3(1, .75, .4), hash(cell + 72)) *
-                         (.5 + hash(cell + 62) * 2);
+                    // Positions are fixed to the sky, not the camera. Keep a minimum
+                    // footprint on 720p screens without brightening the whole star field.
+                    float density = l == 0 ? 348 : l == 1 ? 852 : 1540;
+                    float2 grid = uv * float2(density, density * .5);
+                    float2 cell = floor(grid);
+                    float h = h3(float3(cell, 7 + l * 17));
+                    float2 f = frac(grid) - .16 - .68 * float2(h3(float3(cell, 71)), h3(float3(cell, 106)));
+                    float rr = dot(f, f);
+                    float footprint = clamp(density * .142 / _ScaledScreenParams.y, .042, .18);
+                    float starCore = exp(-rr / (footprint * footprint));
+                    float halo = exp(-rr / (footprint * footprint * 8));
+                    float intensity = l == 0 ? 2.25 : l == 1 ? .53 : .17;
+                    float star = step(.974 - .049 * band, h) * (starCore + .054 * halo);
+                    c +=
+                        star * intensity * lerp(float3(.42, .69, 1), float3(1, .81, .54), h3(float3(cell, 34)));
                 }
-                c += galaxy(d, normalize(float3(-.7, .4, .6)), .11);
-                c += galaxy(d, normalize(float3(.75, .21, -.6)), .055);
+                c += starSpiral(d, normalize(float3(-.7, .4, .6)), .196);
+                c += starSpiral(d, normalize(float3(.75, .21, -.6)), .115);
                 return c;
             }
             // Spatial Schwarzschild null geodesic in affine parameter:
@@ -125,8 +161,7 @@ Shader "Orbit/Schwarzschild"
             O frag(V i)
             {
                 O o;
-                float3 start = _WorldSpaceCameraPos - _HoleCenter.xyz, p = start,
-                       d = normalize(i.world - _WorldSpaceCameraPos);
+                float3 start = _WorldSpaceCameraPos - _HoleCenter.xyz, p = start, d = normalize(i.sight);
                 float r0 = max(length(p), _Rs * 1.01);
                 float3 radial = p / r0;
                 if (_RayEnabled < .5)
@@ -208,6 +243,11 @@ Shader "Orbit/Schwarzschild"
                     if (transmittance > .97)
                         hit = normalize(start) * 2.3 * _Rs;
                 }
+                // Direct and secondary images retain their solved depth. A narrow
+                // corona collects stray light at the critical impact parameter.
+                float critical = abs(sqrt(L2) / max(_Rs, .0001) - 2.598076);
+                float gleam = exp(-critical * 35.) * .55 + exp(-critical * 7.) * .088;
+                color += float3(1.85, .57, .086) * gleam * step(radialV, 0.) * transmittance;
                 o.color = half4(color, 1);
             #if UNITY_REVERSED_Z
                 o.depth = 0;

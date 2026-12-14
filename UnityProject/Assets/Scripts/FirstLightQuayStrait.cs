@@ -57,7 +57,10 @@ public sealed partial class FirstLightQuay
             bool detailed = false
         )
         {
-            Vector3 floor = Waterline(Anchor + new Vector2(x, z));
+            var lot = Anchor + new Vector2(x, z);
+            if (GlassCoast.Find(lot, out var link) && link.Gap < r * 1.42f + 15)
+                return;
+            Vector3 floor = Waterline(lot);
             float pierHeight = Mathf.Max(floor.y + 2.2f, Native(x, z).y + .45f);
             Vector3 foot = V(x, pierHeight, z);
             Observatory(m, foot, r, height, style, seed, detailed);
@@ -112,7 +115,7 @@ public sealed partial class FirstLightQuay
         // Lower shore buildings carry a public ferry gallery and intake works into
         // the water. The two stepped quays are deliberately different in silhouette.
         Breakwater(west, V(-21, .4f, 114), .09f, 6, 9);
-        Breakwater(east, V(111, .4f, 112), -.18f, 5, 16);
+        Breakwater(east, V(206, .4f, 112), -.18f, 5, 16);
         Aqueduct(gantry);
         StraitMesh(west, "West Bank / salt condensers and storm offices");
         StraitMesh(east, "East Bank / air terminal, lantern gallery and skyline");

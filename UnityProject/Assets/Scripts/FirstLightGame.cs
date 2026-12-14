@@ -7,7 +7,10 @@ public sealed partial class DefenseGame
     FirstLightCampaign Passage => voyager?.firstLight;
     bool FirstLightActive => Passage != null && Passage.Active;
     bool FirstLightHere => FirstLightActive && (Passage.Returning || Passage.beat <= Beat.Launch);
-    bool FirstLightQuayAvailable => FirstLightHere || Passage?.beat == Beat.Complete;
+    bool FirstLightQuayAvailable =>
+        FirstLightHere
+        || Passage?.beat == Beat.Complete
+        || (GlassSession && Passage?.beat == Beat.Unstarted);
     bool InSaltglass => FirstLightActive && Passage.beat <= Beat.LiftLobby;
     bool FirstLightSheltered =>
         FirstLightActive
@@ -239,6 +242,8 @@ public sealed partial class DefenseGame
             firstQuay = new FirstLightQuay(dawnport.Planet);
         dawnport.Civic.Attach(firstQuay);
         AttachLanternWard();
+        if (GlassSession && Passage?.beat == Beat.Unstarted)
+            return;
         if (firstSun == null)
             firstSun = new FirstLightLighting();
     }

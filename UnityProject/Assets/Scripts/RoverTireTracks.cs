@@ -57,14 +57,16 @@ public sealed class RoverTireTracks : IDisposable
         renderer.receiveShadows = false;
     }
 
-    public void Step(
+    internal void Step(
         PlanetExpedition.Planet planet,
         Vector3 point,
         Quaternion facing,
         float slip,
         int surface,
         bool road,
-        float clock
+        float clock,
+        CoastViaduct coast = null,
+        bool compact = false
     )
     {
         if (planet == null || planet.root == null)
@@ -83,10 +85,19 @@ public sealed class RoverTireTracks : IDisposable
         }
         for (int i = 0; i < 2; i++)
         {
-            Vector3 wheel = point + facing * new Vector3(i == 0 ? -1.80f : 1.80f, 0, -1.35f);
+            Vector3 wheel =
+                point
+                + facing * new Vector3((i == 0 ? -1 : 1) * (compact ? .846f : 1.8f), 0, -1.35f);
             Vector3 n = (wheel - planet.body.P).normalized;
             Vector3 ground;
-            if (!road || !DawnportRallyCourse.RoadPoint(planet, wheel, out ground))
+            if (
+                !road
+                || !(
+                    coast != null
+                    && coast.Planet == planet
+                    && coast.Sample(wheel, out ground, out _)
+                ) && !DawnportRallyCourse.RoadPoint(planet, wheel, out ground)
+            )
                 ground =
                     planet.body.P
                     + (

@@ -1,5 +1,17 @@
 # Performance budget
 
+## Glass Coast · M4, Metal, 1600 × 900, quality index 2
+
+Five older game processes were open during the [measurement](docs/validation/glass-coast.json). Each stationary view has 180 samples after 45 warmup frames. These numbers describe a loaded Mac. They cannot establish an idle-machine baseline or continuous driving performance.
+
+| View | Mean FPS | Median ms | P95 ms | P99 ms | 1% low FPS |
+|---|---:|---:|---:|---:|---:|
+| Tidegate | 36.49 | 32.09 | 50.15 | 50.74 | 19.68 |
+| Pelagos | 43.20 | 16.76 | 49.76 | 50.19 | 17.12 |
+| Umbra | 29.92 | 17.26 | 83.19 | 100.03 | 9.97 |
+
+Tidegate averaged 976 draws and 1.87 million rendered triangles per frame. Only 22 GPU samples were available there and none in the sky views. Recheck on an idle machine before drawing conclusions about GPU cost. Profile distant shadows, city batches, first-load construction and per-ray step cost in motion.
+
 ## Meridian 06 · M4 vehicle checks
 
 Apple M4, Metal, Ultra (quality 2), 1920 × 1080, 60 FPS cap. The control is the prior checkout with the capture path added. Both players ran the same scripted route with the other five game processes paused for measurement. Each stop used 45 warm-up frames and one 180-frame sample. The chase and cab measurements are parked. The separate moving capture exercises the instruments.

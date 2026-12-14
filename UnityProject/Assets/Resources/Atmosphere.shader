@@ -151,6 +151,26 @@ Shader "Orbit/Atmosphere"
                 float discLight = smoothstep(.999955 - discEdge, .999955 + discEdge, mu);
                 scatter += float3(1, .83, .60) * skyRay * daylight * discLight * 4.8 *
                            (1 - max(_LanternEvening, _StraitWeather.x) * coast);
+                // Limb optical depth depends on the closest approach along this
+                // viewing ray. Thin the old opaque orbital veil over the visible land.
+                float orbital = smoothstep(1.07, 1.43, length(camera) / _GroundRadius);
+                float3 limb = camera + direction * max(0., -b);
+                float tangentHeight = length(limb) / _GroundRadius - 1;
+                float airLight = smoothstep(-.38, .57, dot(normalize(limb + 1e-5), sun.direction));
+                float warm = saturate((_Tint.r - _Tint.b) * 6.);
+                float3 high = lerp(float3(.064, .218, 1.43), float3(1.28, .27, .058), warm);
+                float3 rim = lerp(float3(.22, .72, 1.54), float3(1.64, .65, .13), warm);
+                float rimLine = exp(-abs(tangentHeight - .004) * 123.);
+                float veil = exp(-abs(tangentHeight) * 27.);
+                float skyGlow = saturate((rimLine + .64 * veil) * (.28 + .82 * airLight));
+                float3 haze = high * (.052 + .22 * airLight) + rim * veil * (.14 + .67 * airLight);
+                haze += float3(1.48, 1.08, .97) * rimLine * airLight * airLight;
+                float opacity = max(alpha * .083, skyGlow * (.27 + .73 * airLight));
+                float sunset = smoothstep(.14, .81, mu) * smoothstep(.12, .76, airLight);
+                haze += float3(.26, .078, .72) * veil * sunset;
+                haze += float3(.036, .095, .35) * sqrt(veil) * airLight;
+                scatter = lerp(scatter, haze, orbital);
+                alpha = lerp(alpha, opacity, orbital);
                 return half4(scatter, alpha);
             }
             ENDHLSL

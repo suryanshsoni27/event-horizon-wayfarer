@@ -1074,6 +1074,8 @@ public sealed partial class DefenseGame
             DrawSpeech();
         if (DrawSurveyInstruments())
             return true;
+        if (DrawGlassDrive())
+            return true;
         if (DrawCoastDrivingHUD())
             return true;
         if (flightFrameVisible && !paused && !inTidal)

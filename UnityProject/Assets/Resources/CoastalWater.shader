@@ -37,6 +37,7 @@ Shader "Orbit/CoastalWater"
             #include "FieldWeather.hlsl"
             #include "TidePortSky.hlsl"
             #include "FirstLightWash.hlsl"
+            #include "Sidereal.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Shallow, _Deep, _SwellCentre;
             CBUFFER_END
@@ -242,6 +243,25 @@ Shader "Orbit/CoastalWater"
                 }
                 lit.rgb += reflectedSky * fresnel * .55;
                 lit.rgb *= FrontShadow(i.world);
+                // Replace the small-scale coastal reflection approximation as
+                // the water becomes subpixel from space. Keep the real coast geometry.
+                float farSea =
+                    smoothstep(1.08, 1.49,
+                               length(_WorldSpaceCameraPos - TransformObjectToWorld(float3(0, 0, 0))) /
+                                   max(1., length(i.local)));
+                if (farSea > .001)
+                {
+                    float3 key = GetMainLight().direction;
+                    float day = smoothstep(-.12, .87, dot(key, radial));
+                    float3 current = Veils(radial, 1.62, .781, 1.);
+                    float3 wave = Veils(radial, 4.67, .198, 1.9);
+                    float shoal = saturate(current.r * .92 + .68 * wave.r + .45 * current.b - .44);
+                    float3 sea = lerp(float3(.004, .026, .127), float3(.015, .35, .509), shoal * shoal);
+                    float glint = pow(saturate(dot(view, reflect(-key, radial))), 61.);
+                    sea = sea * (.051 + day * 1.16) + glint * float3(.99, .8, .51) * (.23 + .74 * wave.g);
+                    sea += float3(.028, .194, .75) * pow(1 - saturate(dot(view, radial)), 3.) * (.24 + day);
+                    lit.rgb = lerp(lit.rgb, sea, farSea);
+                }
                 return lit;
             }
             ENDHLSL

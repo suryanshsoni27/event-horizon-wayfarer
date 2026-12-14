@@ -47,10 +47,11 @@ public static class DawnportLayout
 
     public static bool Reserves(PlanetExpedition.Planet planet, Vector3 local, float radius)
     {
-        if (planet.key != "HOME" || Vector3.Dot(local, Up) < planet.body.radius * .99)
+        if (planet.key != "HOME" || Vector3.Dot(local, Up) < planet.body.radius * .89)
             return false;
         Vector2 p = Coordinates(planet, local);
-        return FirstLightQuay.Reserved(p, radius)
+        return GlassCoast.Reserved(p, radius)
+            || FirstLightQuay.Reserved(p, radius)
             || DawnportRallyCourse.Reserved(p, radius)
             || InDistrict(p, radius + 4)
             || (p - LandingPad).sqrMagnitude < (20 + radius) * (20 + radius)

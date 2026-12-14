@@ -1031,6 +1031,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearViaduct();
         ClearFirstLight();
         ClearCoast();
         observatoryDebrief = 0;
@@ -1311,7 +1312,7 @@ public sealed partial class DefenseGame : MonoBehaviour
     {
         if (HeadPilotTick())
             return;
-        if (Controls != null && ControllerMenu())
+        if (Controls != null && ControllerMenu(delta))
             return;
         if (FirstLightInteriorTick(delta))
             return;
@@ -1706,6 +1707,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         flash = Mathf.Max(0, flash - delta * 2);
         float surfaceDelta = Mathf.Min(delta, .1f);
         bool surfaceActive = !paused && !upgradeOpen && outcome == "";
+        TickViaduct(surfaceActive ? surfaceDelta : 0);
         DawnportTick(surfaceDelta, surfaceActive);
         StoryTick(surfaceDelta, surfaceActive);
         if (surface != null)
@@ -1899,6 +1901,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         StormbreakTick(dt);
         RallyPhysicsTick(dt, shipBefore);
         CoastFootContact();
+        CoastContact();
         if (!legacyUniverse)
             cam.transform.position +=
                 (expedition.OnFoot ? expedition.Focus : Pos(player)) - cameraFocusBefore;
@@ -2326,13 +2329,11 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     void CameraTick(Quaternion orientation, float dt)
     {
-        if (rayPlane != null)
-        {
-            float h = 2 * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f);
-            rayPlane.localScale = new Vector3(h * cam.aspect, h, 1);
-        }
+        ResizeRayPlane();
         Vector3 p = expedition.OnFoot ? expedition.Focus : Pos(player);
-        if (orbit)
+        if (WatchingSky)
+            ApplyTelescope();
+        else if (orbit)
         {
             var nearBody = expedition.Nearest(p);
             Vector3 up =
@@ -2376,15 +2377,16 @@ public sealed partial class DefenseGame : MonoBehaviour
                 1 - Mathf.Exp(-6 * Mathf.Min(dt, .1f))
             );
         }
-        if (GroundActive || RoverDeployed)
+        if (!WatchingSky && (GroundActive || RoverDeployed))
             cam.transform.position = ClearDawnportCamera(p, cam.transform.position);
         if (
-            (GroundActive || RoverDeployed)
+            !WatchingSky
+            && (GroundActive || RoverDeployed)
             && coastDistrict != null
             && coastDistrict.Constrain(p, cam.transform.position, 0.21f, out var coastCamera, out _)
         )
             cam.transform.position = coastCamera;
-        if ((GroundActive || RoverDeployed) && storyStation != null)
+        if (!WatchingSky && (GroundActive || RoverDeployed) && storyStation != null)
             cam.transform.position = storyStation.ClearCamera(p, cam.transform.position);
         expedition.CameraClearance();
         dawnport?.Architecture.UpdateKioskLabels(cam.transform.position);

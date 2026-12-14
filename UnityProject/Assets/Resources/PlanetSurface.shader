@@ -24,10 +24,20 @@ Shader "Orbit/PlanetSurface"
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Sidereal.hlsl"
     CBUFFER_START(UnityPerMaterial)
         float _Radius, _Seed, _Climate, _Dawnport, _RegionDetail, _FieldGround;
         float4 _Land, _Ocean, _PortUp, _PortRight, _PortForward, _RegionColor, _RegionAxis;
     CBUFFER_END
+    // The playable mountain heights are exaggerated on small worlds. Blend
+    // displacement down progressively at orbital scale, preserving shorelines.
+    float3 ScaledCrust(float3 local)
+    {
+        float observer = length(_WorldSpaceCameraPos - TransformObjectToWorld(float3(0, 0, 0)));
+        float weight = smoothstep(1.15, 1.387, observer / max(1., _Radius)) * step(100., _Radius);
+        float r = length(local);
+        return local * (1. - weight * .956 * saturate((r - _Radius - .9) / max(r, 1.)));
+    }
     ENDHLSL
     SubShader
     {
@@ -79,8 +89,8 @@ Shader "Orbit/PlanetSurface"
             V vert(A a)
             {
                 V o;
-                o.p = TransformObjectToHClip(a.p.xyz);
-                o.world = TransformObjectToWorld(a.p.xyz);
+                o.p = TransformObjectToHClip(ScaledCrust(a.p.xyz));
+                o.world = TransformObjectToWorld(ScaledCrust(a.p.xyz));
                 o.normal = TransformObjectToWorldNormal(a.n);
                 o.local = a.p.xyz;
                 return o;
@@ -270,6 +280,48 @@ Shader "Orbit/PlanetSurface"
                 float3 airborne =
                     lerp(lerp(float3(.14, .23, .29), float3(.53, .30, .15), arid), float3(.51, .67, .77), ice);
                 color.rgb = lerp(color.rgb, airborne * (.48 + .52 * day), blowingDust);
+                float rangeFromCentre =
+                    length(_WorldSpaceCameraPos - TransformObjectToWorld(float3(0, 0, 0))) / max(_Radius, 1.);
+                float orbit = smoothstep(1.10, 1.45, rangeFromCentre) * step(100., _Radius);
+                if (orbit > .001)
+                {
+                    float3 folds = Veils(radial, 1.58, _Seed, clamp(log2(rangeFromCentre), 0., 5.));
+                    float3 fluvial =
+                        Veils(radial, 3.66, _Seed * .48, clamp(1. + log2(rangeFromCentre), 0., 6.));
+                    float3 stellar = GetMainLight().direction;
+                    float noon = dot(stellar, radial);
+                    float lambert = smoothstep(-.09, .83, noon);
+                    float relief = saturate(.63 + (folds.g - .5) * 1.55 + (fluvial.g - .5) * .83 +
+                                            (dot(n, stellar) - noon) * .39);
+                    float coast = saturate(1. - scaledHeight * .058);
+                    float3 mineral = lerp(float3(.117, .29, .19), float3(.70, .438, .094),
+                                          smoothstep(.3, .74, folds.r + .18 * fluvial.z));
+                    mineral =
+                        lerp(mineral, lerp(float3(.29, .073, .021), float3(.93, .46, .105), folds.r), arid);
+                    mineral = lerp(mineral, float3(.36, .67, .85), ice);
+                    mineral = lerp(mineral, float3(.90, .95, 1.), snow);
+                    float3 pelagic = lerp(float3(.011, .078, .235), float3(.041, .46, .61),
+                                          saturate(folds.r + .43 * folds.z - .12));
+                    mineral = lerp(mineral, pelagic, coast * (1. - arid) * (1. - ice));
+                    float3 orbital =
+                        lerp(min(color.rgb, .88), mineral, .81) * (.019 + lambert * 1.07) * (.28 + relief);
+                    // Installations follow the coast and river mouths on populated
+                    // temperate worlds. Keep highlands and open sea dark.
+                    float settled = smoothstep(.48, .72, folds.r * .47 + fluvial.b * .66);
+                    float lights = smoothstep(.64, .93, fluvial.g + folds.b * .34) * settled;
+                    orbital += lights * float3(1.63, .74, .28) * (1. - lambert) * (1. - ice) * (1. - arid) *
+                               saturate(scaledHeight * .48) * (1. - smoothstep(17., 67., scaledHeight));
+                    float river = pow(saturate(folds.b + .41 * fluvial.b), 3.);
+                    orbital += lerp(float3(.058, .29, .33), float3(.45, .108, .018), arid) * river * lambert;
+                    orbital *= .72 + .36 * fluvial.r;
+                    orbital += float3(.002, .009, .031) * (1. - lambert) * (.22 + .66 * folds.r);
+                    float specular = pow(saturate(dot(view, reflect(-stellar, radial))), 38.);
+                    orbital += float3(1., .78, .39) * specular * coast * (1. - arid) * (.54 + folds.z);
+                    float edge = pow(1. - saturate(dot(radial, view)), 3.);
+                    orbital +=
+                        lerp(float3(.06, .26, .94), float3(1., .33, .074), arid) * edge * (.17 + lambert);
+                    color.rgb = lerp(color.rgb, orbital, orbit);
+                }
                 return color;
             }
             ENDHLSL
@@ -288,7 +340,7 @@ Shader "Orbit/PlanetSurface"
             #pragma fragment depthFrag
             float4 depthVert(float4 p : POSITION) : SV_POSITION
             {
-                return TransformObjectToHClip(p.xyz);
+                return TransformObjectToHClip(ScaledCrust(p.xyz));
             }
             half4 depthFrag() : SV_Target
             {
@@ -317,8 +369,9 @@ Shader "Orbit/PlanetSurface"
             };
             float4 shadowVert(ShadowA a) : SV_POSITION
             {
-                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(
-                    TransformObjectToWorld(a.p.xyz), TransformObjectToWorldNormal(a.n), _LightDirection)));
+                return ApplyShadowClamping(
+                    TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(ScaledCrust(a.p.xyz)),
+                                                          TransformObjectToWorldNormal(a.n), _LightDirection)));
             }
             half4 shadowFrag() : SV_Target
             {

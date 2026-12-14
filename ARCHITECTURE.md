@@ -1,5 +1,11 @@
 # Architecture
 
+## Glass Coast and Echo Point
+
+The existing Orbit scene loads the new systems at runtime. `GlassCoast` owns chart coordinates, cubic road spans, a cell index and shortest-path distances. `CoastViaduct` samples native-matched heights on the spherical planet and grades deck sections from both ends. `RoverGame`, wheel sampling, skid marks, traffic and the map share these positions. The motion integrator remains native. `CoastLandmarks`, `CoastExchanges` and `CoastTraffic` own the structures, worker pool and lane traffic.
+
+`GlassDrive` uses the existing checkpoint envelope and a separate `wayfarer-glass-coast-v1.json` for its home-menu entry. The optional CoastLog in VoyagerState stores the vehicle, discoveries, freight and payout. `GlassObservatory` parks the car, repositions the active camera and restores its previous view. `Sidereal.hlsl` projects a periodic field from `tools/build_sidereal_flow.py` in angular or planet coordinates. Both texture axes must repeat. Orbital height compression applies only to rendering. Nivalis owns a tilted annulus. The Schwarzschild integrator still determines the lensed background direction, depth and disk crossings.
+
 ## Meridian 06
 
 The Orbit bootstrap still assembles vehicles at runtime. The lander, First Light and Coast Cup resolve the player body through `RoverVehicleArt`. `RoverFieldCoach`, `RoverMeridian`, `RoverFieldWheel` and `RoverCabin` build the shell, openings, running gear and four seats in metres. The vehicle library owns shared meshes and materials. `RoverView` keeps steering and spin on separate pivots, feeds the instruments with a material property block and checks wheel travel against the active road sampler before falling back to planetary terrain. Steering limits, controller bindings, native physics and saves retain their existing contracts.

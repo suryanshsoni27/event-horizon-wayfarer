@@ -8,7 +8,15 @@ An offline Unity space adventure with a native C++ flight and surface simulation
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
 
-## Meridian 06 · local v0.18.0
+## Glass Coast · local v0.19.0
+
+![Pelagos from the player-operated Echo Point observatory](docs/media/glass-coast/pelagos.jpg)
+
+Select **Drive the Glass Coast**. At Tidegate, press **E / R1** to load the ferry manifests, cross Sound Bridge and stop at Calder Quay. Deliver the cargo for alloy. The road network links 15 stops by 20 two-way roads. This mode saves separately from the three flight records.
+
+At a stop, **F7 / L1** opens the observatory. Use **E / R1** to change views and **F7 / L1** to return. See [all controls and validation](IMPLEMENTATION_STATUS.md), [Nivalis](docs/media/glass-coast/nivalis.jpg), [Umbra](docs/media/glass-coast/umbra.jpg) and [the drive](docs/media/glass-coast/drive.jpg). The public download and full video above cover earlier builds.
+
+## Meridian 06 · earlier v0.18.0
 
 ![Meridian 06 on the waterfront in First Light](docs/media/meridian-06.jpg)
 

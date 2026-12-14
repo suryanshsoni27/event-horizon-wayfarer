@@ -1,5 +1,35 @@
 # Implementation status
 
+## Glass Coast · v0.19.0 local Mac build
+
+Open `Build/Wayfarer 0.19.0/Event Horizon.app` and select **Drive the Glass Coast**. Start at Tidegate in the Oriel. The first job is a westbound run to Calder Quay. Stop within 32 m of the junction. The clock determines the express bonus, and late jobs still pay. Discoveries grant science. Free driving and observation use their own record.
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Drive, steer and brake | W/S, A/D, Space | R2/L2, left stick, Cross |
+| Accept or deliver at a stop | E | R1 |
+| Switch vehicle while stopped | X | Square |
+| Cycle destination without a load | Comma / period | D-pad left / right |
+| Return to lane, cycle view, get out | R, V, J | D-pad up, R3, Triangle |
+| Cycle forecast, blue hour and squall | F3 | Circle |
+| Open or close the observatory while parked at a stop | F7 | L1 |
+| Switch optics, orbit, zoom, toggle labels | E, mouse or arrows, W/S, H | R1, right stick, triggers, Square |
+
+The observatory points the active camera at Pelagos, Umbra, Nivalis and the spiral. A second Pelagos angle looks down on the ocean. Driving and job time pause while observing. The new star field, atmosphere, clouds, ocean, accretion shading and Nivalis ring also render in normal flight.
+
+**Mac verification.** [Results](docs/validation/glass-coast.json) include 14 Edit Mode tests, one Play Mode test, 28 Glass Coast assertions, a native steering pass on all 20 segments, 108 story checks, 27 motor checks, 23 race checks and five orbital survey checks. The automated steering rig stages each entrance separately. The delivery exercise uses synthetic gamepad events through the main menu. Launch Services repeated all 28 checks with a disposable save in the system temporary directory. Physical controller feel remains untested.
+
+Compare the same 1600 × 900 orbit [before](docs/media/glass-coast/before.png) and [after](docs/media/glass-coast/after.png). The local 30-second cuts in `archive/` use recorded 1920 × 1080 Unity player frames. They are silent and edited. Selected street shots start at staged positions.
+
+```sh
+python3 tools/check_glass_coast.py
+python3 tools/check_glass_coast.py --roads
+python3 tools/check_glass_coast.py --profile
+python3 tools/check_glass_coast.py --record --full-hd
+```
+
+The last command records 30 fps JPEG sequences and frame markers in a fresh evidence directory. Allow about 1.2 GB of space.
+
 ## Meridian 06 · v0.18.0 local build
 
 Open `Build/Wayfarer 0.18.0/Event Horizon.app` on Apple Silicon. Start **Race the Coast Cup** to drive immediately, or **Begin First Light** to see the working waterfront. Take Senn’s recorder and board the rover. Press **V** or **R3** for the driver’s seat.

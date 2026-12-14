@@ -260,7 +260,15 @@ public sealed partial class DefenseGame
         // On small, low-gravity bodies the available normal load limits safe cornering speed.
         float radialGravity = Mathf.Max(0, -Vector3.Dot(Gravity(p), radial));
         float curvatureLimit = Mathf.Sqrt((float)body.body.radius * (radialGravity + 3f) * 0.8f);
-        float topSpeed = roverOnRoad ? 22.5f : Mathf.Min(13.5f, curvatureLimit);
+        bool highway = OnCoast && causeway.Sample(p, out _, out _);
+        float topSpeed =
+            highway ? GearLimit[Travel.car]
+            : roverOnRoad ? 22.5f
+            : Mathf.Min(13.5f, curvatureLimit);
+        if (highway)
+            grip = wet ? 14.8f : 19.5f;
+        if (highway && speed > 0)
+            topSpeed = Mathf.Min(topSpeed, causeway.FollowingLimit(p, forward));
         float longitudinal;
         if (roverBrake)
             longitudinal = Mathf.Clamp(-speed * 8, -19, 19);
@@ -270,8 +278,15 @@ public sealed partial class DefenseGame
         else
         {
             float target = drive * (drive > 0 ? topSpeed : 5.5f);
-            float response = speed * drive < -0.2f ? 17.5f : 10.5f;
-            longitudinal = Mathf.Clamp((target - speed) * 2.5f, -response, response);
+            float response =
+                speed * drive < -.2f ? 17.5f
+                : highway ? LaunchForce[Travel.car]
+                : 10.5f;
+            longitudinal = Mathf.Clamp(
+                (target - speed) * 2.5f,
+                highway && speed > target ? -18 : -response,
+                response
+            );
         }
         float sideGrip = roverBrake && Mathf.Abs(speed) > 3 ? grip * 0.59f : grip;
         float lateral = Mathf.Clamp(-sideways * 8, -sideGrip, sideGrip);
@@ -283,6 +298,14 @@ public sealed partial class DefenseGame
                 roverBrake ? 20 : grip
             );
             force -= Vector3.ProjectOnPlane(Gravity(p), up);
+        }
+        // Native drag was tuned for descending spacecraft. A powered wheel
+        // controller supplies the sustaining torque on the causeway, leaving
+        // rolling loss, braking and the lateral traction circle independent.
+        if (highway && contact && drive * speed > 0 && !roverBrake)
+        {
+            float drag = Mathf.Min(1.8f, .025f * expedition.Density * v.magnitude);
+            force += forward * (speed * drag * Mathf.Clamp01(Mathf.Abs(drive) * 2));
         }
         // The surface-assist thrusters load the tires over a crest. Tire forces still require contact.
         float groundEffect = 1 - Mathf.InverseLerp(1.2f, 4.0f, altitude);
@@ -317,6 +340,15 @@ public sealed partial class DefenseGame
                 velocity - quayNormal * Mathf.Min(0, Vector3.Dot(velocity, quayNormal))
             );
             roverSlip = Mathf.Max(roverSlip, .45f);
+        }
+        if (
+            causeway != null
+            && causeway.Rail(p, Pos(player), InCompact ? 1.1f : 1.96f, out var edge, out var inside)
+        )
+        {
+            Vector3 velocity = Vel(player);
+            player = Make(edge, velocity - inside * Mathf.Min(0, Vector3.Dot(velocity, inside)));
+            roverSlip = Mathf.Max(roverSlip, .38f);
         }
         // The wide chassis also respects the same deterministic boulders as the native center contact.
         if (SurfaceScatter.Current != null)
@@ -368,6 +400,13 @@ public sealed partial class DefenseGame
             && FirstLightQuay.SampleQuayRoad(planet, at, out road, out normal)
         )
             return true;
+        if (
+            causeway != null
+            && causeway.Planet == planet
+            && causeway.Sample(at, out road, out normal)
+            && Vector3.Dot(at - road, normal) > -.38f
+        )
+            return true;
         return DawnportRallyCourse.SampleRoad(planet, at, out road, out normal);
     }
 
@@ -408,6 +447,18 @@ public sealed partial class DefenseGame
             expedition,
             !paused && outcome == ""
         );
+        roverView.Compact(InCompact);
+        if (causeway != null)
+            causeway.Motor(
+                InCompact ? Travel.car : -1,
+                Pos(player),
+                shipRotation,
+                paused ? 0 : dt,
+                speed,
+                tireAngle,
+                roverBrake || roverDrive * speed < -.2f,
+                flightWeather?.Intensity ?? 0
+            );
         if (RoverReady && !GroundActive && !paused && Vel(player).sqrMagnitude > 1)
         {
             if (roverTracks == null)
@@ -419,7 +470,9 @@ public sealed partial class DefenseGame
                 roverSlip,
                 roverSurface,
                 roverOnRoad,
-                simSeconds
+                simSeconds,
+                causeway,
+                InCompact
             );
         }
         else
@@ -428,10 +481,10 @@ public sealed partial class DefenseGame
         if (canopy != null)
             canopy.gameObject.SetActive(wheelDeployment < .05f);
         if (RoverDeployed && !expedition.OnFoot && wheelDeployment > .1f)
-            expedition.SeatCrew(rocket, Mathf.SmoothStep(0, 1, wheelDeployment));
+            expedition.SeatCrew(rocket, Mathf.SmoothStep(0, 1, wheelDeployment), InCompact);
         roverView.SetCabinView(
             expedition.Crew,
-            RoverReady && !expedition.OnFoot && !orbit && roverCameraMode == 1
+            !InCompact && RoverReady && !expedition.OnFoot && !orbit && roverCameraMode == 1
         );
     }
 
@@ -444,9 +497,14 @@ public sealed partial class DefenseGame
         if (RoverReady && roverCameraMode != 0)
         {
             Vector3 eye =
-                roverCameraMode == 1
-                    ? new Vector3(-.53f, 1.506f, .291f)
-                    : new Vector3(0, 1.03f, 1.85f);
+                InCompact
+                    ? (
+                        roverCameraMode == 1
+                            ? new Vector3(0, .82f, .61f)
+                            : new Vector3(0, 0.23f, 2.12f)
+                    )
+                : roverCameraMode == 1 ? new Vector3(-.53f, 1.506f, .291f)
+                : new Vector3(0, 1.03f, 1.85f);
             Quaternion view =
                 shipRotation
                 * Quaternion.Euler(
@@ -463,6 +521,11 @@ public sealed partial class DefenseGame
         Vector3 look = Quaternion.AngleAxis(roverCameraPitch, right) * f;
         Vector3 goal = p - look * Mathf.Lerp(8.4f, dynamic ? 10.4f : 8.4f, pace) + up * 1.85f;
         Vector3 aim = p + up * 0.88f + f * Mathf.Lerp(1.45f, 4.2f, pace);
+        if (InCompact)
+        {
+            goal = p - look * Mathf.Lerp(6.58f, dynamic ? 8.7f : 6.58f, pace) + up * 1.02f;
+            aim = p + up * .24f + f * Mathf.Lerp(2, 5.3f, pace);
+        }
         cam.transform.position = Vector3.Lerp(
             cam.transform.position,
             goal,

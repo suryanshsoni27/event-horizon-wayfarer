@@ -179,7 +179,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
+                Array.IndexOf(args, "--glass-drive-qa") >= 0 ? GlassChecks()
+                : Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
                 : Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
                 : Array.IndexOf(args, "--rally-film") >= 0 ? CoastCupCapture(false)
                 : Array.IndexOf(args, "--rally-qa") >= 0 ? RallyChecks()
@@ -317,7 +318,11 @@ public sealed partial class DefenseGame
         try
         {
             var data = CaptureCampaign();
-            CampaignFiles.Write(CampaignPath(voyager.slot), data, x => x.Validate());
+            CampaignFiles.Write(
+                GlassSession ? DrivePath : CampaignPath(voyager.slot),
+                data,
+                x => x.Validate()
+            );
             checkpointClock = 0;
             slotsCached = false;
             saveStatus = "Slot " + voyager.slot + " saved " + DateTime.Now.ToString("HH:mm");
@@ -344,9 +349,14 @@ public sealed partial class DefenseGame
         civilizationScene.Sync(civilization, GroundActive ? expedition.Focus : Pos(player));
     }
 
-    bool LoadCampaign(int slot)
+    bool LoadCampaign(int slot, bool drive = false)
     {
-        var data = ReadCampaign(slot);
+        var data = drive
+            ? CampaignFiles.Read<CampaignCheckpoint>(
+                DrivePath,
+                x => x.Validate() && x.campaign.coast?.independent == true
+            )
+            : ReadCampaign(slot);
         if (data == null)
         {
             Toast("No valid checkpoint in slot " + slot);
@@ -457,7 +467,7 @@ public sealed partial class DefenseGame
         );
     }
 
-    void NewCampaign(int slot, int scenario = 0)
+    void NewCampaign(int slot, int scenario = 0, bool drive = false)
     {
         voyagerRestoring = true;
         ClearContractViews();
@@ -497,6 +507,8 @@ public sealed partial class DefenseGame
         throttle = 0;
         paused = false;
         ResumeFlight();
+        if (drive)
+            return;
         SaveCampaign();
         Toast("Approaching Dawnport. Visit dispatch after landing or follow the distress beacon.");
     }
@@ -641,6 +653,8 @@ public sealed partial class DefenseGame
             OpenVoyager(VoyagerPanel.Defeat);
         if (voyagerPanel == VoyagerPanel.None)
         {
+            if (RoadInput())
+                return true;
             if (
                 !FirstLightActive
                 && AtCoastGrid()
@@ -821,7 +835,7 @@ public sealed partial class DefenseGame
                     Toast(SaveCampaign() ? "Checkpoint saved" : saveStatus);
                     break;
                 case 2:
-                    LoadCampaign(voyager.slot);
+                    LoadCampaign(voyager.slot, GlassSession);
                     break;
                 case 3:
                     OpenVoyager(VoyagerPanel.Contracts);
@@ -874,7 +888,7 @@ public sealed partial class DefenseGame
         {
             if (voyagerSelection == 0)
             {
-                if (!LoadCampaign(voyager.slot))
+                if (!LoadCampaign(voyager.slot, GlassSession))
                     OpenVoyager(VoyagerPanel.Home);
             }
             else
@@ -1059,6 +1073,12 @@ public sealed partial class DefenseGame
                 altitude,
                 Vector3.Dot(point - road, (point - coastPlanet.body.P).normalized)
             );
+        if (causeway != null && causeway.Sample(point, out var stretch, out _))
+        {
+            float deck = Vector3.Dot(point - stretch, (point - causeway.Planet.body.P).normalized);
+            if (deck > -.3f)
+                altitude = Mathf.Min(altitude, deck);
+        }
         return altitude;
     }
 

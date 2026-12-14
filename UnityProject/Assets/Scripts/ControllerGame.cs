@@ -143,11 +143,12 @@ public sealed partial class DefenseGame
     }
 
     // Navigation runs before flight input. The same button cannot operate a menu and fire a weapon.
-    bool ControllerMenu()
+    bool ControllerMenu(float delta)
     {
         Controls.Poll();
         if (Controls.Disconnected && (!automatedPlayback || Controls.TestDevice != null))
         {
+            LowerLens();
             paused = true;
             releaseFire = true;
             throttle = 0;
@@ -165,6 +166,8 @@ public sealed partial class DefenseGame
                 OpenVoyager(campaignStarted ? VoyagerPanel.Pause : VoyagerPanel.Home);
             return true;
         }
+        if (ObserveSky(delta))
+            return true;
         if (VoyagerMenuInput())
             return true;
         if (outcome != "")

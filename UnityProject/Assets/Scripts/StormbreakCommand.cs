@@ -8,6 +8,7 @@ public sealed partial class DefenseGame
         Operation,
         Rally,
         Umbra,
+        Drive,
         NewCampaign,
         Import,
         Settings,
@@ -21,6 +22,7 @@ public sealed partial class DefenseGame
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
+        HomeAction.Drive,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -31,6 +33,7 @@ public sealed partial class DefenseGame
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
+        HomeAction.Drive,
         HomeAction.Import,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -43,6 +46,7 @@ public sealed partial class DefenseGame
         HomeAction.Operation,
         HomeAction.Rally,
         HomeAction.Umbra,
+        HomeAction.Drive,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -71,6 +75,9 @@ public sealed partial class DefenseGame
         var rows = HomeRows();
         switch (rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)])
         {
+            case HomeAction.Drive:
+                StartDrive();
+                break;
             case HomeAction.Umbra:
                 EnterUmbraOrbit();
                 break;
@@ -366,6 +373,8 @@ public sealed partial class DefenseGame
                 return "Fly the Umbra survey";
             case HomeAction.Rally:
                 return "Race the Coast Cup";
+            case HomeAction.Drive:
+                return "Drive the Glass Coast";
             case HomeAction.NewCampaign:
                 return overwriteSlot == slotSelection
                     ? "Confirm replacement of record " + slotSelection
@@ -434,13 +443,15 @@ public sealed partial class DefenseGame
         var saved = slotCache[slotSelection - 1];
         bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
         bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
+        bool road = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Drive;
         bool morning =
             rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.NewCampaign;
         FlightKicker("EVENT HORIZON");
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            morning ? "First Light    /    The tide ledger"
+            road ? "Glass Coast   /   Free drive"
+                : morning ? "First Light    /    The tide ledger"
                 : umbra ? "Umbra    /    Orbital survey"
                 : coast ? "Coast Cup    /    Pelagos"
                 : saved == null ? "Pelagos coastal rescue"
@@ -455,7 +466,7 @@ public sealed partial class DefenseGame
         {
             if (
                 !FlightButton(
-                    new Rect(74, 317 + i * 54, 507, 49),
+                    new Rect(74, 310 + i * 48, 507, 44),
                     HomeLabel(rows[i]),
                     voyagerSelection == i
                 )
@@ -516,7 +527,8 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            morning ? "SALTGLASS HOUSE    /    06:12"
+            road ? "FREE DRIVE   /   SEPARATE RECORD"
+                : morning ? "SALTGLASS HOUSE    /    06:12"
                 : umbra ? "UMBRA OBSERVATORY"
                 : coast ? "SOUTH COAST CIRCUIT"
                 : saved == null ? "DAWNPORT DISPATCH"
@@ -527,7 +539,10 @@ public sealed partial class DefenseGame
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            morning ? "Wake above the harbor. Someone aboard the next tide has sent a message home."
+            road
+                    ? "Cross Sound Bridge, change cars and run express freight between 15 stops. Your flight records stay separate."
+                : morning
+                    ? "Wake above the harbor. Someone aboard the next tide has sent a message home."
                 : umbra
                     ? "Take three telescope exposures from close orbit. The observatory awards 35 science for the first complete set."
                 : coast

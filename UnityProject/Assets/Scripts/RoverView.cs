@@ -517,8 +517,25 @@ public sealed class RoverView : MonoBehaviour
         }
     }
 
+    Renderer[] compactMask;
+    bool compact;
+
+    internal void Compact(bool value)
+    {
+        if (value == compact)
+            return;
+        compact = value;
+        if (value)
+            compactMask = GetComponentsInChildren<Renderer>(true);
+        if (compactMask != null)
+            foreach (var r in compactMask)
+                if (r)
+                    r.forceRenderingOff = value;
+    }
+
     public void ResetView()
     {
+        Compact(false);
         if (stowed)
             RestoreFlight();
         if (trail != null)

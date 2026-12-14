@@ -19,9 +19,11 @@ Shader "Orbit/Clouds"
             Cull Off
             HLSLPROGRAM
             #pragma vertex vert
+            #pragma target 3.5
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Sidereal.hlsl"
             struct A
             {
                 float4 p : POSITION;
@@ -59,7 +61,13 @@ Shader "Orbit/Clouds"
             {
                 float3 n = normalize(i.dir), p = n * 13 + float3(_Time.y * .006, 0, _Seed);
                 float cloud = noise(p) * .55 + noise(p * 2.1) * .28 + noise(p * 4.3) * .12 + noise(p * 9) * .05;
-                float surface = smoothstep(.505, .665, cloud);
+                float range = length(TransformWorldToObject(_WorldSpaceCameraPos)) * 2;
+                float space = smoothstep(1.0, 1.38, range);
+                float3 vapour = Veils(n, 1.34, _Seed * .037 + _Time.y * .004, clamp(log2(range), 0., 4.));
+                float3 cirrus = Veils(n, 3.8, _Seed * .059 - _Time.y * .003, clamp(1. + log2(range), 0., 5.));
+                float breakup = (vapour.x - .5) * .54 + (cirrus.x - .5) * .25 + (vapour.z - .35) * .15;
+                cloud += breakup * (.35 + .65 * space);
+                float surface = smoothstep(.493, .693, cloud);
                 float alpha = surface * .78 * _Coverage;
                 float3 cameraLocal = TransformWorldToObject(_WorldSpaceCameraPos);
                 float worldScale = length(UNITY_MATRIX_M[0].xyz);
@@ -77,7 +85,12 @@ Shader "Orbit/Clouds"
                 float3 color = lerp(shadowColor, cloudLight, lighting);
                 float towards = saturate(dot(normalize(i.world - _WorldSpaceCameraPos), sun.direction));
                 color += sunlight * pow(towards, 12) * (1 - depth) * float3(.57, .35, .16);
-                return half4(color, alpha);
+                float ridge = saturate(.45 + 1.81 * (vapour.y - .5) + .75 * (cirrus.y - .5));
+                float scatter = pow(1 - saturate(abs(dot(n, normalize(_WorldSpaceCameraPos - i.world)))), 3.);
+                float3 relief =
+                    lerp(float3(.003, .009, .028), float3(.61, .81, 1.13), sunlight) * (.38 + ridge);
+                relief += float3(.185, .38, 1.27) * scatter * (.24 + .73 * sunlight);
+                return half4(lerp(color, relief, space), alpha * (1. - space * .24));
             }
             ENDHLSL
         }
