@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Titans
+
+At close range horns or wing tips can extend past the frame and health bars can overlap the crown. Feet can slide on abrupt turns or reach their IK limit on steep slopes. Large silhouettes still share simplified body hit regions. Wild bosses are smaller than arena bosses. Controller checks use virtual input.
+
 ## Stellar project
 
 The scale plates and stellar shell preserve specific ratios. Travel remains compressed. The capture uses virtual controls and a staged final-sector economy. A full manual campaign and hardware DualSense balance test are outstanding. The command desk silences game audio during the alignment.

@@ -64,7 +64,8 @@ public sealed partial class DefenseGame
             interrupt &=
                 foe.omen == 0
                 && foe.dragon.state == SurfaceOperations.Dragon.Motion.Rest
-                && foe.dragon.height < .6f;
+                && foe.dragon.height < .6f
+                && foe.echo == null;
             Debug.Log(
                 $"REALM_SWEEP {i} {surface.Planet.key} guards={surface.LiveCount} flight={air} floor={floor} interrupt={interrupt}"
             );
@@ -190,11 +191,18 @@ public sealed partial class DefenseGame
             float peak = 0,
                 spread = 0;
             bool landed = false;
+            bool footprint = true;
+            bool completed = false;
+            float maxSpan = 0;
+            Vector3[] first = null;
             var start = dragon.view.wings[0].localRotation;
             Debug.Log($"REALM_START {level} {t.name} frame={atlasFrame}");
             for (int i = 0; i < 1800 && !t.finished; i++)
             {
-                GamepadState state = i < 116 ? default : DemoCommand(t, i - 116);
+                // Let the first echo finish before the charged stagger. The roost
+                // sweep exercises the complementary interrupted dive on every world.
+                int engage = level == 1 ? 128 : 116;
+                GamepadState state = i < engage ? default : DemoCommand(t, i - engage);
                 bool record = film && i < 276;
                 if (film)
                     t.clean = record && (i < 74 || i >= 104 && i < 161);
@@ -212,6 +220,34 @@ public sealed partial class DefenseGame
                 }
                 if (dragon.view != null && !dragon.dead)
                 {
+                    var wing = dragon.view.wings;
+                    // Same homologous wrist landmark on all three sails, in world units.
+                    var wrist = new Vector3(1.585f, .32f, .96f);
+                    maxSpan = Mathf.Max(
+                        maxSpan,
+                        Vector3.Distance(
+                            wing[0].TransformPoint(new Vector3(-wrist.x, wrist.y, wrist.z)),
+                            wing[1].TransformPoint(wrist)
+                        )
+                    );
+                    var echo = dragon.echo;
+                    if (echo != null && dragon.dragon.dives == 1)
+                    {
+                        first ??= (Vector3[])echo.nodes.Clone();
+                        footprint &=
+                            echo.count == (level == 3 ? 8 : 5)
+                            && echo.biome == (SurfaceEcology.Biome)(level - 1);
+                        for (int node = 0; node < echo.count; node++)
+                        {
+                            var center = first[node];
+                            footprint &=
+                                echo.Contains(center, t.up, node)
+                                && !echo.Contains(center + t.up * 6, t.up, node)
+                                && !echo.Contains(center + t.forward * 3, t.up, node)
+                                && center == echo.nodes[node];
+                        }
+                        completed |= echo.fired == echo.count && echo.count > 0;
+                    }
                     peak = Mathf.Max(peak, dragon.dragon.height);
                     spread = Mathf.Max(
                         spread,
@@ -222,6 +258,12 @@ public sealed partial class DefenseGame
             }
             Debug.Log(
                 $"REALM_END {level} {t.name} peak={peak} stroke={spread} dives={dragon.dragon.dives} landed={landed} hp={health} clear={t.victory}"
+            );
+            checks["anchored_echo_" + level] = first != null && footprint;
+            checks["echo_complete_" + level] = completed;
+            checks["wrist_span_" + level] = maxSpan > 13;
+            Debug.Log(
+                $"TITAN {level} max wrist span={maxSpan:F2} echo={completed} footprint={footprint}"
             );
             checks["real_flight_" + level] = peak > 6 && spread > 35;
             checks["dive_lands_" + level] = landed;

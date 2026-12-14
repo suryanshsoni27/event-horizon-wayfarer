@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Watch the new Titans hunts](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.26.0/Wayfarer-v0.26-Titans.mp4)** · 34.5 seconds · 1080p · [Boss guide and gameplay comparisons](docs/TITANS.md)
+
+[![Veilfrost over Paleweft in Dragon Realms](docs/media/titans/veilfrost.jpg)](docs/TITANS.md)
+
+**v0.26** brings larger ground bosses and dragons, new crowns, different flight paths and three follow-up powers. Try Dragon Realms from the home menu or face the ground giants in Rift Trials. The new footage uses scripted controller input.
+
 **[Download the combined gameplay and world model film](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.25.0/Wayfarer-v0.25-Gameplay-and-World-Models.mp4)** · 33:57 · 1080p · 1.35 GB · [177 chapters](docs/media/wayfarer-v0.25-chapters.txt)
 
 The first 20 seconds explain NPC prediction and evasion. First Light follows, including both Umbra choices, the Cinder expedition, Stormbreak, the coast, powered flight, Rift Trials and Dragon Realms. Jump to **26:29** for the Dyson mission or **27:25** for the 96-world field atlas. This film joins scripted Unity sessions from v0.24 and v0.25. The civilization segment shows selected milestones. The two endings use separate checkpoint branches.

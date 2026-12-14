@@ -88,8 +88,16 @@ public sealed partial class SurfaceOperations
         var heading = PlanetExpedition.SurfaceTangent(up, target - p);
         var side = Vector3.Cross(up, heading) * d.turn;
         var color = Strain(species);
-        float orbit = game.RealmBattle ? 15f : 12f;
-        float climb = scale * 2.61f;
+        bool frost = species.biome == SurfaceEcology.Biome.Frozen;
+        bool sand = species.biome == SurfaceEcology.Biome.Arid;
+        float orbit = game.RealmBattle ? 17f : 13f;
+        float climb =
+            scale
+            * (
+                frost ? 2.73f
+                : sand ? 1.79f
+                : 2.31f
+            );
         float altitude = Vector3.Dot(p - GroundPoint(p, 1.15f), up);
         float radius =
             species.biome == SurfaceEcology.Biome.Frozen ? 3.8f
@@ -113,10 +121,26 @@ public sealed partial class SurfaceOperations
                 bool rising = d.state == Dragon.Motion.Climb;
                 var offset = Vector3.ProjectOnPlane(target - p, up);
                 float sign = Mathf.Clamp((offset.magnitude - orbit) * .74f, -6, 7);
-                var drift = heading * sign + side * (rising ? 3.1f : 7.8f);
+                var drift =
+                    heading * sign
+                    + side
+                        * (
+                            rising ? 3.1f
+                            : sand ? 9.6f
+                            : frost ? 5.2f
+                            : 7.8f
+                        );
                 float level = climb + Mathf.Sin(Current.age * 1.95f) * .78f;
                 next += drift * dt + up * Mathf.Clamp((level - altitude) * 2.9f, -7, 8) * dt;
-                roll = d.turn * (rising ? 7 : 19);
+                roll =
+                    d.turn
+                    * (
+                        rising ? 7
+                        : frost ? 11
+                        : sand ? 24
+                        : 18
+                    );
+                heading = Vector3.Slerp(heading, drift.normalized, rising ? .18f : .32f);
                 if (rising && d.clock > 1.41f)
                 {
                     d.state = Dragon.Motion.Bank;
@@ -128,7 +152,7 @@ public sealed partial class SurfaceOperations
                     f.omen = 1.48f;
                     f.mark = GroundPoint(target, .13f) - Planet.body.P;
                     d.launch = next - Planet.body.P;
-                    d.approach = heading;
+                    d.approach = PlanetExpedition.SurfaceTangent(up, target - next);
                     d.clock = 0;
                     d.dives++;
                 }
@@ -137,13 +161,21 @@ public sealed partial class SurfaceOperations
                 f.omen = Mathf.Max(0, f.omen - dt);
                 float a = 1 - f.omen / 1.48f;
                 Vector3 aim = f.mark + Planet.body.P;
-                var finish = GroundPoint(aim - d.approach * (scale * 1.72f), 1.15f);
+                var finish = GroundPoint(aim - d.approach * (scale * 2.08f), 1.15f);
                 next = Vector3.Lerp(
                     d.launch + Planet.body.P,
                     finish,
                     Mathf.SmoothStep(0, 1, a * a)
                 );
-                heading = d.approach;
+                float arc = Mathf.Sin(a * Mathf.PI);
+                var cross = Vector3.Cross(up, d.approach) * d.turn;
+                float sweep =
+                    sand ? -3.9f
+                    : frost ? .31f
+                    : 2.87f;
+                next += (cross * sweep + up * (frost ? 2.18f : .68f)) * (arc * arc);
+                heading = (d.approach - cross * (sweep * .137f * arc)).normalized;
+                roll = -sweep * 5.8f * d.turn * arc;
                 if ((int)(d.clock * 12) != (int)((d.clock - dt) * 12))
                 {
                     game.Plasma.Emit(Shape.Ring, aim, aim, up, color, radius, .24f);
@@ -160,6 +192,7 @@ public sealed partial class SurfaceOperations
                 if (f.omen <= 0)
                 {
                     f.view.Strike();
+                    BeginEcho(f, aim, d.approach, up);
                     game.Plasma.Emit(Shape.Conduit, f.view.Mouth, aim, up, color, 1.22f, .39f);
                     game.Plasma.Emit(Shape.Break, aim + up * .48f, aim, up, color, radius, .72f);
                     if (
@@ -172,7 +205,7 @@ public sealed partial class SurfaceOperations
                 }
                 break;
             case Dragon.Motion.Rest:
-                next -= up * Mathf.Min(altitude, dt * 10);
+                next -= up * Mathf.Min(altitude, dt * 13);
                 if (d.clock > 2.08f && f.stun <= 0)
                 {
                     d.state = Dragon.Motion.Climb;
@@ -183,6 +216,7 @@ public sealed partial class SurfaceOperations
         }
         // Track the local terrain even where the archive sits on a ridge.
         var floor = GroundPoint(next, 1.15f);
+        bool touchdown = d.height > .04f && Vector3.Dot(next - floor, up) <= .04f;
         d.height = Mathf.Max(0, Vector3.Dot(next - floor, up));
         next = floor + up * d.height;
         f.local = next - Planet.body.P;
@@ -196,7 +230,11 @@ public sealed partial class SurfaceOperations
         );
         f.view.flight = Mathf.SmoothStep(0, 1, Mathf.Clamp01(d.height / (scale * 1.04f)));
         f.view.bank = d.bank;
+        if (touchdown)
+            f.view.landTime = Current.age;
         f.view.Animate(Current.age, 0, f.omen > 0 ? 1 - f.omen / 1.48f : 0, f.hurt, false);
+        if (touchdown)
+            Footfall(f, true);
     }
 
     void SettleDragon(Foe f, float dt)

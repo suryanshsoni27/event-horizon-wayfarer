@@ -23,6 +23,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         public Dragon dragon;
 
         [NonSerialized]
+        internal Echo echo;
+
+        [NonSerialized]
         public RiftAnticipation anticipation;
 
         [NonSerialized]
@@ -513,10 +516,12 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         if (root != null)
             Destroy(root.gameObject);
         root = null;
+        grit = null;
         if (Current != null)
             foreach (var f in Current.foes)
             {
                 f.view = null;
+                f.echo = null;
                 f.warning = null;
             }
         foreach (var a in acids)
@@ -602,12 +607,22 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     internal float HuntSize(Foe f)
     {
         if (f.dragon != null)
-            return game.RealmBattle ? 3.27f : 2.32f;
+            return Species(f).biome switch
+            {
+                SurfaceEcology.Biome.Arid => game.RealmBattle ? 5.45f : 3.85f,
+                SurfaceEcology.Biome.Frozen => game.RealmBattle ? 5.12f : 3.65f,
+                _ => game.RealmBattle ? 4.74f : 3.42f,
+            };
         if (Species(f).humanoid)
             return 1;
         if (f.kind == 2)
-            return game.ArenaBattle ? 4.55f : 2.75f;
-        return game.ArenaBattle ? 1.33f : 1;
+            return Species(f).biome switch
+            {
+                SurfaceEcology.Biome.Arid => game.ArenaBattle ? 6.83f : 4.35f,
+                SurfaceEcology.Biome.Frozen => game.ArenaBattle ? 6.55f : 4.24f,
+                _ => game.ArenaBattle ? 6.15f : 4.05f,
+            };
+        return game.ArenaBattle ? (f.kind == 0 ? 1.74f : 1.59f) : 1.21f;
     }
 
     internal Vector3 Thorax(Foe f)
@@ -627,8 +642,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             (Planet.story?.Seed ?? 0) % 97 * 0.0103f + f.kind * 0.12f + f.maxHp * 0.0007f,
             1
         );
-        f.view.Contact = p => GroundPoint(p, Species(f).humanoid ? .005f : .075f);
-        f.view.root.localScale = Vector3.one * HuntSize(f);
+        float size = HuntSize(f);
+        float sole = Species(f).humanoid ? .005f : .061f * size;
+        f.view.Contact = p => GroundPoint(p, sole);
+        f.view.root.localScale = Vector3.one * size;
         f.view.root.position = Thorax(f);
         f.warning = NewLine("Alien attack telegraph", new Color(1, .22f, .05f), .06f);
         f.warning.transform.SetParent(f.view.root, false);
@@ -1275,6 +1292,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             f.cooldown -= dt;
             f.nextOmen = Mathf.Max(0, f.nextOmen - dt);
             Vector3 target = ground.Focus;
+            if (f.echo != null)
+                AdvanceEcho(f, dt);
             if (f.dragon != null && f.view != null)
             {
                 DragonStep(f, target, dt);
@@ -1317,7 +1336,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                         f.cooldown = species.cooldown;
                         if (f.kind == 1)
                         {
-                            var mouth = p + up * .55f;
+                            var mouth = f.view != null ? f.view.Mouth : p + up * .55f;
                             AcidShot(mouth, target, species);
                             if (species.biome == SurfaceEcology.Biome.Arid)
                             {
@@ -1433,9 +1452,11 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                     f.view.root.rotation = Quaternion.Slerp(
                         f.view.root.rotation,
                         Quaternion.LookRotation(d.normalized, up),
-                        dt * 7
+                        dt * (f.kind == 2 && !species.humanoid ? 3.8f : 7)
                     );
                 f.view.Aim(target);
+                f.view.travel = f.velocity;
+                f.view.bound = f.anticipation?.Bound ?? 0;
                 if (f.view.humanoid != null)
                     f.view.humanoid.velocity = f.velocity;
                 f.view.Animate(
@@ -1447,6 +1468,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                     f.hurt,
                     false
                 );
+                if (f.kind == 2 && !species.humanoid)
+                    Footfall(f, false);
                 f.warning.enabled = f.attacking;
                 if (f.attacking && species.humanoid)
                 {
@@ -1783,6 +1806,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     void OnDestroy()
     {
         Detach();
+        if (gritSurface)
+            Destroy(gritSurface);
+        if (footfall)
+            Destroy(footfall);
         if (art != null)
             art.Dispose();
         foreach (var clip in new[] { laserClip, hitClip, pulseClip, alertClip })

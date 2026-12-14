@@ -1,5 +1,11 @@
 # Architecture
 
+## Titan encounters
+
+`HuntSize` drives the rig, thorax, contact height, targeting, approach clearance and reach. Native movement stays on the original planetary surface. `SurfaceArt` converts velocity into stride phase. `DragonFlight` controls approach arcs and `DragonRig` poses the wings, neck and tail. `TitanFootfalls` shares one 112-particle pool per expedition.
+
+`TitanPowers` stores up to eight planet-relative points per active boss. Both the warning and the damage test use the same points. A stagger cancels the remaining strikes. Detach clears the pattern and loading never restores pending hits. The effect does not write to a campaign slot.
+
 ## Stellar commissioning
 
 `DysonProject.cs` owns payment gates, stored links and the transient tracking simulation. Zero pending links preserves older paid construction. The console updates while the command screen pauses the economy. `StellarScaleView` uses the existing isolated preview camera. The orbital swarm reuses batched panel meshes across twelve longitudes.
@@ -8,7 +14,7 @@
 
 The [native simulator](native/blackhole.cpp) produces the training data. [Free-flight regression](tools/train.py) supplies acceleration to the space planner outside atmospheres. The planner scores 15 constant-thrust trajectories over 32 steps of 75 ms. A [logistic danger estimate](tools/train_defense.py) updates after observed encounters. The playback comparison removes only that cost term from the second rollout. The controller, world, initial state and decision interval are shared.
 
-In Rift Trials and Dragon Realms, `RiftAnticipation` observes movement after charging begins. Each non-humanoid foe keeps two transient estimates of release time, split by lateral direction. Two consistent samples can trigger a sidestep 0.36 seconds before the prediction. The ray misses only if the timing matches and the creature actually clears its previous aim line. A late release reacquires the target. Existing behaviors still control ordinary attacks. No save schema or trained resources changed.
+In Rift Trials and Dragon Realms, `RiftAnticipation` observes movement after charging begins. Each non-humanoid foe keeps two transient estimates of release time, split by lateral direction. Two consistent samples can trigger a sidestep up to 0.36–0.64 seconds before the predicted release, depending on body size. The ray misses only if the timing matches and the creature actually clears its previous aim line. A late release reacquires the target. Existing behaviors still control ordinary attacks. No save schema or trained resources changed.
 
 ## Wildlife and Dragon Realms
 

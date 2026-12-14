@@ -10,6 +10,7 @@ internal sealed class RiftEffects : System.IDisposable
     {
         Impact,
         Ring,
+        Boundary,
         Break,
         Conduit,
         Corona,
@@ -275,6 +276,11 @@ internal sealed class RiftEffects : System.IDisposable
             return;
         }
         var view = (eye - p).normalized;
+        if (e.shape == Shape.Boundary)
+        {
+            Orbit(p, n, r, .074f, col, fade);
+            return;
+        }
         if (e.shape == Shape.Ring || e.shape == Shape.Rift)
         {
             float expansion = e.shape == Shape.Rift ? Mathf.Clamp01(t * 2.6f) : ease;

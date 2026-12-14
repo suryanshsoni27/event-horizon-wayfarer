@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+The pilot should recognize a giant from its silhouette, anticipate the next attack by its posture and survive by reading the ground beneath it.
+
 The final Dyson sector tests whether the pilot can read a changing orbit, manage heat and recover from a failed link. The scale views connect the pilot on the apron to the work of enclosing a star.
 
 A player who repeats a move can teach a creature to anticipate it. Let them see the sidestep and beat it by changing sides or waiting a little longer.

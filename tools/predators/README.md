@@ -10,7 +10,7 @@ python3.13 -m venv .venv
 .venv/bin/python tools/predators/verify.py
 ```
 
-Use `bake.py 2 5 8` to regenerate just the three large families. IDs follow `SurfaceEcology`. Each group of three has a tracker, a ranged animal and a giant. The ranged pack includes sentry fins. The giant pack includes dragon parts.
+The three giant skulls include the regional crowns in `skull.titan`. Use `bake.py 2 5 8` to regenerate just the three large families. IDs follow `SurfaceEcology`. Each group of three has a tracker, a ranged animal and a giant. The ranged pack includes sentry fins. The giant pack includes dragon parts.
 
 * `skull.py` and `anatomy.py` carve smooth unions and recesses. They add shaped cross-sections along the ridges, individual teeth, ventral plates and foot joints. Bind space looks along +Z. Keep the moving cheek web and jaw hinge aligned at (0, −0.143, 1.02).
 * `wings.py` builds articulated drake spars, double-sided sails, rudder links and separate fins for rays. The distal wing reuses the same bend in all three shader passes.
@@ -30,4 +30,4 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 | `--ecology-qa` | Species, finite meshes, native surface contacts and saves |
 | `--cinematic-art-qa` | Connected sculpts, face orientation, actual texture binding and rendered pixel response |
 
-Use `python3 tools/record_rift.py --volume 6 --work evidence/new-roosts --out archive/Wayfarer-Dragon-Realms` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.26.0 Titans/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.

@@ -40,6 +40,13 @@ public sealed partial class SurfaceArt : IDisposable
         public readonly List<Renderer> renderers = new List<Renderer>();
         public System.Func<Vector3, Vector3> Contact;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        internal Vector3 travel;
+        internal float bound;
+        internal int footDown = -1;
+        float contactAge;
+        float weight,
+            brace,
+            recoil;
         float phase,
             lastTime,
             strike,
@@ -74,9 +81,29 @@ public sealed partial class SurfaceArt : IDisposable
                 ApplyDamage(time, hurt, dead);
                 return;
             }
+            bool heavy = kind == 2;
+            bool frost = species.biome == SurfaceEcology.Biome.Frozen;
+            bool dune = species.biome == SurfaceEcology.Biome.Arid;
+            float stride = heavy
+                ? (
+                    frost ? 1.04f
+                    : dune ? .78f
+                    : .94f
+                )
+                : 1.14f;
             if (!dead && windup <= 0)
-                phase += Mathf.Max(0, speed) * dt / (kind == 2 ? 2.7f : 1.65f);
-            float breathe = Mathf.Sin(time * 2.3f + instinct * 6) * .023f;
+                phase = Mathf.Repeat(
+                    phase + Mathf.Max(0, speed) * dt / (root.lossyScale.y * stride),
+                    1
+                );
+            weight = Mathf.MoveTowards(weight, dead ? 0 : Mathf.Clamp01(speed / 1.3f), dt * 4);
+            brace = Mathf.MoveTowards(brace, windup, dt * (windup > 0 ? 5 : 3.8f));
+            recoil = Mathf.MoveTowards(recoil, strike, dt * (strike > recoil ? 9 : 2.4f));
+            windup = brace;
+            strike = recoil;
+            float gait = phase * (2 * Mathf.PI);
+            float sway = weight * Mathf.Sin(gait);
+            float breathe = Mathf.Sin(time * (heavy ? 1.61f : 2.31f) + instinct * 6) * .029f;
             float flare = Mathf.Clamp01(windup * 1.5f + strike * 0.42f);
             float yaw =
                 Mathf.Lerp(59 + instinct * 11, 7, flare)
@@ -90,14 +117,26 @@ public sealed partial class SurfaceArt : IDisposable
             block.SetFloat("_Brood", instinct);
 
             torso.localPosition = new Vector3(
-                0,
-                breathe + windup * .11f - collapse * .50f,
-                strike * .35f
+                sway * (dune ? .067f : .038f),
+                breathe
+                    + bound * .138f
+                    + windup * (dune ? -.094f : .112f)
+                    - collapse * .50f
+                    - weight * .038f * Mathf.Cos(gait * 2)
+                    - strike * .084f,
+                strike * .27f - windup * .09f
             );
             torso.localRotation = Quaternion.Euler(
-                -windup * 17 + strike * 25,
-                Mathf.Sin(time) * 1.5f,
-                collapse * 83
+                -windup
+                    * (
+                        frost ? 23
+                        : dune ? 6
+                        : 16
+                    )
+                    + strike * 21
+                    + sway * 2,
+                Mathf.Sin(time) * 1.5f + sway * 4 + (dune ? windup * 17 - strike * 14 : 0),
+                collapse * 83 - sway * (frost ? 5 : 3)
             );
             if (jaw && skull)
             {
@@ -142,21 +181,42 @@ public sealed partial class SurfaceArt : IDisposable
                     (j == 0 ? -1 : 1) * (18 - windup * 22 + strike * 32),
                     0
                 );
+            footDown = -1;
             KneeFlex = 0;
             for (int i = 0; i < hips.Count; i++)
             {
-                float offset = ((i / 2 + i % 2) % 2) * .5f,
+                // Ripple through successive legs. Move the shoulder sockets with the ribcage.
+                var home = homes[i];
+                var pivot = hips[i].localPosition;
+                pivot.y = torso.localPosition.y * .74f + Mathf.Sign(home.x) * sway * .03f;
+                hips[i].localPosition = pivot;
+                float offset =
+                        (i % 2) * .5f
+                        + (i / 2)
+                            * (
+                                dune ? .34f
+                                : frost ? .23f
+                                : .47f
+                            ),
                     t = Mathf.Repeat(phase + offset, 1),
                     swing = Mathf.Clamp01((t - .61f) / .39f);
                 bool stance = t < .61f && speed > .2f && windup <= 0 && !dead;
                 float step =
-                    (
-                        stance
-                            ? Mathf.Lerp(.27f, -.27f, t / .61f)
-                            : Mathf.Lerp(-.27f, .27f, Mathf.SmoothStep(0, 1, swing))
-                    ) * Mathf.Clamp01(speed / .9f);
-                Vector3 target = homes[i] + Vector3.forward * step;
-                target.y += Mathf.Sin(swing * Mathf.PI) * .25f * Mathf.Clamp01(speed);
+                    (t < .61f ? 1 - 2 * t / .61f : Mathf.SmoothStep(-1, 1, swing))
+                    * (.305f * stride * weight);
+                var walk = root.InverseTransformDirection(travel);
+                walk.y = 0;
+                Vector3 target =
+                    home + (walk.sqrMagnitude > .01f ? walk.normalized : Vector3.forward) * step;
+                float toeLift =
+                    Mathf.Sin(swing * Mathf.PI)
+                    * weight
+                    * (
+                        frost ? .24f
+                        : dune ? .128f
+                        : .185f
+                    );
+                target.y += toeLift;
                 target.x *= 1 + windup * .14f;
                 if (dead)
                     target = Vector3.Lerp(
@@ -173,25 +233,43 @@ public sealed partial class SurfaceArt : IDisposable
                         -.62f + .052f * Mathf.Sin(time * 3 + i * .49f),
                         homes[i].z - .97f
                     );
-                    world = root.TransformPoint(Vector3.Lerp(target, folded, flight));
-                    if (Contact != null && flight < 1)
-                        world = Vector3.Lerp(Contact(root.TransformPoint(target)), world, flight);
+                    // Reach with the foreclaws first, then draw up the rear legs.
+                    float fold = Mathf.SmoothStep(
+                        0,
+                        1,
+                        Mathf.Clamp01(flight * 1.34f - (i < 2 ? .32f : .02f))
+                    );
+                    world = root.TransformPoint(Vector3.Lerp(target, folded, fold));
+                    if (Contact != null && fold < 1)
+                        world = Vector3.Lerp(Contact(root.TransformPoint(target)), world, fold);
                 }
                 else if (Contact != null && !dead)
                 {
                     Vector3 grounded = Contact(world);
-                    world =
-                        grounded
-                        + root.up * Mathf.Sin(swing * Mathf.PI) * .26f * Mathf.Clamp01(speed);
-                    if (stance || speed < .2f)
+                    world = grounded + root.up * toeLift * root.lossyScale.y;
+                    if (bound > .001f)
+                    {
+                        planted[i] = false;
+                        world = grounded + root.up * (bound * root.lossyScale.y * .247f);
+                    }
+                    else if (stance || speed < .2f)
                     {
                         if (!planted[i])
                         {
+                            if (heavy && stance && weight > .33f && time - contactAge > .23f)
+                            {
+                                footDown = i;
+                                contactAge = time;
+                            }
                             plants[i] = grounded;
                             planted[i] = true;
                         }
-                        if (Vector3.Distance(plants[i], grounded) > 1.1f * root.lossyScale.y)
-                            plants[i] = grounded;
+                        if (Vector3.Distance(plants[i], grounded) > .46f * root.lossyScale.y)
+                            plants[i] = Vector3.MoveTowards(
+                                plants[i],
+                                grounded,
+                                dt * root.lossyScale.y * 4
+                            );
                         world = plants[i];
                     }
                     else

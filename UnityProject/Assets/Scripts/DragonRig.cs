@@ -50,6 +50,7 @@ public sealed partial class SurfaceArt
 
     public sealed partial class CreatureView
     {
+        internal float landTime = -10;
         public Transform[] wings;
         public float flight,
             bank;
@@ -57,36 +58,57 @@ public sealed partial class SurfaceArt
 
         void Soar(float time, float windup, float strike, float collapse)
         {
-            float beat = time * 4.76f + instinct * 6.13f;
-            float lift = Mathf.Sin(beat);
+            bool frost = species.biome == SurfaceEcology.Biome.Frozen;
+            bool sand = species.biome == SurfaceEcology.Biome.Arid;
+            float beat =
+                time
+                    * (
+                        frost ? 2.85f
+                        : sand ? 4.21f
+                        : 3.52f
+                    )
+                + instinct * 6.13f;
+            // Unequal downstroke and recovery. A high bank loads the outside wing.
+            float stroke = beat - .31f * Mathf.Cos(beat);
+            float glide = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Abs(bank) / 13));
+            float tuck = Mathf.SmoothStep(0, 1, windup);
+            float lift = Mathf.Sin(stroke) * (1 - glide * (frost ? .89f : .55f)) * (1 - tuck);
             float air = flight * (1 - collapse);
-            float dihedral = Mathf.Lerp(61, 14 + lift * 27, air) + windup * 9;
-            float fold = Mathf.Lerp(68, 9 + Mathf.Cos(beat) * 6, air);
+            float since = Mathf.Clamp01((time - landTime) / .81f);
+            float compress = Mathf.Sin(since * Mathf.PI) * (1 - since) * 1.73f;
+            float dihedral = Mathf.Lerp(54, 13 + lift * 31, air) + tuck * 22 + compress * 11;
+            float fold = Mathf.Lerp(72, 8 + Mathf.Cos(stroke) * 7 + tuck * 33, air);
             for (int j = 0; j < 2; j++)
             {
                 float side = j == 0 ? -1 : 1;
                 wings[j].localRotation = Quaternion.Euler(
                     -4 + Mathf.Cos(beat) * 8,
                     side * fold,
-                    side * dihedral
+                    side * dihedral - bank * .24f
                 );
             }
-            block.SetFloat("_Camber", -.339f * Mathf.Cos(beat) * air - .086f);
-            torso.localPosition += Vector3.up * (air * .068f * Mathf.Sin(beat - 2.42f));
+            block.SetFloat("_Camber", -.34f * Mathf.Cos(stroke) * air * (1 - .72f * glide) - .089f);
+            torso.localPosition +=
+                Vector3.up
+                * (
+                    air * .092f * Mathf.Sin(stroke - 2.42f) * (1 - glide)
+                    - strike * .074f
+                    - compress * .171f
+                );
             torso.localRotation = Quaternion.Euler(
-                air * (5 + lift * 3.1f) + strike * 8 - windup * 4,
+                air * (4 + lift * 4.7f + tuck * 13) + strike * 8 - windup * 4 + compress * 6,
                 0,
                 bank + collapse * 74
             );
             skull.localRotation = Quaternion.Euler(
-                8 + air * 11 + windup * 10 - 2 * lift,
+                9 + air * 9 - tuck * 9 - 2 * lift,
                 Mathf.Sin(time * 1.41f) * 4,
                 -bank * .68f
             );
             for (int i = 0; i < tail.Count; i++)
                 tail[i].localRotation = Quaternion.Euler(
-                    Mathf.Cos(beat - i * .51f) * 3.9f + (i == 0 ? -12 : 2.5f),
-                    Mathf.Sin(beat * .436f - i * .54f) * 8 - bank * .159f,
+                    Mathf.Cos(stroke - i * .51f) * 3.9f * air + (i == 0 ? -12 : 2.5f),
+                    Mathf.Sin(beat * .436f - i * .54f) * 6 - bank * .19f + tuck * 5,
                     0
                 );
         }

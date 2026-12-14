@@ -1,5 +1,9 @@
 # Implementation status
 
+## Titans · v0.26.0
+
+Choose **Dragon Realms** or reach wave two in **Rift Trials**. Three pairs of bosses have new sculpts, larger rigs, different movement and follow-up attacks. Ground and flying forms share a regional skull. Large creatures need more time to dodge. The camera and close attacks account for the new sizes. See [controls, captures and limitations](docs/TITANS.md) and [the measured checks](docs/validation/titans.json).
+
 ## Stellar commissioning · v0.25.0
 
 [Gameplay and controls](docs/NEW_DAWN.md#dyson-project) · [Recorded checks](docs/validation/stellar.json). Run the packaged player with `--voyager-qa --stellar-check` and an isolated `BH_EVIDENCE` directory. Add `--stellar-film` to record all frames. The film uses this build for the alignment, scale views and final swarm. Other chapters use the v0.24 player and a capture build with edited captions.

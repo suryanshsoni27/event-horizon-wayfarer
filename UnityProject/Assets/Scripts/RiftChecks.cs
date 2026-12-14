@@ -180,7 +180,7 @@ public sealed partial class DefenseGame
             checks["patterns_" + stage] = t.patterns > 0;
             checks["plasma_" + stage] = highest > 500 && highest <= 24576;
             if (!t.Orbit)
-                checks["giant_" + stage] = maxMonster >= 4;
+                checks["giant_" + stage] = maxMonster >= 6;
             Debug.Log(
                 $"RIFT_END round={stage} duration={t.age} hp={health} attacks={t.attacks} dmg={t.total} win={t.victory} counter={t.perfect} high={highest}"
             );

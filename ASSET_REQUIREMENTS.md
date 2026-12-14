@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Titan anatomy
+
+The new skulls have forked antler palms, spiral horns and split ice crests. The next art pass needs individual torso and pelvis sculpts for the six bosses, muscle and tendon deformation, authored ground turns, and species-specific vocal performances.
+
 ## Stellar reference views
 
 Current comparisons reuse the crew, hull and rocket art. The globe is a diameter reference. A textured, georeferenced Earth and close-range maintenance interiors remain art work.

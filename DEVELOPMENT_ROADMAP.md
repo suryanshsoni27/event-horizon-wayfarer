@@ -1,5 +1,9 @@
 # Development roadmap
 
+## After Titans
+
+Play a late hunt on a physical controller. Check lock changes when a second monster crosses in front of a giant, then tune foot planting and camera clearance on steep ground. Capture frame timings on the busiest overlapping attacks.
+
 ## After the last meridian
 
 Measure completion rates on a physical controller, specifically when the last four sectors change the target path. Profile the full swarm on approach.

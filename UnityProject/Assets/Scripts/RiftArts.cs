@@ -5,6 +5,16 @@ using Kind = RiftEffects.Shape;
 
 public sealed partial class DefenseGame
 {
+    float ReachAllowance(Trial t)
+    {
+        if (t.mark.kind != 2)
+            return 0;
+        return Mathf.Max(
+            0,
+            surface.HuntSize(t.mark) * (t.mark.dragon == null ? 1.58f : 2.26f) - 6.85f
+        );
+    }
+
     bool TrialGuard(float amount)
     {
         var t = rift;
@@ -135,7 +145,10 @@ public sealed partial class DefenseGame
             if (!t.Orbit)
                 expedition.TrialImpulse(t.dash * 14.5f + t.up * 1.27f);
             Plasma.Emit(Kind.Ring, p, p, t.up, Fx.Cyan, 2 * size, .31f);
-            if (t.Locked && Vector3.Distance(p, LockPoint) < (t.Orbit ? 117 : 7.7f))
+            if (
+                t.Locked
+                && Vector3.Distance(p, LockPoint) < (t.Orbit ? 117 : 7.7f + ReachAllowance(t))
+            )
             {
                 Plasma.Emit(Kind.Spiral, p, LockPoint, t.up, Fx.Cyan, size * .46f, .32f);
                 StrikeMark(28);
@@ -271,7 +284,7 @@ public sealed partial class DefenseGame
         t.streak = .94f;
         t.lockout = .245f;
         bool last = t.combo == 3;
-        if (!t.Orbit && gap > (t.mark.kind == 2 ? 10 : 7))
+        if (!t.Orbit && gap > (t.mark.kind == 2 ? 10 + ReachAllowance(t) : 7))
         {
             expedition.TrialImpulse(t.look * 13 + t.up * .8f);
             Plasma.Emit(Kind.Bolt, p - t.look, palm + t.look * 4, t.up, Fx.Jade, .68f, .21f);

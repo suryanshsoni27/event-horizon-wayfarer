@@ -121,7 +121,7 @@ public sealed partial class SurfaceOperations
             game.Plasma.Emit(Kind.Ring, point, point, up, color, radius, .35f);
             game.Plasma.Emit(
                 Kind.Corona,
-                p + up * (f.kind == 2 ? 1.48f : 0.35f),
+                f.view != null ? f.view.Mouth : p,
                 p,
                 up,
                 color,
@@ -156,6 +156,7 @@ public sealed partial class SurfaceOperations
         game.Plasma.Emit(Kind.Break, point + up * .62f, point, up, color, radius, .78f);
         if (f.kind == 2)
         {
+            BeginEcho(f, point, point - p, up);
             for (int j = 0; j < 6; j++)
             {
                 Vector3 a =

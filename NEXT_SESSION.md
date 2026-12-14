@@ -1,5 +1,7 @@
 # Next session
 
+Open `Build/Wayfarer 0.26.0 Titans/Event Horizon.app`. Review [the six encounters](docs/TITANS.md) and [test results](docs/validation/titans.json). The local recovery branch is `checkpoint/pre-titans-5395f54`. The next priority is a crowded hunt on a physical controller with an idle-machine profile.
+
 Start at `Build/Wayfarer 0.25.0/Event Horizon.app`. Check [stellar alignment](docs/validation/stellar.json) and the [gameplay chapter list](docs/media/wayfarer-v0.25-chapters.txt). Recovery point `checkpoint/pre-stellar-b4ac273`. The next test is a normal progression run through the last sector with a physical controller.
 
 Start with `Build/Wayfarer 0.24.0/Event Horizon.app` and the [capture procedure](IMPLEMENTATION_STATUS.md#learning-to-dodge). The recovery point is `checkpoint/pre-prediction-24b430b`. GitHub main includes the v0.24 source and refreshed demo. The packaged development build remains local. Verify ordinary attacks during repeated charges and test the sidestep beside obstacles. The local export and training scripts for the short film are in `evidence/flightcut/` and `evidence/minds/`.

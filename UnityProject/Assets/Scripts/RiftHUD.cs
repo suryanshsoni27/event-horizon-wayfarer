@@ -41,12 +41,14 @@ public sealed partial class DefenseGame
                     : "ESCORT  0" + t.vessel.index
                 : surface.CreatureName(foe);
             var dragon = t.Orbit ? null : foe.dragon;
+            var echo = t.Orbit ? null : foe.echo;
             bool tell = !t.Orbit && (foe.omen > 0 || foe.attacking);
             VBox(new Rect(1013, 31, 545, 87), bg);
             FlightText(new Rect(1033, 44, 320, 37), enemy, 25, fieldIvory, true);
             FlightText(
                 new Rect(1361, 44, 174, 37),
                 tell ? (dragon != null ? "DIVE" : "DODGE")
+                    : echo != null && echo.Active ? echo.Name
                     : dragon != null ? (dragon.height > .9f ? "AIRBORNE" : "GROUNDED")
                     : t.foeCount + "    IN RANGE",
                 20,

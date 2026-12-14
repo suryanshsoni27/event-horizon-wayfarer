@@ -466,9 +466,11 @@ public sealed partial class DefenseGame
                 {
                     var center = surface.World(t.mark);
                     var away = Vector3.ProjectOnPlane(expedition.Focus - center, t.up);
-                    if (away.sqrMagnitude < 28.1f && away.sqrMagnitude > .001f)
+                    float clearance =
+                        surface.HuntSize(t.mark) * (t.mark.dragon == null ? 1.33f : 1.89f);
+                    if (away.sqrMagnitude < clearance * clearance && away.sqrMagnitude > .001f)
                         expedition.ResolveStructure(
-                            surface.GroundPoint(center + away.normalized * 5.31f, 1.15f)
+                            surface.GroundPoint(center + away.normalized * clearance, 1.15f)
                         );
                 }
                 foreach (var enemy in surface.Current.foes)
@@ -545,7 +547,25 @@ public sealed partial class DefenseGame
                 + side * Mathf.Lerp(3.3f, 1.75f, Mathf.InverseLerp(3, 19, gap))
                 + up * 1.83f;
         if (giant)
-            eye = a - t.look * (8.46f + kick * .55f) + side * 4.97f + up * 2.16f;
+        {
+            float size = surface.HuntSize(t.mark);
+            float lift = Mathf.Clamp01((t.mark.dragon?.height ?? 0) / 10);
+            // Leave the pilot in frame as the dragon climbs through the top third.
+            float boom = 7.6f + size * .54f + 3.15f * lift;
+            if (t.mark.dragon == null)
+            {
+                // The forest crown extends well in front of the lock point.
+                float near = 1 - Mathf.InverseLerp(11, 21, gap);
+                boom += near * (t.round == 0 ? 4.6f : 2.4f);
+                target += up * near * (t.round == 1 ? .46f : 1.48f);
+            }
+            eye =
+                a
+                - t.look * (boom + kick * .55f)
+                + side * (size * .74f + 1.63f)
+                + up * (2.42f + lift * .81f);
+            target += up * (size * .16f - .84f * lift);
+        }
         if (!t.Orbit && t.wave == 2 && t.clear > 0)
         {
             float crane = lively ? Mathf.SmoothStep(0, 1, Mathf.Clamp01(t.clear * 1.4f)) : 1;

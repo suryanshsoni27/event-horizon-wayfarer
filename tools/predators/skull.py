@@ -12,6 +12,7 @@ from sculpt import (
     MUCOSA,
     EYE,
     WEB,
+    FIN,
     GEM,
     arr,
     unit,
@@ -289,8 +290,132 @@ def skull(s):
                         axis=(0, 0, 1),
                         flute=0.149,
                     )
+    if s.large:
+        titan(out, s)
     bite(out, s, False)
     return out
+
+
+def titan(out, s):
+    """Keep the jaw and eyes clear. Grow from the brow, cheek and horn bases."""
+    for hand in (-1, 1):
+
+        def p(x, y, z):
+            return (hand * x, y, z)
+
+        if s.grove:
+            # Old branching oak palms. A broken outside tine on one side.
+            out.loft(
+                [
+                    (*p(x, y, z), w, h)
+                    for x, y, z, w, h in [
+                        (0.45, 0.42, 1.0, 0.14, 0.16),
+                        (0.86, 0.63, 0.78, 0.19, 0.116),
+                        (1.28, 0.77, 0.63, 0.145, 0.092),
+                        (1.68, 1.09, 0.46, 0.097, 0.054),
+                        (1.73, 1.52 if hand > 0 else 1.26, 0.41, 0.006, 0.005),
+                    ]
+                ],
+                s.deep,
+                s.lip,
+                HORN,
+                14,
+                20,
+                (0, 1, 0),
+                flute=0.16,
+                band=0.098,
+            )
+            for i in range(4):
+                x, y = 0.88 + i * 0.21, 0.63 + 0.067 * i + 0.012 * i**2
+                z = 0.78 - 0.082 * i
+                out.spine(
+                    p(x, y, z),
+                    p(x + 0.117, y + 0.33, z + 0.09),
+                    p(x - 0.08, y + 0.55 + 0.22 * sin(i), z + 0.15),
+                    0.091,
+                    s.armor,
+                    s.bone,
+                    flute=0.21,
+                    band=0.1,
+                )
+                for k in range(2):
+                    # Pendant seed filaments with flexible tips.
+                    a = x + k * 0.046
+                    out.spine(
+                        p(a, y, z),
+                        p(a + 0.036, y - 0.22, z),
+                        p(a - 0.031, y - 0.33 - 0.16 * sin(i + k), z + 0.043),
+                        0.023,
+                        s.deep,
+                        s.lip,
+                        FIN,
+                        sides=6,
+                        weight=0.56,
+                    )
+        elif s.dune:
+            # Outward and down, then back above the cheek like an ammonite.
+            loop = [
+                (0.39, 0.26, 0.98, 0.18),
+                (0.94, 0.35, 0.87, 0.238),
+                (1.39, 0.09, 0.98, 0.208),
+                (1.48, -0.27, 1.16, 0.157),
+                (1.21, -0.49, 1.37, 0.118),
+                (0.94, -0.35, 1.51, 0.072),
+                (0.91, -0.12, 1.62, 0.003),
+            ]
+            out.loft(
+                [(*p(x, y, z), w, 0.87 * w) for x, y, z, w in loop],
+                s.deep,
+                s.bone,
+                HORN,
+                22,
+                48,
+                (0, 0, 1),
+                flute=0.12,
+                band=0.174,
+                edge=0.29,
+                roll=1.27,
+            )
+            for i in range(5):
+                z = 1.24 - 0.096 * i
+                out.spine(
+                    p(0.35, 0.09, z),
+                    p(0.53, -0.13, z + 0.07),
+                    p(0.6 + 0.04 * i, -0.67 + 0.062 * i, z + 0.27),
+                    0.106,
+                    s.armor,
+                    s.lip,
+                    flat=1.49,
+                    flute=0.088,
+                )
+        else:
+            # Long ventral ice beard, broad split spear of a nasal crest.
+            for i in range(7):
+                x, z = 0.31 + i * 0.017, 1.26 - 0.079 * i
+                out.spine(
+                    p(x, 0.06, z),
+                    p(x + 0.23, -0.24, z),
+                    p(x + 0.128 + i * 0.042, -0.94 + i * 0.075, z + 0.19),
+                    0.107,
+                    s.deep,
+                    s.bone,
+                    sides=7,
+                    flat=1.18,
+                    edge=0.59,
+                )
+            for i in range(3):
+                x = 0.07 + 0.073 * i
+                out.spine(
+                    p(x, 0.23, 1.26),
+                    p(x + 0.043, 0.76, 1.16 - i * 0.3),
+                    p(x + 0.121, 1.76 - i * 0.25, 0.89 - i * 0.53),
+                    0.126,
+                    s.armor,
+                    s.bone,
+                    flat=1.83,
+                    sides=8,
+                    edge=0.52,
+                )
 
 
 def crown(out, s):

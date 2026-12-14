@@ -59,7 +59,8 @@ public sealed class RiftAnticipation
         return Vector3.Lerp(lastLock, live, Mathf.SmoothStep(0, 1, back));
     }
 
-    const float Lead = 0.36f;
+    float lead;
+    internal float Bound => Moving ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(remaining / lead)) : 0;
 
     public void Begin(float now, Vector3 p, Vector3 lateral)
     {
@@ -77,6 +78,7 @@ public sealed class RiftAnticipation
         if (!tracking)
             return;
         float elapsed = now - start;
+        float preparation = Mathf.Lerp(.36f, .64f, Mathf.InverseLerp(2, 6, size));
         if (Side == 0 && elapsed >= 0.18f && elapsed <= 0.34f)
         {
             float travel = Vector3.Dot(p - origin, rightAxis);
@@ -91,7 +93,7 @@ public sealed class RiftAnticipation
         if (
             committed
             || Prediction <= 0
-            || elapsed < Prediction - Lead
+            || elapsed < Prediction - preparation
             || elapsed > Prediction - 0.23f
             || now < nextStep
             || foe.dead
@@ -110,9 +112,12 @@ public sealed class RiftAnticipation
         lastLock = target;
         startPoint = foe.local;
         direction = -Side * rightAxis;
-        distance = Mathf.Max(2.63f, size * 2.18f);
+        // The larger silhouette needs longer to move clear. Do not increase
+        // lateral speed in direct proportion to body mass.
+        lead = Mathf.Min(preparation, Prediction - elapsed + .03f);
+        distance = Mathf.Max(2.63f, size * (foe.kind == 2 ? 1.68f : 2.18f));
         nextStep = now + 2.18f;
-        remaining = Lead;
+        remaining = lead;
         Dodges++;
     }
 
@@ -125,9 +130,9 @@ public sealed class RiftAnticipation
             remaining = 0;
             return;
         }
-        float before = 1 - remaining / Lead;
+        float before = 1 - remaining / lead;
         remaining = Mathf.Max(0, remaining - dt);
-        float after = 1 - remaining / Lead;
+        float after = 1 - remaining / lead;
         var current = surface.World(foe);
         var up = surface.Up(current);
         var shift =

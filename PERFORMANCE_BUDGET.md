@@ -1,5 +1,9 @@
 # Performance budget
 
+## Titan encounters · v0.26
+
+Offline mesh checks count 142,684–174,712 triangles per near ground boss and 181,104–187,304 per near dragon. Distant forms use 58,240–68,876. Each echo holds at most eight points and one cast can damage the pilot once. Dust is capped at 112 particles per expedition. The 24 Hz capture clock gives no real-time performance estimate. Profile crowds, overdraw under the wings and foot IK on an idle Mac.
+
 ## v0.25 stellar shell
 
 The 21,504 rafts share three procedural meshes per display radius. The recording clock is fixed. No new real-time FPS figures are claimed.
