@@ -638,6 +638,14 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         if (f.dragon != null || f.glider)
             f.view.AdaptToNest((int)Planet.body.seed);
         f.view.root.name = CreatureName(f);
+        if (game.ArenaBattle && !Species(f).humanoid)
+        {
+            var site = Planet.storySite;
+            f.view.SetHabitat(
+                (site.Up * .63f - site.Right * .81f + site.Forward * .34f).normalized,
+                (int)Species(f).biome
+            );
+        }
         f.view.instinct = Mathf.Repeat(
             (Planet.story?.Seed ?? 0) % 97 * 0.0103f + f.kind * 0.12f + f.maxHp * 0.0007f,
             1
@@ -1688,7 +1696,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         }
         if (overlay)
             return;
-        Box(new Rect(42, 145, 455, 180), new Color(.012f, .03f, .05f, .87f));
+        Box(new Rect(42, 145, 455, 180), new Color(.012f, 0.03f, .05f, .87f));
         Text(
             59,
             159,

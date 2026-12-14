@@ -10,12 +10,12 @@ python3.13 -m venv .venv
 .venv/bin/python tools/predators/verify.py
 ```
 
-The three giant skulls include the regional crowns in `skull.titan`. Use `bake.py 2 5 8` to regenerate just the three large families. IDs follow `SurfaceEcology`. Each group of three has a tracker, a ranged animal and a giant. The ranged pack includes sentry fins. The giant pack includes dragon parts.
+Ground crowns live in `skull.titan`. `lineages.py` sculpts the airborne head displays and shapes both halves of each bite around the jaw pivot. Use `bake.py 2 5 8` to regenerate just the three large families. IDs follow `SurfaceEcology`. Each group of three has a tracker, a ranged animal and a giant. The ranged pack includes sentry fins. The giant pack includes dragon parts.
 
 * `skull.py` and `anatomy.py` carve smooth unions and recesses. They add shaped cross-sections along the ridges, individual teeth, ventral plates and foot joints. Bind space looks along +Z. Keep the moving cheek web and jaw hinge aligned at (0, −0.143, 1.02).
 * `wings.py` builds articulated drake spars, double-sided sails, rudder links and separate fins for rays. The distal wing reuses the same bend in all three shader passes.
 * `sculpt.py` bakes multi-radius occlusion, reduces loft grid density for distant views and packs each mesh. `hide.py` creates a seamless, seeded 1024² linear relief map. Unity generates its mip chain.
-* `PredatorSkin.cs` reads WFB2 in a single species load. Each 32-byte vertex holds three float positions, four signed normalized 16-bit normal components, four normalized color bytes and four half floats for surface coordinates, tissue ID and deformation weight. Index buffers use unsigned 16-bit triangles with four-byte alignment. IDs 16–29 are reduced versions of IDs 0–13. `verify.py` checks both sets, the material channels, geometry bounds, orientation and actual triangle budgets.
+* `PredatorSkin.cs` reads WFB2 in a single species load. Each 32-byte vertex holds three float positions, four signed normalized 16-bit normal components, four normalized color bytes and four half floats for surface coordinates, tissue ID and deformation weight. Index buffers use unsigned 16-bit triangles with four-byte alignment. IDs 16–31 are reduced versions of IDs 0–15. Giant packs use slots 13–15 for the airborne torso, skull and jaw. `verify.py` checks both sets, the material channels, geometry bounds, orientation and actual triangle budgets.
 * Model changes belong in this directory. Preserve Unity’s existing meta files. The game shares one material and caches each mesh once per surface-art instance. Derived sky forms retain the native planet and role identifiers.
 
 ## Player verification
@@ -30,4 +30,19 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 | `--ecology-qa` | Species, finite meshes, native surface contacts and saves |
 | `--cinematic-art-qa` | Connected sculpts, face orientation, actual texture binding and rendered pixel response |
 
-Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.26.0 Titans/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.27.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+
+## Six Hunts
+
+Use a fresh directory for each run. Replace the app path if needed. This exports the six encounters from the QA player, checks the outcomes, and interleaves six seconds per creature in a 1080p video. Requires Python 3, FFmpeg and ffprobe.
+
+```sh
+app="$PWD/Build/Wayfarer 0.27.0/Event Horizon.app/Contents/MacOS/Event Horizon"
+out="$PWD/evidence/new-six-hunts"
+mkdir -p "$out/air" "$out/earth"
+BH_EVIDENCE="$out/air" "$app" --voyager-qa --realm-check --realm-film -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/air/player.log"
+BH_EVIDENCE="$out/earth" "$app" --voyager-qa --rift-check --boss-reel -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/earth/player.log"
+python3 tools/predators/cut_hunts.py "$out" "$out/six-hunts.mp4"
+```
+
+The ground recording keeps ticks 207–350 in each planetary round and continues through the orbital battle. Each dragon segment uses frames 12–155 from its longer capture. The player alternates clean and HUD views. Audio is captured from Unity with music off. Camera, actor positions and scenery come from the fight.

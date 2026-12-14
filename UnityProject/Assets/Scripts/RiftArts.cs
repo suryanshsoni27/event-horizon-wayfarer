@@ -11,7 +11,9 @@ public sealed partial class DefenseGame
             return 0;
         return Mathf.Max(
             0,
-            surface.HuntSize(t.mark) * (t.mark.dragon == null ? 1.58f : 2.26f) - 6.85f
+            surface.HuntSize(t.mark)
+                * (t.mark.dragon == null ? 1.58f : t.mark.view.BillReach + .16f)
+                - 6.85f
         );
     }
 

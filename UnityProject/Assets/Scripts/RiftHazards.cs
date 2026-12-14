@@ -117,13 +117,14 @@ public sealed partial class DefenseGame
             {
                 var d = Vector3.ProjectOnPlane(p - PilotPoint, t.up);
                 impact |= d.sqrMagnitude <= r * r;
+                StrikeTerrain(p, t.up, r);
                 switch (t.round)
                 {
                     case 0:
-                        Plasma.Emit(Kind.Spiral, p, p + t.up * 4.1f, t.up, color, .84f, .72f);
+                        Plasma.Emit(Kind.Spiral, p, p + t.up * 3.25f, t.up, color, .37f, .47f);
                         break;
                     case 1:
-                        Plasma.Emit(Kind.Break, p + t.up * .4f, p, t.up, color, 2.96f, .74f);
+                        Plasma.Emit(Kind.Break, p + t.up * .4f, p, t.up, color, 1.73f, .47f);
                         if (i > 0)
                             Plasma.Emit(Kind.Conduit, p, t.nodesAt[i - 1], t.up, color, 1.3f, .55f);
                         break;
@@ -131,11 +132,11 @@ public sealed partial class DefenseGame
                         Plasma.Emit(
                             Kind.Conduit,
                             p,
-                            p + t.up * 6 + Vector3.ProjectOnPlane(p - t.nodesAt[0], t.up) * .28f,
+                            p + t.up * 4.5f + Vector3.ProjectOnPlane(p - t.nodesAt[0], t.up) * .28f,
                             t.up,
                             color,
-                            .87f,
-                            .74f
+                            .31f,
+                            .36f
                         );
                         Plasma.Emit(Kind.Ring, p, p, t.up, color, r, .88f);
                         break;

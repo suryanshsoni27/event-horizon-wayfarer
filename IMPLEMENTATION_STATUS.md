@@ -1,5 +1,9 @@
 # Implementation status
 
+## Six Hunts · v0.27.0
+
+The three dragons have their own upper bodies and mouths. All six bosses have revised silhouettes and postures. Enter **Rift Trials** or **Dragon Realms** from the home menu. The new ridges, thickets, mesas, ice shelves and terrain eruptions are specific to these hunt arenas. The new body meshes also appear during expeditions. [Gameplay comparisons](docs/SIX_HUNTS.md) · [Checks](docs/validation/six-hunts.json) · [Capture steps](tools/predators/README.md#six-hunts).
+
 ## Titans · v0.26.0
 
 Choose **Dragon Realms** or reach wave two in **Rift Trials**. Three pairs of bosses have new sculpts, larger rigs, different movement and follow-up attacks. Ground and flying forms share a regional skull. Large creatures need more time to dodge. The camera and close attacks account for the new sizes. See [controls, captures and limitations](docs/TITANS.md) and [the measured checks](docs/validation/titans.json).

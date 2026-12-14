@@ -53,6 +53,11 @@ public sealed partial class SurfaceArt : IDisposable
             collapse;
         public float KneeFlex { get; private set; }
 
+        internal void SetHabitat(Vector3 key, int region)
+        {
+            block.SetVector("_Habitat", new Vector4(key.x, key.y, key.z, region + 1));
+        }
+
         public void Strike()
         {
             strike = 1;
@@ -145,10 +150,34 @@ public sealed partial class SurfaceArt : IDisposable
                 float beat = time + instinct * 4.3f;
                 float blink = Mathf.Abs(Mathf.Repeat(beat, 4.1f) - 2.05f);
                 jaw.localRotation = Quaternion.Euler(gape, 0, 0);
+                // Let the head lead a wind-up. The shoulders follow with a smaller twist.
+                float prep = heavy ? Mathf.Sin(windup * Mathf.PI) : 0;
                 skull.localRotation = Quaternion.Euler(
-                    6 + Mathf.Sin(beat * 1.7f) * 2 - 5 * windup,
-                    Mathf.Sin(beat * 1.21f) * 3.5f * (1 - flare),
-                    2.6f * Mathf.Sin(beat * 1.52f) + hurt * 12
+                    6
+                        + Mathf.Sin(beat * 1.7f) * 2
+                        - 5 * windup
+                        + prep
+                            * (
+                                frost ? -13
+                                : dune ? 12
+                                : -8
+                            ),
+                    Mathf.Sin(beat * 1.21f) * 3.5f * (1 - flare)
+                        + prep
+                            * (
+                                dune ? 14
+                                : frost ? -5
+                                : -18
+                            )
+                        - sway * 4,
+                    2.6f * Mathf.Sin(beat * 1.52f)
+                        + hurt * 12
+                        + prep
+                            * (
+                                dune ? 8
+                                : frost ? -6
+                                : 11
+                            )
                 );
                 block.SetFloat("_Breath", beat);
                 block.SetFloat("_Gape", gape * Mathf.Deg2Rad);

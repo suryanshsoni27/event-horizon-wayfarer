@@ -1,5 +1,11 @@
 # Architecture
 
+## Six hunts
+
+Giants keep their species ID, save data and joint hierarchy. In each giant mesh pack, parts 0/8/4 belong to the ground torso, skull and jaw. Parts 13/14/15 hold the airborne equivalents. Adding 16 selects distant geometry. `lineages.py` warps both halves of the mouth around the same pivot. `BillReach` feeds the dive endpoint, arena clearance and close-range allowance.
+
+`RiftBasin` builds the hunt scenery at the existing landing site. `BasinForest` fills the temperate perimeter. `BasinImpacts` uses the same event positions as `TrialHazards` and `TitanPowers`, with a pool of 16 renderers sharing one regional mesh. They cannot inflict damage. Near-camera effects shrink vertically to keep the pilot in view. The underlying terrain, native physics solver and campaign routes remain in place.
+
 ## Titan encounters
 
 `HuntSize` drives the rig, thorax, contact height, targeting, approach clearance and reach. Native movement stays on the original planetary surface. `SurfaceArt` converts velocity into stride phase. `DragonFlight` controls approach arcs and `DragonRig` poses the wings, neck and tail. `TitanFootfalls` shares one 112-particle pool per expedition.

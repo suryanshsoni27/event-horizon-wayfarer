@@ -1,5 +1,9 @@
 # Development roadmap
 
+## After Six Hunts
+
+Record the seventh hunt on an idle machine with a physical controller. Inspect contact through a turn, cross-target camera recovery and the upstroke near a cliff. Prioritize gait-specific forelimb rigs, acoustic signatures and individual hit reactions before adding more regional variants.
+
 ## After Titans
 
 Play a late hunt on a physical controller. Check lock changes when a second monster crosses in front of a giant, then tune foot planting and camera clearance on steep ground. Capture frame timings on the busiest overlapping attacks.

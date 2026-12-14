@@ -55,7 +55,8 @@ public sealed partial class DefenseGame
     {
         yield return new WaitForSecondsRealtime(.46f);
         var checks = new Dictionary<string, bool>();
-        bool film = Array.IndexOf(Environment.GetCommandLineArgs(), "--rift-film") >= 0;
+        bool beasts = Array.IndexOf(Environment.GetCommandLineArgs(), "--boss-reel") >= 0;
+        bool film = beasts || Array.IndexOf(Environment.GetCommandLineArgs(), "--rift-film") >= 0;
         var pad = InputSystem.AddDevice<Gamepad>();
         Controls.TestDevice = pad;
         Time.captureDeltaTime = 1f / AtlasRate;
@@ -124,7 +125,15 @@ public sealed partial class DefenseGame
             for (int i = 0; i < 1950; i++)
             {
                 var command = t.finished ? default : DemoCommand(t, i);
-                if (!film && i % 4 != 3 && !t.finished)
+                // Six seconds from each planetary boss. Continue to the orbital
+                // clear to validate the entire mode even for the short cut.
+                bool record = film && (!beasts || (stage < 3 && i >= 207 && i < 351));
+                if (beasts)
+                {
+                    atlasCard = false;
+                    t.clean = record && i < 295;
+                }
+                if (!record && i % 4 != 3 && !t.finished)
                 {
                     PadFeed(pad, command, 1f / AtlasRate);
                     continue;
@@ -146,7 +155,7 @@ public sealed partial class DefenseGame
                     : t.omen > 0 ? OmenNames[stage]
                     : t.talk > 0 ? t.last
                     : t.title;
-                if (film)
+                if (film && !beasts)
                 {
                     // Alternate the clean recording card and the live UI.
                     atlasCard = !(i >= 85 && i <= 191);
@@ -154,7 +163,7 @@ public sealed partial class DefenseGame
                 yield return null;
                 yield return atlasEnd;
                 highest = Mathf.Max(highest, fieldFX?.Vertices ?? 0);
-                if (film)
+                if (record)
                     CaptureFieldFrame();
                 else if (i % 36 == 3 || t.finished)
                 {
@@ -176,6 +185,8 @@ public sealed partial class DefenseGame
                         break;
                 }
             }
+            if (beasts && stage < 3)
+                checks["boss_frames_" + stage] = atlasFrame == (stage + 1) * 144 && maxMonster >= 6;
             checks["round_" + stage] = t.victory;
             checks["patterns_" + stage] = t.patterns > 0;
             checks["plasma_" + stage] = highest > 500 && highest <= 24576;

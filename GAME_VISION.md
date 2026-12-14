@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+A hunter on foot should be able to tell which giant is approaching before the name appears. Wing shape, muzzle, shoulder mass and the surrounding habitat all carry that information.
+
 The pilot should recognize a giant from its silhouette, anticipate the next attack by its posture and survive by reading the ground beneath it.
 
 The final Dyson sector tests whether the pilot can read a changing orbit, manage heat and recover from a failed link. The scale views connect the pilot on the apron to the work of enclosing a star.

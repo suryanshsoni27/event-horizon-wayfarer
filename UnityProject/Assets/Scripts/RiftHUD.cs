@@ -17,18 +17,22 @@ public sealed partial class DefenseGame
         Color bg = new Color(.006f, .016f, .032f, .86f);
         var hot = new Color(1, .24f, .15f);
         var mint = new Color(.25f, .94f, .8f);
-        VBox(new Rect(40, 31, 395, 99), bg);
-        VBox(new Rect(40, 31, 4, 99), fieldAmber);
-        FlightText(
-            new Rect(61, 41, 358, 32),
-            t.realm > 0
-                ? $"REALM    /    {t.realm:00}    {t.name}"
-                : "RIFT    /    0" + (t.round + 1) + "    " + t.name,
-            20,
-            fieldAmber,
-            true
-        );
-        FlightText(new Rect(60, 69, 362, 54), t.title, 32, fieldIvory, true);
+        bool introductory = t.age < 3.25f || cover;
+        if (introductory)
+        {
+            VBox(new Rect(40, 31, 395, 99), bg);
+            VBox(new Rect(40, 31, 4, 99), fieldAmber);
+            FlightText(
+                new Rect(61, 41, 358, 32),
+                t.realm > 0
+                    ? $"REALM    /    {t.realm:00}    {t.name}"
+                    : "RIFT    /    0" + (t.round + 1) + "    " + t.name,
+                20,
+                fieldAmber,
+                true
+            );
+            FlightText(new Rect(60, 69, 362, 54), t.title, 32, fieldIvory, true);
+        }
         if (t.Locked)
         {
             var foe = t.mark;
@@ -43,7 +47,8 @@ public sealed partial class DefenseGame
             var dragon = t.Orbit ? null : foe.dragon;
             var echo = t.Orbit ? null : foe.echo;
             bool tell = !t.Orbit && (foe.omen > 0 || foe.attacking);
-            VBox(new Rect(1013, 31, 545, 87), bg);
+            // Keep the crown clear in the middle third of the shot.
+            VBox(new Rect(1013, 31, 545, 80), new Color(.016f, .023f, .041f, .72f));
             FlightText(new Rect(1033, 44, 320, 37), enemy, 25, fieldIvory, true);
             FlightText(
                 new Rect(1361, 44, 174, 37),
@@ -58,8 +63,10 @@ public sealed partial class DefenseGame
             );
             if (voyagerQA && t.Orbit && Event.current.type == EventType.Repaint)
                 orbitalHudPainted = true;
-            VBox(new Rect(1033, 88, 501, 8), new Color(.27f, .18f, .19f));
-            VBox(new Rect(1033, 88, 501 * Mathf.Clamp01(fraction), 8), tell ? fieldAmber : hot);
+            VBox(new Rect(1033, 86, 501, 8), new Color(.27f, .18f, .19f));
+            VBox(new Rect(1033, 86, 501 * Mathf.Clamp01(fraction), 8), tell ? fieldAmber : hot);
+            for (int pip = 1; pip < 5; pip++)
+                VBox(new Rect(1033 + 100.2f * pip, 85, 2, 10), bg);
             if (tell)
             {
                 var timing = foe.omen > 0 ? foe.omen : foe.windup;
@@ -87,27 +94,31 @@ public sealed partial class DefenseGame
             health < 30 ? hot : fieldIvory
         );
         VBox(new Rect(61, 830, 345 * t.flux * .01f, 10), t.flux >= 99.99f ? fieldAmber : mint);
-        VBox(new Rect(576, 762, 982, 99), bg);
-        FlightText(
-            new Rect(593, 771, 948, 39),
-            PadMode
-                ? "SQUARE   Combo        R2   Hold & release        TRIANGLE   Fan        R1   Fall        L1   Eclipse"
-                : "J   Combo          Mouse 1   Hold & release          E   Fan          R   Fall          F   Eclipse",
-            21,
-            fieldIvory,
-            true,
-            TextAnchor.MiddleCenter
-        );
-        FlightText(
-            new Rect(593, 811, 948, 36),
-            PadMode
-                ? "Left stick   Move       Cross   Step       Circle   Guard       R3   Target       Options   Pause"
-                : "WASD   Move       Space   Step       Q   Guard       Tab   Target       Esc   Pause",
-            20,
-            fieldIce,
-            false,
-            TextAnchor.MiddleCenter
-        );
+        // Full mappings remain available on pause.
+        if (introductory)
+        {
+            VBox(new Rect(643, 762, 915, 99), bg);
+            FlightText(
+                new Rect(653, 771, 895, 39),
+                PadMode
+                    ? "SQUARE   Combo        R2   Hold & release        TRIANGLE   Fan        R1   Fall        L1   Eclipse"
+                    : "J   Combo          Mouse 1   Hold & release          E   Fan          R   Fall          F   Eclipse",
+                21,
+                fieldIvory,
+                true,
+                TextAnchor.MiddleCenter
+            );
+            FlightText(
+                new Rect(653, 811, 895, 36),
+                PadMode
+                    ? "Left stick   Move       Cross   Step       Circle   Guard       R3   Target       Options   Pause"
+                    : "WASD   Move       Space   Step       Q   Guard       Tab   Target       Esc   Pause",
+                20,
+                fieldIce,
+                false,
+                TextAnchor.MiddleCenter
+            );
+        }
         if (t.talk > 0 || t.charge > 0)
         {
             VBox(new Rect(52, 649, 347, 59), bg);
@@ -123,16 +134,16 @@ public sealed partial class DefenseGame
         }
         if (t.omen > 0)
         {
-            VBox(new Rect(584, 41, 432, 69), bg);
+            VBox(new Rect(40, 142, 388, 60), bg);
             FlightText(
-                new Rect(596, 48, 408, 51),
+                new Rect(46, 146, 374, 51),
                 OmenNames[t.round] + "    /    " + t.omen.ToString("0.0") + " s",
                 23,
                 fieldAmber,
                 true,
                 TextAnchor.MiddleCenter
             );
-            VBox(new Rect(584, 106, 432 * Mathf.Clamp01(t.omen / 1.58f), 4), hot);
+            VBox(new Rect(40, 198, 388 * Mathf.Clamp01(t.omen / 1.58f), 4), hot);
         }
         if (!cover)
             return;

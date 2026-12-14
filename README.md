@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Watch Six Hunts](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.27.0/Wayfarer-v0.27-Six-Hunts.mp4)** · 36 seconds · 1080p · [Compare the previous and current creatures](docs/SIX_HUNTS.md)
+
+[![Briarwing over the forest on Lanthe](docs/media/hunts/briarwing.jpg)](docs/SIX_HUNTS.md)
+
+**v0.27** separates the dragon and ground boss sculpts. The six encounters share three habitats with moving foliage, eroded cliffs, ice and terrain-based impact effects. Captured in the Mac player with scripted gamepad input.
+
 **[Watch the new Titans hunts](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.26.0/Wayfarer-v0.26-Titans.mp4)** · 34.5 seconds · 1080p · [Boss guide and gameplay comparisons](docs/TITANS.md)
 
 [![Veilfrost over Paleweft in Dragon Realms](docs/media/titans/veilfrost.jpg)](docs/TITANS.md)

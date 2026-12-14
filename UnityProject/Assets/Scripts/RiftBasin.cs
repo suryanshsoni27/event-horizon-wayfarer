@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 // A fracture field follows native elevations. Solid ridges begin outside the
 // playable depression, preserving both the foot solver and the camera corridor.
-internal sealed class RiftBasin : IDisposable
+internal sealed partial class RiftBasin : IDisposable
 {
     readonly Mesh rock;
     readonly GameObject root;
@@ -40,28 +40,33 @@ internal sealed class RiftBasin : IDisposable
         material.SetTexture("_Rock", Resources.Load<Texture2D>("Surfaces/bedrock_diff"));
         material.SetTexture("_Breakup", Resources.Load<Texture2D>("Surfaces/rock_diff"));
         material.SetFloat("_Field", field);
+        string fieldMap =
+            region == 0 ? "grass_diff"
+            : region == 1 ? "riverbed_diff"
+            : "wind_snow_diff";
+        material.SetTexture("_Ground", Resources.Load<Texture2D>("Surfaces/" + fieldMap));
         Color seam =
             field == 1 ? new Color(1.56f, .18f, .025f)
             : field == 2 ? new Color(.075f, .53f, 1.24f)
-            : new Color(.62f, .026f, .16f);
+            : new Color(.23f, .41f, .19f);
         material.SetColor("_Vein", seam);
         material.SetColor(
             "_Stone",
             field == 1 ? new Color(.52f, .29f, .205f)
                 : field == 2 ? new Color(.43f, .69f, .94f)
-                : new Color(.22f, .29f, .28f)
+                : new Color(.263f, .323f, .289f)
         );
         material.SetColor(
             "_Zenith",
-            field == 1 ? new Color(.12f, .019f, .044f)
-                : field == 2 ? new Color(.025f, .053f, .20f)
-                : new Color(.056f, .022f, .115f)
+            field == 1 ? new Color(.13f, .142f, .236f)
+                : field == 2 ? new Color(.083f, .177f, .34f)
+                : new Color(.085f, .211f, .32f)
         );
         material.SetColor(
             "_Atmosphere",
-            field == 1 ? new Color(1.08f, .275f, .11f)
-                : field == 2 ? new Color(.47f, .77f, 1.23f)
-                : new Color(.59f, .22f, .33f)
+            field == 1 ? new Color(1.11f, .627f, .352f)
+                : field == 2 ? new Color(.644f, .81f, 1.02f)
+                : new Color(.65f, .806f, .834f)
         );
         Floor();
         Escarpments();
@@ -73,6 +78,7 @@ internal sealed class RiftBasin : IDisposable
         rock.RecalculateNormals();
         rock.RecalculateBounds();
         rock.UploadMeshData(true);
+        PrepareImpacts();
         positions.Clear();
         positions.TrimExcess();
         tags.Clear();
@@ -126,7 +132,7 @@ internal sealed class RiftBasin : IDisposable
                 Quad(i - span - 2, i - 1, i, i - span - 1);
         }
         // Long faults fork as they descend from each impact ridge.
-        for (int j = 0; j < 17; j++)
+        for (int j = 0; j < (region == 1 ? 13 : 0); j++)
         {
             float a = Range(0, 6.283f);
             var dir = Ray(a);
@@ -214,70 +220,170 @@ internal sealed class RiftBasin : IDisposable
         }
     }
 
-    void Escarpments()
+    // Ring samples are shared around each turn. The low saddles leave patches
+    // of open sky between mountain groups and break the old circular skyline.
+    void Divide()
     {
-        // A distant ring of collapsed slabs and a closer crown of tilted
-        // columns. The desert leans with the fault, ice forms split needles.
-        for (int ring = 0; ring < 2; ring++)
+        const int slices = 288,
+            bands = 38;
+        float seed = Range(21, 61);
+        for (int layer = 0; layer <= bands; layer++)
+        for (int j = 0; j < slices; j++)
         {
-            int count = ring == 0 ? 72 : 46;
-            for (int i = 0; i < count; i++)
+            float a = j * 6.283185f / slices;
+            float t = layer / (float)bands;
+            Vector3 axis = Ray(a);
+            float r = 40 + t * 89;
+            Vector3 p = axis * r;
+            float crest = .59f + .14f * Mathf.Sin(5 * a + seed) + .086f * Mathf.Sin(13 * a);
+            float height = Mathf.Clamp01(1 - Mathf.Abs(t - crest) * 2.24f);
+            float noise = 0;
+            for (int k = 0; k < 4; k++)
             {
-                float angle = (i + Range(-.22f, .22f)) * 6.283185f / count;
-                Vector3 radial = Ray(angle),
-                    tangent = Ray(angle + 1.5708f);
-                var p = radial * (ring == 0 ? Range(72, 116) : Range(33, 53));
-                p.y = Height(p) - (ring == 0 ? 22 : 6);
-                float crest = Mathf.Sin(angle * 5 + region) * .5f + .5f;
-                float h = ring == 0 ? Range(29, 50) + crest * 25 : Range(8, 20) + crest * 14;
-                float w = ring == 0 ? Range(7, 19) : Range(3.4f, 7.3f);
-                var rake =
-                    region == 1 ? (radial * .08f + tangent * .71f)
-                    : region == 2 ? radial * .12f
-                    : -tangent * .25f;
-                var rise = h * (rake + Vector3.up + tangent * Range(-.38f, .42f));
-                Pillar(p, rise, w, w * .83f, 1, 8, region == 1 ? .11f : .28f);
-                if (ring == 0)
-                    continue;
-                for (int k = 0; k < 6; k++)
+                float scale = .028f * (1 << k);
+                float value = Mathf.PerlinNoise(seed + p.x * scale, seed + p.z * scale);
+                noise += (1 - Mathf.Abs(value * 2 - 1)) / (1 << k);
+            }
+            float peak =
+                region == 2 ? 43
+                : region == 1 ? 36
+                : 43;
+            p.y =
+                -13
+                + height * (peak * (.34f + noise * .56f) - 6)
+                + 6.3f * Mathf.Sin(a * 7 + t * 3)
+                + 1.53f * Mathf.Sin(a * 31 + noise * 8);
+            int i = Add(p, 1, .76f + noise * .24f);
+            if (layer == 0)
+                continue;
+            int prev = j == 0 ? i + slices - 1 : i - 1;
+            // Close the seam after the last point of this ring has been added.
+            Quad(prev - slices, i - slices, i, prev);
+        }
+    }
+
+    // Stacked strata. Each eroded lip alternates with a recessed seam.
+    void Terrace(Vector3 p, float width, float depth, float height, float yaw)
+    {
+        const int segments = 15;
+        float phase = Range(0, 6.28f);
+        float cap = Range(.57f, .91f);
+        float shear = Range(-.34f, .34f);
+        Vector3 u = Ray(yaw),
+            v = Ray(yaw + 1.571f);
+        int rows = region == 1 ? 15 : 9;
+        int start = positions.Count;
+        for (int layer = 0; layer <= rows; layer++)
+        {
+            float h = layer / (float)rows;
+            bool lip = layer % 2 == 0;
+            float cut = lip ? 1 : .882f;
+            float size = layer == rows ? cap * .78f : Mathf.Lerp(1, cap, h) * cut;
+            for (int j = 0; j < segments; j++)
+            {
+                float a = 6.283185f * j / segments;
+                float edge =
+                    1 + .109f * Mathf.Cos(5 * a + phase) + .071f * Mathf.Sin(7 * a + h * 3);
+                float y =
+                    h * (1 + .041f * Mathf.Sin(3 * a + phase) + .03f * Mathf.Sin(a * 7))
+                    + (lip ? 0 : -.032f);
+                var d = u * (width * Mathf.Cos(a)) + v * (depth * Mathf.Sin(a));
+                int k = Add(
+                    p + d * (size * edge) + Vector3.up * (height * y) + u * (width * shear * h),
+                    1,
+                    (lip ? .86f : .58f) + h * .28f
+                );
+                if (layer > 0)
                 {
-                    float distance = Range(.38f, 1.41f);
-                    var chip = p + tangent * Range(-6, 6) - radial * Range(0, 4);
-                    Pillar(
-                        chip,
-                        rise * distance + tangent * Range(-7, 8),
-                        w * Range(.18f, .39f),
-                        w * .28f,
-                        k == 0 && i % 3 == 0 ? 2 : 1,
-                        region == 2 ? 5 : 7,
-                        .05f
-                    );
+                    int last = j == 0 ? k + segments - 1 : k - 1;
+                    Quad(last - segments, last, k, k - segments);
                 }
             }
         }
-        for (int i = 0; i < 230; i++)
+        int top = Add(p + Vector3.up * height + u * (width * shear), 1, 1.14f);
+        int rim = start + rows * segments;
+        for (int j = 0; j < segments; j++)
         {
-            var dir = Ray(Range(0, 6.283f));
-            var p = dir * Range(22, 37);
-            p.y = Height(p) - .75f;
-            float h = Range(1.2f, region == 2 ? 7 : 4);
-            Pillar(
-                p,
-                (Vector3.up + dir * Range(.11f, .86f)) * h,
-                Range(.34f, 1.67f),
-                Range(.4f, 1.73f),
-                i % 10 == 0 ? 2 : 1,
-                6,
-                .13f
-            );
+            indices.Add(top);
+            indices.Add(rim + (j + 1) % segments);
+            indices.Add(rim + j);
         }
-        for (int i = 0; i < 352; i++)
+    }
+
+    void Escarpments()
+    {
+        Divide();
+        int count = region == 2 ? 25 : 21;
+        for (int j = 0; j < count; j++)
         {
-            var p = Ray(Range(0, 6.283f)) * Range(2, 23);
-            p.y = Height(p) + .041f;
-            float w = Range(.03f, .31f);
-            Pillar(p, Vector3.up * (.052f + .42f * w), w, .7f * w, 1, 5, .6f);
+            float a = 6.283185f * (j + Range(-.32f, .32f)) / count;
+            Vector3 radial = Ray(a),
+                side = Ray(a + 1.571f);
+            Vector3 p = radial * Range(47, 61);
+            p.y = -10;
+            float ramp = .5f + .5f * Mathf.Cos(a * 5 + region * 2);
+            float w = Range(7.1f, 13);
+            float h = 12 + ramp * Range(11, region == 1 ? 33 : 21);
+            Terrace(p, w, w * .81f, h, a + 1.57f);
+            for (int k = 0; k < 3; k++)
+            {
+                var bluff = p - radial * Range(5, 10) + side * Range(-9, 9);
+                Terrace(bluff, w * Range(.3f, .72f), w * .48f, h * Range(.55f, 1.03f), a + 1.57f);
+            }
+            if (region == 2)
+            {
+                for (int k = 0; k < 6; k++)
+                {
+                    var ice = p - radial * Range(6, 12) + side * Range(-9, 9);
+                    var lean = Vector3.up + side * Range(.02f, .42f);
+                    Pillar(
+                        ice,
+                        lean * Range(12, h + 8),
+                        Range(1.14f, 3.34f),
+                        2.4f,
+                        k % 3 == 0 ? 2 : 1,
+                        6,
+                        .34f
+                    );
+                }
+            }
+            else if (region == 0)
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    var trunk = radial * Range(35, 45) + side * Range(-7, 7);
+                    trunk.y = Height(trunk) - 1.17f;
+                    MarshTree(trunk, Range(9, 24));
+                }
+            }
         }
+        for (int j = 0; j < 165; j++)
+        {
+            float angle = Range(0, 6.283185f);
+            var axis = Ray(angle);
+            var p = axis * Range(25, 40);
+            p.y = Height(p) - .7f;
+            var w = Range(.42f, 2.7f);
+            if (region == 2 && j % 6 == 0)
+                Pillar(p, (Vector3.up + axis * .23f) * Range(3, 7), w * .47f, w * .54f, 2, 5, .12f);
+            else
+                Terrace(p, w, w * .63f, w * Range(.53f, 1.49f), angle + Range(0, 2));
+        }
+        for (int i = 0; i < 286; i++)
+        {
+            var axis = Ray(Range(0, 6.283f));
+            var p = axis * Range(3, 25);
+            float w = Range(.04f, .34f);
+            for (int j = 0; j < 4; j++)
+            {
+                var chip = p + Ray(Range(0, 6.283f)) * Range(0, .93f);
+                chip.y = Height(chip) + .008f;
+                Pillar(chip, Vector3.up * (.083f + w * .44f), w, w * .72f, 1, 4, 0.48f);
+                w *= .61f;
+            }
+        }
+        if (region == 0)
+            Understory();
     }
 
     void Sky()
@@ -295,8 +401,34 @@ internal sealed class RiftBasin : IDisposable
         }
     }
 
-    public void Tick(Vector3 player, float age, float burst)
+    readonly Vector4[] pads = new Vector4[6];
+
+    public void Tick(
+        Vector3 player,
+        Vector3 eye,
+        float age,
+        float burst,
+        List<SurfaceOperations.Foe> foes
+    )
     {
+        MoveImpacts(age, player, eye);
+        int used = 0;
+        foreach (var foe in foes)
+        {
+            if (foe.dead || foe.kind != 2 || foe.view == null || foe.view.flight > .15f)
+                continue;
+            foreach (var pad in foe.view.feet)
+            {
+                if (used == pads.Length)
+                    break;
+                var at = root.transform.InverseTransformPoint(pad.position);
+                pads[used++] = new Vector4(at.x, at.y, at.z, 1 / foe.view.root.localScale.y);
+            }
+            break;
+        }
+        material.SetInt("_PadCount", used);
+        if (used != 0)
+            material.SetVectorArray("_Pads", pads);
         bounce.transform.position = player + site.Up * 4 - site.Forward * 3;
         bounce.intensity = 6 + Mathf.Sin(age * 2) * .62f + burst * 18;
     }
@@ -305,6 +437,8 @@ internal sealed class RiftBasin : IDisposable
     {
         if (root)
             Object.Destroy(root);
+        if (debris)
+            Object.Destroy(debris);
         if (rock)
             Object.Destroy(rock);
         if (material)

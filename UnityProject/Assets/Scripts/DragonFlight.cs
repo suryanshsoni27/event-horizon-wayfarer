@@ -161,7 +161,9 @@ public sealed partial class SurfaceOperations
                 f.omen = Mathf.Max(0, f.omen - dt);
                 float a = 1 - f.omen / 1.48f;
                 Vector3 aim = f.mark + Planet.body.P;
-                var finish = GroundPoint(aim - d.approach * (scale * 2.08f), 1.15f);
+                // Measure from the thorax to each transformed lower bill so the
+                // brow cannot pass through a pilot who guards instead of moving.
+                var finish = GroundPoint(aim - d.approach * (scale * f.view.BillReach), 1.15f);
                 next = Vector3.Lerp(
                     d.launch + Planet.body.P,
                     finish,

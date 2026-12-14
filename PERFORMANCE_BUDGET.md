@@ -1,5 +1,9 @@
 # Performance budget
 
+## Six Hunts · v0.27
+
+Near ground giants have 153,340–186,808 triangles. Near dragons have 183,944–191,188. Distant equivalents have 60,784–69,968. The three packs total about 27 MB on disk. A species load currently prepares both forms and both detail levels. Measure memory and first-encounter hitches before expanding the pack layout. Capture runs use a fixed 24 Hz clock and provide no real-time FPS comparison.
+
 ## Titan encounters · v0.26
 
 Offline mesh checks count 142,684–174,712 triangles per near ground boss and 181,104–187,304 per near dragon. Distant forms use 58,240–68,876. Each echo holds at most eight points and one cast can damage the pilot once. Dust is capped at 112 particles per expedition. The 24 Hz capture clock gives no real-time performance estimate. Profile crowds, overdraw under the wings and foot IK on an idle Mac.

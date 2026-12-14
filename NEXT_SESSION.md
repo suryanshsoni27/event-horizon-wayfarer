@@ -1,5 +1,7 @@
 # Next session
 
+Start from `Build/Wayfarer 0.27.0/Event Horizon.app` and [Six Hunts](docs/SIX_HUNTS.md). The local recovery branch is `checkpoint/titans-4d52950`. Review [the recorded checks](docs/validation/six-hunts.json) and test the seventh hunt on a physical pad. Focus on foot sliding under load, foreground occlusion and dense-pack timing.
+
 Open `Build/Wayfarer 0.26.0 Titans/Event Horizon.app`. Review [the six encounters](docs/TITANS.md) and [test results](docs/validation/titans.json). The local recovery branch is `checkpoint/pre-titans-5395f54`. The next priority is a crowded hunt on a physical controller with an idle-machine profile.
 
 Start at `Build/Wayfarer 0.25.0/Event Horizon.app`. Check [stellar alignment](docs/validation/stellar.json) and the [gameplay chapter list](docs/media/wayfarer-v0.25-chapters.txt). Recovery point `checkpoint/pre-stellar-b4ac273`. The next test is a normal progression run through the last sector with a physical controller.

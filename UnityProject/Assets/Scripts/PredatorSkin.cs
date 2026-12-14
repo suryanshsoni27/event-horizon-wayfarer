@@ -104,10 +104,11 @@ public sealed partial class SurfaceArt
             || words[0] != 0x32424657
             || words[1] != species.Id
             || words[2] < 14
-            || words[2] > 24
+            || words[2] > 30
         )
             throw new InvalidDataException("Invalid predator header " + species.name);
         int at = 12;
+        uint seen = 0;
         for (int j = 0; j < words[2]; j++)
         {
             int type = words[at / 4],
@@ -117,8 +118,7 @@ public sealed partial class SurfaceArt
             int bone = type % 16;
             if (
                 type < 0
-                || type > 29
-                || bone > 13
+                || type > 31
                 || vertices < 3
                 || vertices > 65535
                 || indices < 3
@@ -127,6 +127,9 @@ public sealed partial class SurfaceArt
                 || at + vertices * 32 + indices * 2 > bytes.Length
             )
                 throw new InvalidDataException("Invalid predator geometry " + species.name);
+            if ((seen & (1u << type)) != 0 || (type >= 16 && (seen & (1u << bone)) == 0))
+                throw new InvalidDataException("Unpaired predator mesh " + species.name);
+            seen |= 1u << type;
             var m = Own(new Mesh { name = species.name + " / anatomy " + type });
             m.SetVertexBufferParams(vertices, tissueLayout);
             var v = bytes.GetSubArray(at, vertices * 32).Reinterpret<PackedTissue>(1);
@@ -139,12 +142,12 @@ public sealed partial class SurfaceArt
             m.subMeshCount = 1;
             m.SetSubMesh(0, new SubMeshDescriptor(0, indices));
             m.RecalculateBounds();
-            if (bone == 8 || bone == 7 || bone == 9 || bone == 12)
+            if (bone is 8 or 7 or 9 or 12 or 14)
             {
                 var bounds = m.bounds;
                 bounds.Expand(
                     bone == 9 ? 2.8f
-                    : bone == 8 ? .69f
+                    : bone is 8 or 14 ? .69f
                     : .12f
                 );
                 m.bounds = bounds;

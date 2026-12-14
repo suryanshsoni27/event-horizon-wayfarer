@@ -194,6 +194,20 @@ public sealed partial class DefenseGame
             bool footprint = true;
             bool completed = false;
             float maxSpan = 0;
+            bool separate =
+                dragon
+                    .view.skull.GetChild(0)
+                    .GetComponent<MeshFilter>()
+                    .sharedMesh.name.EndsWith(" / anatomy 14")
+                && dragon
+                    .view.jaw.GetChild(0)
+                    .GetComponent<MeshFilter>()
+                    .sharedMesh.name.EndsWith(" / anatomy 15")
+                && dragon
+                    .view.torso.GetChild(0)
+                    .GetComponent<MeshFilter>()
+                    .sharedMesh.name.EndsWith(" / anatomy 13");
+            checks["air_anatomy_" + level] = separate;
             Vector3[] first = null;
             var start = dragon.view.wings[0].localRotation;
             Debug.Log($"REALM_START {level} {t.name} frame={atlasFrame}");
@@ -259,6 +273,8 @@ public sealed partial class DefenseGame
             Debug.Log(
                 $"REALM_END {level} {t.name} peak={peak} stroke={spread} dives={dragon.dragon.dives} landed={landed} hp={health} clear={t.victory}"
             );
+            checks["regional_impacts_" + level] =
+                basin != null && basin.Impacts >= (level == 3 ? 8 : 5);
             checks["anchored_echo_" + level] = first != null && footprint;
             checks["echo_complete_" + level] = completed;
             checks["wrist_span_" + level] = maxSpan > 13;

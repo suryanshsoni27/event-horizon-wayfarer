@@ -2,6 +2,7 @@ Shader "Orbit/RiftMineral"
 {
     Properties
     {
+        _Ground ("Regional surface", 2D) = "white" {}
         _Rock ("Strata", 2D) = "white" {}
         _Breakup ("Basalt", 2D) = "white" {}
         _Vein ("Core", Color) = (1, .13, .033, 1)
@@ -32,6 +33,8 @@ Shader "Orbit/RiftMineral"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Ground);
+            SAMPLER(sampler_Ground);
             TEXTURE2D(_Rock);
             SAMPLER(sampler_Rock);
             TEXTURE2D(_Breakup);
@@ -39,6 +42,8 @@ Shader "Orbit/RiftMineral"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Vein, _Atmosphere, _Stone, _Zenith;
                 float _Field;
+                int _PadCount;
+                float4 _Pads[6];
             CBUFFER_END
             struct A
             {
@@ -57,6 +62,11 @@ Shader "Orbit/RiftMineral"
             V Vert(A a)
             {
                 V o;
+                if (a.uv.x > 5.5 && a.uv.x < 7.5)
+                {
+                    float w = sin(dot(a.p.xz,float2(.67,.31)) + _Time.y * 1.72);
+                    a.p.xz += w * float2(.075,.033) * a.uv.y;
+                }
                 o.world = TransformObjectToWorld(a.p);
                 o.clip = TransformWorldToHClip(o.world);
                 o.p = a.p;
@@ -92,9 +102,45 @@ Shader "Orbit/RiftMineral"
             {
                 float3 v = SafeNormalize(_WorldSpaceCameraPos - i.world);
                 float3 p = i.p;
-                if (i.uv.x > 3.5)
+                if (i.uv.x > 3.5 && i.uv.x < 4.5)
                     return half4(clouds(normalize(TransformWorldToObjectDir(-v))), 1);
-                float3 normal = normalize(i.n);
+                float range = distance(_WorldSpaceCameraPos, i.world);
+                float mist = saturate((.63 + .37 * lattice(p.xz * .092 + _Time.y * .018))
+                    * exp(-max(0.,p.y) * .12));
+                float fog = 1. - exp(-max(range-14.,0.) * (.0086 + .009 * mist));
+                if (i.uv.x > 7.5)
+                {
+                    float3 n = TransformObjectToWorldNormal(i.n);
+                    float3 l = normalize(TransformObjectToWorldDir(float3(-.7,.58,.29)));
+                    float edge = pow(1-saturate(abs(dot(v,n))),3);
+                    float grit = SAMPLE_TEXTURE2D(_Breakup,sampler_Breakup,p.zy+.61*p.x).r;
+                    float3 base = _Field<.5 ? float3(.26,.133,.064)
+                        : _Field<1.5 ? float3(.136,.069,.046) : float3(.19,.455,.63);
+                    float3 glow = _Field<.5 ? float3(.98,.352,.087) : _Vein.rgb;
+                    float3 color=base*(.32+1.25*saturate(dot(l,n)))*(grit*2+.76)*i.uv.y;
+                    color += glow * (edge*.38 + (i.uv.x>8.5 ? .87 : .014));
+                    if(_Field>1.5)
+                    {
+                        float facet = pow(saturate(abs(dot(n,SafeNormalize(l+v)))),12.);
+                        color += float3(.18,.36,.53)*saturate(p.y+.25) + .38*facet;
+                    }
+                    return half4(color,1);
+                }
+                if (i.uv.x > 4.5)
+                {
+                    if (i.uv.x>6.5)
+                        clip(range-lerp(2.68,1.37,hash(floor(p.xz*16.))));
+                    float grain = lattice(p.xz*2.7 + p.y*.54);
+                    float speckle = lattice(p.xz*13.71 + p.y*8.27);
+                    bool leaf = i.uv.x>5.5;
+                    if(i.uv.x>5.5 && i.uv.x<6.5)
+                        clip(grain+.58*speckle-.52);
+                    float3 dye = leaf ? lerp(float3(.035,.086,.064),float3(.366,.451,.108),grain)
+                        : float3(.162,.109,.068) * (.51+grain);
+                    float3 pigment = dye*(.26 + speckle*.98) * i.uv.y * (.65 + abs(i.n.y)*.49);
+                    return half4(lerp(pigment,_Atmosphere.rgb,fog*.79),1);
+                }
+                float3 normal = SafeNormalize(i.n);
                 float3 weights = pow(abs(normal), 4);
                 weights /= max(.0001, weights.x + weights.y + weights.z);
                 float scale = i.uv.x < .5 ? .225 : .232;
@@ -118,7 +164,9 @@ Shader "Orbit/RiftMineral"
                 float band = .63 + .37 * smoothstep(.12, .32,
                                                     frac((p.y + p.x * .54 + p.z * .35) * .56 + sediment * .91));
                 float3 mineral = _Stone.rgb * (.24 + grain * 2.55 + fine * .69) * (.56 + sediment) * i.uv.y;
-                float3 col = mineral * (.39 + lit * 1.18) * band;
+                float3 light = normalize(float3(-.81,.63,.34));
+                float rake = saturate(dot(normal,light)*.78+.22);
+                float3 col = mineral * (.38 + lit * .76 + .57*rake) * band;
                 if (i.uv.x > .5)
                     col *= .58 + .84 * grain + rim * .34;
                 float glint = pow(saturate(dot(normalize(v + sun.direction), n)), 28.);
@@ -126,14 +174,54 @@ Shader "Orbit/RiftMineral"
                 if (i.uv.x < .5)
                 {
                     float cracks = 1 - smoothstep(.001, .006 + fwidth(vein) * .47, vein);
-                    col += _Vein.rgb * cracks * smoothstep(.08, .47, lattice(plane * .24)) * 1.27;
-                    col += _Vein.rgb * .035 * exp(-vein * 16);
+                    float2 uv = p.xz * .194;
+                    half3 turf = SAMPLE_TEXTURE2D(_Ground,sampler_Ground,uv).rgb;
+                    half3 hills = SAMPLE_TEXTURE2D(_Ground,sampler_Ground,float2(-uv.y,uv.x)*.431).rgb;
+                    float apron = smoothstep(.32,.72,sediment+.19*(grain.r-.2));
+                    half3 deposit = (.71*turf + .29*hills) * (.62 + .55*lit+.29*rake);
+                    if (_Field<.5)
+                    {
+                        float moss = smoothstep(.26,.57,sediment+.084*fine.r);
+                        col=lerp(col*half3(.68,.71,.79),deposit*half3(.83,1.08,.76),moss*.96);
+                        float pools=(1-smoothstep(.12,.35,sediment))*smoothstep(.89,.999,normal.y);
+                        col=lerp(col,_Atmosphere.rgb*rim*.52+col*.42+glint*.28,pools);
+                    }
+                    else if (_Field>1.5)
+                    {
+                        col=lerp(col*half3(.61,.72,.84),deposit*half3(.76,.93,1.11),.28+.64*apron);
+                        col += _Atmosphere.rgb * cracks * .044;
+                    }
+                    else
+                    {
+                        col=lerp(col,deposit*half3(1.14,.68,.49),apron*.71);
+                        col+=_Vein.rgb*(cracks*smoothstep(.2,.61,lattice(plane*.27))*.54+.029*exp(-vein*16));
+                    }
+                    float occlusion=0;
+                    for(int foot=0;foot<_PadCount;foot++)
+                    {
+                        float3 delta=(p-_Pads[foot].xyz)*_Pads[foot].w;
+                        occlusion=max(occlusion,saturate(1.-dot(delta,delta)*4.9));
+                    }
+                    col*=1.-.61*occlusion*occlusion;
                 }
                 if (i.uv.x > 1.5)
                     col += _Vein.rgb * (.16 + rim * .81 + grain * .92) * saturate(.24 + p.y * .074);
                 if (i.uv.x > 2.5)
                     col = _Vein.rgb * i.uv.y * (1.1 + .18 * sin(p.x + _Time.y * 2));
-                float fog = 1 - exp(-max(distance(_WorldSpaceCameraPos, i.world) - 21, 0) * .0069);
+                if(i.uv.x>.5 && i.uv.x<1.5)
+                {
+                    float slope=smoothstep(.37,.91,normal.y + .13*sediment);
+                    if(_Field>1.5)
+                    {
+                        float snow=saturate(slope*.84+.21*smoothstep(9,29,p.y+8*sediment)) * (.63 + grain.g);
+                        col=lerp(col,half3(.72,.844,.98)*(.59+.46*rake+.29*grain), snow);
+                    }
+                    else if (_Field<.5)
+                        col=lerp(col,col*float3(.45,.92,.39)+half3(.032,.061,.01),slope);
+                    else
+                        col*=lerp(half3(.72,.48,.43),half3(1.45,1.03,.74),
+                            smoothstep(.07,.2,frac(.174*p.y+.115*sediment)));
+                }
                 return half4(lerp(col, _Atmosphere.rgb, fog * .89), 1);
             }
             ENDHLSL

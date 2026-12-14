@@ -11,13 +11,14 @@ Shader "Orbit/PredatorSkin"
         _Gape ("Mandible angle", Float) = 0
         _Camber ("Wing flex", Float) = 0
         _Pupil ("Pupil tracking and lid", Vector) = (0, 0, 0, 0)
+        _Habitat ("Local key and climate", Vector) = (0,0,0,0)
         _Morph ("Strain", Vector) = (1, 1, 1, 0)
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
         float _Brood, _Hurt, _Dissolve, _Flare, _Breath, _Gape;
-        float4 _Pupil, _Morph;
+        float4 _Pupil, _Morph, _Habitat;
         float _Camber;
     CBUFFER_END
     struct A
@@ -200,6 +201,22 @@ Shader "Orbit/PredatorSkin"
                 col.rgb +=
                     color * (.126 + .258 * saturate(key)) + rim * (.022 + .127 * color) * half3(.72, .84, 1);
                 col.rgb += rim * _Flare * half3(.155, .036, .011);
+                if (_Habitat.w > .5)
+                {
+                    // Low grazing light picks up the polished edges and the thin sail tissue.
+                    half3 lightDir = _Habitat.xyz;
+                    half3 tint = _Habitat.w < 1.5 ? half3(1.24,1.06,.74)
+                        : _Habitat.w < 2.5 ? half3(1.5,.85,.48) : half3(.79,.97,1.34);
+                    half wrap = saturate(.18 + dot(n,lightDir)*.82);
+                    half3 H = SafeNormalize(lightDir + v);
+                    half polish = pow(saturate(dot(n,H)),wet ? 54. : keratin ? 26. : 14.);
+                    half scatter = pow(saturate(dot(v,-lightDir)),3);
+                    half film = layer == 7 ? .64 : wet ? .29 : hide ? .12 : .04;
+                    half3 bounce = .055 * half3(.68,.78,.91);
+                    col.rgb += color * (tint * (wrap * .72 + scatter * film) + bounce);
+                    col.rgb += tint * polish * (wet ? .42 : keratin ? .136 : .055) * cavity;
+                    col.rgb += rim * tint * saturate(dot(n,lightDir)+.1) * .175;
+                }
                 return col;
             }
             ENDHLSL

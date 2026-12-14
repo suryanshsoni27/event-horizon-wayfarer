@@ -446,7 +446,8 @@ public sealed class PlanetBiomes
         float size,
         List<Vector3> contacts,
         List<float> radii,
-        bool solid
+        bool solid,
+        bool allowArches
     )
     {
         int facies = geology & 3;
@@ -468,7 +469,7 @@ public sealed class PlanetBiomes
             facies == 1 ? .79f
             : facies == 2 ? 1.13f
             : 1;
-        bool arch = !ice && kind == 0;
+        bool arch = allowArches && !ice && kind == 0;
         if (arch)
             Arch(g, at, up, along, east, scale, seed);
         else

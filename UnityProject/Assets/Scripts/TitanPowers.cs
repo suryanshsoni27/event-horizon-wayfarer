@@ -100,8 +100,9 @@ public sealed partial class SurfaceOperations
             e.remaining += e.interval;
             var p = origin + e.nodes[i];
             var normal = Up(p);
+            game.StrikeTerrain(p, normal, e.radius);
             if (e.biome == Biome.Frozen)
-                game.Plasma.Emit(Shape.Conduit, p, p + normal * 6.4f, normal, tint, .62f, .64f);
+                game.Plasma.Emit(Shape.Conduit, p, p + normal * 4.1f, normal, tint, .26f, .34f);
             else if (e.biome == Biome.Arid)
             {
                 game.Plasma.Emit(Shape.Break, p, p, normal, tint, e.radius, .48f);
@@ -117,7 +118,7 @@ public sealed partial class SurfaceOperations
                     );
             }
             else
-                game.Plasma.Emit(Shape.Spiral, p, p + normal * 4.6f, normal, tint, .74f, .57f);
+                game.Plasma.Emit(Shape.Spiral, p, p + normal * 3.1f, normal, tint, .35f, .41f);
             if (!e.hit && e.Contains(ground.Focus - origin, normal, i))
             {
                 e.hit = true;

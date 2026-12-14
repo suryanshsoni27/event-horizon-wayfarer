@@ -467,7 +467,8 @@ public sealed partial class DefenseGame
                     var center = surface.World(t.mark);
                     var away = Vector3.ProjectOnPlane(expedition.Focus - center, t.up);
                     float clearance =
-                        surface.HuntSize(t.mark) * (t.mark.dragon == null ? 1.33f : 1.89f);
+                        surface.HuntSize(t.mark)
+                        * (t.mark.dragon == null ? 1.33f : t.mark.view.BillReach - .18f);
                     if (away.sqrMagnitude < clearance * clearance && away.sqrMagnitude > .001f)
                         expedition.ResolveStructure(
                             surface.GroundPoint(center + away.normalized * clearance, 1.15f)
@@ -480,7 +481,13 @@ public sealed partial class DefenseGame
             surface.Tick(dt, true);
             expedition.CombatPose(false, 0, false, Vector3.zero);
             PoseRiftHands(t);
-            basin?.Tick(expedition.Focus, t.age, t.hitPose);
+            basin?.Tick(
+                expedition.Focus,
+                cam.transform.position,
+                t.age,
+                t.hitPose,
+                surface.Current.foes
+            );
         }
         expedition.Status(player);
         if (health <= 0 || t.Orbit && t.war.resolved && !t.war.won)
@@ -551,20 +558,22 @@ public sealed partial class DefenseGame
             float size = surface.HuntSize(t.mark);
             float lift = Mathf.Clamp01((t.mark.dragon?.height ?? 0) / 10);
             // Leave the pilot in frame as the dragon climbs through the top third.
-            float boom = 7.6f + size * .54f + 3.15f * lift;
+            // Close shoulder perspective on the approach. Give the pilot more room
+            // to read the ground when the boss rises above the horizon.
+            float boom = 5.96f + size * .43f + 3.1f * lift;
             if (t.mark.dragon == null)
             {
                 // The forest crown extends well in front of the lock point.
                 float near = 1 - Mathf.InverseLerp(11, 21, gap);
-                boom += near * (t.round == 0 ? 4.6f : 2.4f);
+                boom += near * (t.round == 0 ? 6.45f : 4.37f);
                 target += up * near * (t.round == 1 ? .46f : 1.48f);
             }
             eye =
                 a
                 - t.look * (boom + kick * .55f)
-                + side * (size * .74f + 1.63f)
-                + up * (2.42f + lift * .81f);
-            target += up * (size * .16f - .84f * lift);
+                + side * (size * .53f + 1.17f)
+                + up * (1.66f + lift * .58f);
+            target += up * (size * .135f - 2.03f * lift);
         }
         if (!t.Orbit && t.wave == 2 && t.clear > 0)
         {
@@ -620,6 +629,20 @@ public sealed partial class DefenseGame
                 + kick * 2
                 - (lively ? Mathf.Min(t.charge, 1) * 4 : 0)
         );
+        if (giant && t.clear <= 0)
+        {
+            // Constrain pitch after damping as well as at the nominal end of
+            // the boom. Account for both terrain correction and custom FOV.
+            Vector3 boots = a - up * 1.08f - cam.transform.position;
+            var forward = cam.transform.forward;
+            float inclination =
+                Mathf.Asin(Mathf.Clamp(Vector3.Dot(forward, up), -1, 1)) * Mathf.Rad2Deg;
+            float feet =
+                Mathf.Asin(Mathf.Clamp(Vector3.Dot(boots.normalized, up), -1, 1)) * Mathf.Rad2Deg;
+            float limit = feet + cam.fieldOfView * .445f;
+            if (inclination > limit)
+                cam.transform.rotation *= Quaternion.Euler(inclination - limit, 0, 0);
+        }
         ResizeRayPlane();
         if (atlasCard && civilFilmCamera)
             CivilCamera(dt);

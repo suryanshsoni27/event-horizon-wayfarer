@@ -7,6 +7,7 @@ import numpy as np
 import skull
 import anatomy
 import wings
+import lineages
 from sculpt import packed, shadow_bake
 
 DEST = Path(__file__).resolve().parents[2] / "UnityProject/Assets/Resources/Predators"
@@ -73,8 +74,27 @@ def model(idx):
         }
     )
     if s.large:
-        parts[9] = wings.sail(s)
-        parts[10] = wings.neck(s)
+        lineages.chest(parts[0], s, False)
+        sky = Species(idx)
+        sky.skin *= (
+            [0.52, 0.78, 0.87] if s.grove else [0.65, 0.61, 0.48] if s.dune else [0.65, 0.88, 0.99]
+        )
+        sky.armor = np.array(
+            [0.036, 0.245, 0.198]
+            if s.grove
+            else [0.16, 0.044, 0.023] if s.dune else [0.087, 0.284, 0.371]
+        )
+        sky.lip = np.array(
+            [0.724, 0.353, 0.193]
+            if s.grove
+            else [0.834, 0.233, 0.052] if s.dune else [0.478, 0.801, 0.89]
+        )
+        parts[13] = anatomy.body(sky)
+        lineages.chest(parts[13], sky, True)
+        parts[14] = skull.skull(sky, airborne=True)
+        parts[15] = skull.jaw(sky)
+        parts[9] = wings.sail(sky)
+        parts[10] = wings.neck(sky)
         parts[11] = wings.rudder(s)
     if s.role == 1:
         parts[11] = wings.rudder(s)
@@ -86,9 +106,12 @@ def model(idx):
         parts[6] = anatomy.appendage(s, True)
     sculpt = parts
     parts = {k: part.build() for k, part in sculpt.items()}
+    if s.large:
+        lineages.shape(s, parts)
+        shadow_bake([(*parts[14], 0), (*parts[15], skull.HINGE)])
     shadow_bake([(*parts[8], 0), (*parts[4], skull.HINGE)])
     for key, (v, f) in parts.items():
-        if key not in (8, 4):
+        if key not in (8, 4, 14, 15):
             shadow_bake([(v, f, 0)])
     for key, source in sculpt.items():
         parts[key + 16] = (parts[key][0], np.concatenate(source.distant))

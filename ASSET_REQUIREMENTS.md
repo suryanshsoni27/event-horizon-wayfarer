@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Six Hunts
+
+Original airborne skulls, mandibles, chest meshes, frills and membrane markings ship in the three existing giant resource packs. The arena uses the existing rock, riverbed, grass and snow textures. No reference art or footage is packaged. Production gaps include individual leg and shoulder skeletons, muscle correctives, surface scars, authored movement clips, terrain contact work and recorded creature voices.
+
 ## Titan anatomy
 
 The new skulls have forked antler palms, spiral horns and split ice crests. The next art pass needs individual torso and pelvis sculpts for the six bosses, muscle and tendon deformation, authored ground turns, and species-specific vocal performances.

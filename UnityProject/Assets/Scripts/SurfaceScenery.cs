@@ -526,7 +526,8 @@ public sealed class SurfaceScenery : MonoBehaviour
                     size,
                     contacts,
                     radii,
-                    target.landmarks < 19
+                    target.landmarks < 19,
+                    !game.ArenaBattle
                 );
                 target.landmarks++;
                 continue;

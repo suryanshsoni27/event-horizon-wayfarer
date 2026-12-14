@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Six Hunts
+
+The two forms of each family still share some limbs and procedural posing. Claws can slide on abrupt turns and intersect sloped terrain. Wings and large horns can leave the frame or cross the HUD. The new eruption meshes track each strike visually and subside without leaving physical obstacles. Some shots still show repeated foliage, angular ridgelines or overlapping creatures. Frame times on an idle Mac and a physical gamepad remain unverified.
+
 ## Titans
 
 At close range horns or wing tips can extend past the frame and health bars can overlap the crown. Feet can slide on abrupt turns or reach their IK limit on steep slopes. Large silhouettes still share simplified body hit regions. Wild bosses are smaller than arena bosses. Controller checks use virtual input.

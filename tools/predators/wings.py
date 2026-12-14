@@ -69,6 +69,9 @@ def sail(s):
         tips[:, 0] *= 0.86
         tips[:, 2] *= 1.21
         tips[0, 2] -= 0.427
+    else:
+        tips[1:6, 2] -= np.array([0.43, 0.71, 0.62, 0.45, 0.46])
+        tips[1:6, 0] += np.array([0.17, 0.22, 0.16, 0.08, 0.07])
     bends = arr(
         [
             [0.19, 0.183, 0.531],
@@ -123,6 +126,15 @@ def sail(s):
         trace = 0.33 * veins + 0.74 * clamp(1 - abs(u - 0.5) * 2) ** 2
         tone = 0.283 + 0.508 * sin(t * PI) ** 0.68 + 0.17 * trace
         col = tint * tone[..., None] + s.deep * (1 - tone)[..., None]
+        # Translucent membranes grow in bands around each digit.
+        margin = clamp((t - 0.72) * 5.6)
+        band = (0.5 + 0.5 * cos(27 * t + 1.5 * sin(3.14 * u) + i * 0.47)) ** 7
+        pigment = np.array(
+            [0.49, 0.312, 0.122]
+            if s.grove
+            else [0.73, 0.214, 0.045] if s.dune else [0.13, 0.467, 0.51]
+        )
+        col = col * (1 - 0.55 * margin[..., None]) + pigment * (0.32 * band * margin)[..., None]
         # Bright capillaries are denser on the leading finger.
         emit = 0.046 + (0.123 if i > 2 else 0.229) * veins * r
         for f in (grid(*t.shape), grid(*t.shape)[:, ::-1]):

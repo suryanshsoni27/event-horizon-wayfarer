@@ -7,7 +7,12 @@ public sealed partial class SurfaceArt
         var species = view.species;
         var skin = Hide();
         view.skull.localPosition = new Vector3(0, .186f, 1.432f);
-        view.skull.localScale = new Vector3(.79f, .766f, .884f);
+        view.skull.localScale = species.biome switch
+        {
+            SurfaceEcology.Biome.Arid => new Vector3(.96f, .91f, .915f),
+            SurfaceEcology.Biome.Frozen => new Vector3(.744f, .86f, .966f),
+            _ => new Vector3(.87f, .846f, .946f),
+        };
         MeshObject("Serrated cervical mantle", view.torso, FaunaMesh(species, 10), skin);
         view.wings = new Transform[2];
         for (int i = 0; i < 2; i++)
@@ -54,7 +59,9 @@ public sealed partial class SurfaceArt
         public Transform[] wings;
         public float flight,
             bank;
-        public Vector3 Mouth => skull.TransformPoint(new Vector3(0, -.14f, .976f));
+        internal float snout = .976f;
+        internal float BillReach => skull.localPosition.z + snout * skull.localScale.z;
+        public Vector3 Mouth => skull.TransformPoint(new Vector3(0, -.14f, snout));
 
         void Soar(float time, float windup, float strike, float collapse)
         {
@@ -100,10 +107,17 @@ public sealed partial class SurfaceArt
                 0,
                 bank + collapse * 74
             );
+            float counter = Mathf.Sin(time * (frost ? .86f : 1.41f) + instinct * 2);
+            float lineUp = Mathf.Sin(tuck * Mathf.PI);
             skull.localRotation = Quaternion.Euler(
-                9 + air * 9 - tuck * 9 - 2 * lift,
-                Mathf.Sin(time * 1.41f) * 4,
+                8 + air * 12 - tuck * (sand ? 4 : 12) - 2 * lift + compress * 8,
+                counter * (sand ? 8 : 4) * (1 - tuck) - bank * .49f,
                 -bank * .68f
+                    + (
+                        frost ? -9
+                        : sand ? 12
+                        : 6
+                    ) * lineUp
             );
             for (int i = 0; i < tail.Count; i++)
                 tail[i].localRotation = Quaternion.Euler(

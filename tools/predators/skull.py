@@ -1,6 +1,7 @@
 """Snouts, sensory pits, lips, functional bite surfaces and the flexible cheek lining."""
 
 import numpy as np
+import lineages
 from sculpt import (
     Clay,
     Part,
@@ -57,7 +58,7 @@ def lens(out, center, side, glow, size, tilt):
         out.loft(keys, DARK, (0.072, 0.027, 0.02), MUCOSA, 8, 16, axis=w)
 
 
-def skull(s):
+def skull(s, airborne=False):
     out = Part()
     clay = Clay((-0.77, -0.49, 0.22), (0.77, 0.89, 1.96), 0.009 if s.large else 0.0145)
     x, y, z = clay.x, clay.y, clay.z
@@ -258,7 +259,10 @@ def skull(s):
                 flute=0.16,
                 edge=0.25,
             )
-    crown(out, s)
+    if airborne:
+        lineages.build_crown(out, s)
+    else:
+        crown(out, s)
     # Sensory antennae on trackers. Ranged animals carry a paired acoustic frill.
     if not s.large:
         for side in (-1, 1):
@@ -290,7 +294,7 @@ def skull(s):
                         axis=(0, 0, 1),
                         flute=0.149,
                     )
-    if s.large:
+    if s.large and not airborne:
         titan(out, s)
     bite(out, s, False)
     return out
