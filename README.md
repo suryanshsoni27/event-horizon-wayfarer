@@ -1,5 +1,15 @@
 # Event Horizon / Wayfarer
 
+**[How our NPCs learn to dodge](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)** · 20 seconds · 1080p · 9.65 MB
+
+[![Orion compares 15 flight paths above Pelagos](docs/media/wayfarer-world-model.jpg)](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)
+
+* **0:00 · Physics and training.** The [C++ simulator](native/blackhole.cpp) steps through gravity, thrust and atmospheric drag in 10 ms increments. We [trained a free-flight model](tools/train.py) to predict acceleration from position and thrust using 40,000 simulated steps. We [tested it on 8,000 more](docs/validation/validation-3d.json). The gold orbit is the simulation. The turquoise dots are predictions.
+* **0:07 · Orion.** A [planner](UnityProject/Assets/Scripts/DefenseGame.cs) compares 15 paths over 2.4 seconds. A [separate risk model](tools/train_defense.py) starts with 4,000 encounters and updates after observing outcomes. In this run, the minimum gap to the pulse was 0.44 game units with risk scoring off and 1.69 with it on. Both runs replanned every 0.35 seconds.
+* **0:12 · Sunbreaker.** After two right strafes with the same 0.96-second charge, the monster anticipates the third and sidesteps. Reversing direction or charging for 1.33 seconds lands a hit. This timing estimate belongs to one creature for one encounter.
+
+The film combines Unity gameplay with staged, retimed tests and overlays from recorded simulation data. The monster footage previews the local v0.24 development build. The five attempts use scripted controller input.
+
 **[Watch Wayfarer in 20 seconds](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-in-20s.mp4)** · 1080p · 9.6 MB
 
 [![Wayfarer gameplay trailer with the survey craft approaching Umbra](docs/media/wayfarer-in-20s.jpg)](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-in-20s.mp4)
