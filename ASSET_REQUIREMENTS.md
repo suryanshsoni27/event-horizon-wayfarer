@@ -2,11 +2,14 @@
 
 | In the playable slice | Next production asset |
 |---|---|
+| Saltglass terrace, ferry galleries, tide towers, glazed tram, foundry and press | Artist-authored waterfront transitions, service entrances and worker animations |
+| Fitted grooms and clothes, tinted visor, shared cell grips and time-aligned mouth curves | Unique actor head sculpts with corrective shapes, groom and cloth LODs, matched two-person performance capture and finger polish |
+| Cutter heat exchangers, hatch, roof and instrument housings | Aerospace material trim sheet, fitted hatches, more interior equipment and wear masks |
 | Authored room, lift, glazed sea view, photographed sky, imported upholstered furniture and houseplants, fitted wool throw and tidal rock | Exterior city skyline silhouettes and carefully dressed adjacent interiors for views from residential windows |
 | Modular original cutter hull, panels, articulated landing hardware, observation panes, gauges, passage and crew work areas | Camera-close cockpit control animations, dedicated docking umbilical and additional view-dependent wear and surface decals |
 | Crew pressure suits, Senn’s recorder handoff, original apron and hair treatment, skinned crowd workwear and carried cargo | Bespoke civilian and crew faces, licensed or original voice performances, facial rig, close-range cloth and hand animation |
 | Six shops and market buildings, tide clock, traffic crossings, working waterfront, six-wheel Survey 06 with a four-person cockpit | Distinct everyday traffic models, background civilian faces, varied pedestrian clothing and furnishings for the remaining commercial interiors |
-| Lantern Steps, signal-office vest, station timetables, branch-specific clinic, hydrophone and receiver crews | Tram interior, glassworks workshop, additional civilian heads, improved hands and a motion-captured transfer |
+| Lantern Steps, signal-office vest, station timetables, branch-specific clinic, hydrophone and receiver crews | Additional civilian heads, improved hands and a motion-captured transfer |
 | 145 caption cards across 20 local voice tracks, 50 Hz speech envelopes | Directed human performances, recording clearance and localized subtitles |
 | Existing terrain/planet/black-hole shaders, real-time orbital relay, cratered moonlet, native Umbral orbit | Landable moon terrain, a walkable orbital station, and additional signature anomalies |
 
@@ -17,3 +20,7 @@ Rebuilding the Saltglass furniture from its original glTFs uses Python, Pillow, 
 ## Lantern Steps source art
 
 The assets are already in the repository. The atlas sources are `tools/build_lantern_prints.py`, `tools/build_market_aftermath.py` and `tools/build_oran_vest.py` with Pillow, NumPy and the project's existing fonts. Original voices use `tools/build_lantern_voice.py <model-directory>` with kokoro-onnx 0.6.1, NumPy, SciPy and SoundFile. The offline directory contains `kokoro-v1.0.onnx` and `voices-v1.0.bin`. The game and its distribution omit these model files. Recheck the baked content with `python3 tools/check_lantern_voice.py`.
+
+## Needle Strait source art
+
+The room and foundry atlases come from `tools/build_saltglass_paper.py` and `tools/build_glassworks_prints.py`. `tools/build_harbour_visemes.py` accepts an external CMUdict lexicon to rebuild mouth motion. `tools/check_harbour_visemes.py` validates the packaged curves without requiring the dictionary. All these assets use the existing project and local tools.

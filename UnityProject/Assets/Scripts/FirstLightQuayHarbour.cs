@@ -369,6 +369,8 @@ public sealed partial class FirstLightQuay
         node.gameObject.AddComponent<MeshCollider>().sharedMesh = talus;
     }
 
+    static readonly int FerryWake = Shader.PropertyToID("_FerryWake");
+
     void Sail(float time)
     {
         if (ferry == null)
@@ -383,6 +385,11 @@ public sealed partial class FirstLightQuay
             .62f * Mathf.Sin(time * .42f),
             Mathf.Atan2(43 * Mathf.Cos(a), 10.4f * Mathf.Sin(a)) * Mathf.Rad2Deg,
             .84f * Mathf.Cos(time * .38f)
+        );
+        Vector3 p = ferry.localPosition;
+        Shader.SetGlobalVector(
+            FerryWake,
+            new Vector4(p.x, p.z, 43 * .018f * Mathf.Cos(a), 10.4f * .018f * Mathf.Sin(a))
         );
     }
 }

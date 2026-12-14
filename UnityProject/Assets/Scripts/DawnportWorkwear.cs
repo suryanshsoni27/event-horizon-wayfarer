@@ -261,6 +261,7 @@ internal sealed partial class DawnportWorkwear
         var chest =
             animator.GetBoneTransform(HumanBodyBones.UpperChest)
             ?? animator.GetBoneTransform(HumanBodyBones.Chest);
+        exchangeSpine = animator.GetBoneTransform(HumanBodyBones.Spine);
         left = Arm(animator, true);
         right = Arm(animator, false);
         leftHand = new ToolHand(animator, true, left);
@@ -317,6 +318,11 @@ internal sealed partial class DawnportWorkwear
                     openHand[i] = fingers[i].localRotation;
             }
         }
+
+        public Vector3 GripPoint =>
+            fingers[3]
+                ? Vector3.Lerp(arm.end.position, fingers[3].position, .74f)
+                : arm.end.position;
 
         public void Hold(
             Vector3 grip,

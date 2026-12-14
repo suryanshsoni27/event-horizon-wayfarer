@@ -25,6 +25,8 @@ public sealed partial class DefenseGame
             p95Ms,
             p99Ms,
             worstMs,
+            medianMs,
+            slowestPercentFps,
             meanCpuMs,
             meanGpuMs;
         public long unityAllocatedBytes;
@@ -65,10 +67,13 @@ public sealed partial class DefenseGame
             Destroy(tex);
         }
         firstLightClean = false;
+        if (captureGlass)
+            yield return GlassFrames(id);
     }
 
     IEnumerator FirstProfile(string label)
     {
+        using var counters = new GlassCounters();
         var samples = new float[180];
         var timing = new FrameTiming[1];
         var report = new FirstLightProfile
@@ -89,6 +94,7 @@ public sealed partial class DefenseGame
             yield return null;
             if (i < 0)
                 continue;
+            counters.Sample();
             samples[i] = Time.unscaledDeltaTime * 1000;
             total += samples[i];
             if (FrameTimingManager.GetLatestTimings(1, timing) == 0)
@@ -104,7 +110,17 @@ public sealed partial class DefenseGame
                 report.gpuSamples++;
             }
         }
+        counters.Save(Path.Combine(EvidenceDir(), "counters-" + label + ".csv"));
+        File.WriteAllLines(
+            Path.Combine(EvidenceDir(), "frames-" + label + ".csv"),
+            Array.ConvertAll(
+                samples,
+                x => x.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+            )
+        );
         Array.Sort(samples);
+        report.medianMs = (samples[89] + samples[90]) * .5f;
+        report.slowestPercentFps = 2000 / (samples[178] + samples[179]);
         report.fps = (float)(samples.Length * 1000 / total);
         report.p95Ms = samples[Mathf.CeilToInt(samples.Length * .95f) - 1];
         report.p99Ms = samples[Mathf.CeilToInt(samples.Length * .99f) - 1];
@@ -188,7 +204,7 @@ public sealed partial class DefenseGame
             {
                 Vector3 diff = path[node] - Passage.localFeet;
                 diff.y = 0;
-                if (diff.magnitude < (quay ? .24f : .43f))
+                if (diff.magnitude < (quay ? .18f : .43f))
                     break;
                 var dir = Quaternion.Euler(0, -Passage.yaw, 0) * diff.normalized;
                 PadFeed(
@@ -201,7 +217,10 @@ public sealed partial class DefenseGame
                     .05f
                 );
                 if (timer % 14 == 0)
+                {
+                    PadFeed(pad, default, 0);
                     yield return null;
+                }
             }
         }
         PadFeed(pad, default, .055f);
@@ -260,14 +279,19 @@ public sealed partial class DefenseGame
         Controls.TestDevice = pad;
         PadFeed(pad, default);
         var args = Environment.GetCommandLineArgs();
+        captureGlass = Array.IndexOf(args, "--glass-qa") >= 0;
         firstFilming = Array.IndexOf(args, "--firstlight-film") >= 0;
         bool profile = Array.IndexOf(args, "--firstlight-profile") >= 0;
         recordingLantern = Array.IndexOf(args, "--lantern-film") >= 0;
-        if (recordingLantern)
+        if (recordingLantern || captureGlass)
             preferences.music = 0;
         bool probe = Array.IndexOf(args, "--lantern-preview") >= 0;
         bool lantern = recordingLantern || probe || Array.IndexOf(args, "--lantern-qa") >= 0;
-        preferences.quality = Array.IndexOf(args, "--firstlight-performance") >= 0 ? 0 : 2;
+        preferences.presentationPreset = 0;
+        preferences.quality =
+            Array.IndexOf(args, "--firstlight-performance") >= 0 ? 0
+            : Array.IndexOf(args, "--glass-balanced") >= 0 ? 1
+            : 2;
         ApplyPreferences();
         if (firstFilming)
         {
@@ -415,6 +439,8 @@ public sealed partial class DefenseGame
             yield return FirstShot("apartment", 55);
             if (profile)
                 yield return FirstProfile("apartment");
+            if (Array.IndexOf(args, "--glass-tour") >= 0)
+                yield return BalconyTour(pad, checks);
             tap(GamepadButton.RightShoulder);
             if (!check("shutters_respond_to_context_button", Passage.blinds))
                 yield break;
@@ -510,6 +536,8 @@ public sealed partial class DefenseGame
             )
                 yield break;
             PadFeed(pad, default, .05f);
+            if (Array.IndexOf(args, "--glass-tour") >= 0)
+                yield return GlassworksChecks(pad, checks);
             yield return FirstWalk(pad, FirstObjective(), 3.35f, true);
             tap(GamepadButton.RightShoulder);
             if (

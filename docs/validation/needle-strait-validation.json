@@ -1,0 +1,134 @@
+{
+  "version": "0.17.0",
+  "platform": "arm64 macOS, Unity 6000.6.10f1, URP 17.6.0, Metal",
+  "sourceControl": "f625724",
+  "contents": {
+    "MacOS/Event Horizon": "ce02fba80230d604e9f16c8ec58844aa914fdc9739f0bacbc9bcf604698dcc52",
+    "Resources/Data/Managed/Assembly-CSharp.dll": "b7d503693b0db44ab554102cc0b39a7f96ff09255a32b545790b8d5cbb197a07",
+    "Resources/Data/globalgamemanagers": "bd31b70e444717c8505cf966395a4bcf6b860b8e3d573b466a686c4d741d2577",
+    "_CodeSignature/CodeResources": "9dee167d9a01d22f63f81ffdf123dcbf5ed760f3beb9073b1a4d9a3d8f967eb3"
+  },
+  "tests": {
+    "edit": {
+      "total": 14,
+      "passed": 14
+    },
+    "play": {
+      "total": 1,
+      "passed": 1
+    },
+    "final-tour": {
+      "passed": 108,
+      "gameplayCapturesValidated": 55,
+      "cameraMarks": 19
+    },
+    "final-low": {
+      "passed": 91,
+      "gameplayCapturesValidated": 44,
+      "cameraMarks": 16
+    },
+    "final-balanced": {
+      "passed": 91,
+      "gameplayCapturesValidated": 44,
+      "cameraMarks": 16
+    },
+    "final-ultra": {
+      "passed": 91,
+      "gameplayCapturesValidated": 44,
+      "cameraMarks": 16
+    },
+    "legacy-private": {
+      "passed": 8,
+      "source": "9eade7fda24b0b10b204e18fb66026d30ec9d318727dbd2f9dda6ed13741850b"
+    },
+    "legacy-public": {
+      "passed": 8,
+      "source": "ad04ca4cd6bf78b2319c928df602dbd7cb9245e7904d526fa3e4299e62a500fa"
+    },
+    "regression": {
+      "expected": 864,
+      "totalPassed": 864,
+      "suites": {
+        "animation": 29,
+        "inhabited-worlds": 50,
+        "cinematic-art": 42,
+        "ecology": 49,
+        "head-pilot": 50,
+        "production": 33,
+        "voyager": 87,
+        "civilization": 64,
+        "game": 29,
+        "planet": 20,
+        "expanse": 33,
+        "surface": 33,
+        "cosmos": 28,
+        "input-controller": 51,
+        "input-campaign": 44,
+        "dawnport": 41,
+        "chronicles": 74,
+        "stormbreak": 66,
+        "race": 23,
+        "worlds": 18
+      },
+      "attempts": {
+        "animation": 1,
+        "inhabited-worlds": 1,
+        "cinematic-art": 1,
+        "ecology": 1,
+        "head-pilot": 1,
+        "production": 1,
+        "voyager": 1,
+        "civilization": 1,
+        "game": 1,
+        "planet": 1,
+        "expanse": 1,
+        "surface": 1,
+        "cosmos": 1,
+        "controller": 1,
+        "dawnport": 1,
+        "chronicles": 1,
+        "stormbreak": 1,
+        "race": 1,
+        "worlds": 3
+      },
+      "firstRunPassed": 846,
+      "firstRunInterrupted": {
+        "worlds": "worlds produced no fresh frontier-art-checks.json"
+      },
+      "retry": {
+        "mode": "world-film",
+        "size": "960x540",
+        "tests": {
+          "worlds": 18
+        },
+        "verified": "2026-12-14T00:05:33.584727+00:00",
+        "prior": "Insufficient scratch space interrupted optional QA film capture. The 1920x1080 non-film route passed 17 checks. Retried with motion capture at 960x540 to verify the additional booster separation check and frame assertions."
+      },
+      "worldsStills1920x1080": 17,
+      "filmOnlyAssertion": "strap_on_boosters_separated_in_powered_flight",
+      "worldsMotion960x540": 18,
+      "validatedReports": 20,
+      "motionCapture": {
+        "framesValidated": 735,
+        "resolution": "960x540",
+        "sampledLaunchFramesRetained": 6
+      }
+    }
+  },
+  "input": "Synthetic input via Unity Input System",
+  "visualReview": "Rendered Mac standalone player. Sixteen matched camera pairs and an extended route. Actors and cloud phases can differ.",
+  "measuredContactSample": "EXCHANGE wrist=0.081 palm=0.000 delta=(0.00, 0.00, 0.00) reach=(0.04, 0.01, -0.38) clerk=0.038 clock=2.73 feet=(-1.50, 5.10, -40.45)",
+  "timedSpeech": {
+    "lines": 145,
+    "recordings": 20,
+    "curvesPerRecording": 4,
+    "samplesPerSecond": 50,
+    "method": "Existing caption and recording analysis with estimated pronunciations"
+  },
+  "limitations": [
+    "Physical DualSense and console not tested",
+    "Hardware observations are short windowed samples",
+    "Later two lens installations not covered by the full route",
+    "No Developer ID or notarization"
+  ]
+}

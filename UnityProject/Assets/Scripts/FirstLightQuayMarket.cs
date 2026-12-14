@@ -399,23 +399,11 @@ public sealed partial class FirstLightQuay
             float x = -4.28f + j * 2.89f;
             f.Box(market, x, .46f, -5.1f, 2.48f, .85f, 1.04f, GlazedTile);
             f.Box(market, x, .93f, -5.1f, 2.62f, .14f, 1.15f, OldLime);
-            for (int k = 0; k < 4; k++)
-            {
-                var fish = f.At(x - .74f + k * .49f, 1.06f, -5.02f + .10f * Mathf.Sin(k));
-                market.Oval(fish, V(.19f, .14f, .53f), k % 2 == 0 ? HarborGlass : Chrome);
-                market.Face(
-                    fish - Z * .20f,
-                    fish - X * .11f - Z * .37f,
-                    fish + X * .09f - Z * .37f,
-                    fish + X * .045f - Z * .21f,
-                    U,
-                    PaintedIron
-                );
-            }
             FrontBounds(f, x, .52f, -5.1f, 2.6f, 1.04f, 1.17f);
             if (j % 2 == 0)
                 Crate(market, f, x - .21f, -6.22f, 0, .84f);
         }
+        Landings(f);
         Render(
             market,
             Root,

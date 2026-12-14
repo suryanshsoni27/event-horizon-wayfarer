@@ -34,13 +34,18 @@ public sealed partial class FirstLightQuay
     public float LanternHeight(float z) => PlazaLevel * Mathf.InverseLerp(StairStart, Landing, z);
 
     static bool LanternReservation(Vector2 p, float radius) =>
-        p.x > -24.5f - radius
-        && p.x < 22.42f + radius
-        && p.y > -48.5f - radius
-        && p.y < StairStart + radius;
+        (p.x > -165 - radius && p.x < -106 + radius && p.y > -65 - radius && p.y < -1 + radius)
+        || (p.x > -112 - radius && p.x < -17 + radius && Mathf.Abs(p.y - TrackZ) < 3 + radius)
+        || p.x > -24.5f - radius
+            && p.x < 22.42f + radius
+            && p.y > -48.5f - radius
+            && p.y < StairStart + radius;
 
     bool LanternFloor(Vector3 p, out float height)
     {
+        height = LineDeck;
+        if (InGlassworks(p))
+            return true;
         height = PlazaLevel;
         if (p.z > StairStart || p.z < -45.62f || p.x > StairEast || p.x < -15)
             return false;

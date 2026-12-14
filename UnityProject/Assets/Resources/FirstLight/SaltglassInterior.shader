@@ -118,8 +118,31 @@ Shader "Orbit/Saltglass Interior"
                 d.normalWS = nw;
                 d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.w);
                 d.shadowCoord = TransformWorldToShadowCoord(i.w);
-                float inside = smoothstep(12.5, 14.3, i.p.y) * (1 - smoothstep(6, 8, abs(i.p.x))) *
-                               (1 - smoothstep(5.5, 7, abs(i.p.z)));
+                float3 room = mul(_LanternToQuay, float4(i.w, 1)).xyz;
+                float inside = smoothstep(12.5, 14.26, room.y) *
+                               (1 - smoothstep(5.45, 6.3, abs(room.x + .45))) *
+                               (1 - smoothstep(5.44, 5.86, abs(room.z)));
+                if (inside > .01)
+                {
+                    float2 bounds = min(room.xz + float2(6.35, 5.44), float2(5.4, 5.46) - room.xz);
+                    float above = room.y - 14.4;
+                    float3 localNormal = mul((float3x3)_LanternToQuay, nw);
+                    float flooring = saturate(localNormal.y) * saturate(1 - abs(above) * 4.5);
+                    float2 sofa = max(0, abs(room.xz - float2(-4.81, 1.68)) - float2(.57, 1.34));
+                    float2 chair = max(0, abs(room.xz - float2(3.13, 3.28)) - float2(.46, .455));
+                    float wall = 1 - smoothstep(.0, .62, min(bounds.x, bounds.y));
+                    float contact = exp2(-min(dot(sofa, sofa), dot(chair, chair)) * 16);
+                    s.occlusion = 1 - inside * saturate(flooring * (wall * .34 + contact * .69) +
+                                                        (1 - abs(localNormal.y)) * .32 *
+                                                            (1 - smoothstep(.0, .41, above)));
+                    float bounce = pow(saturate(.5 - .5 * localNormal.z), 2) * saturate(.68 + room.z * .08);
+                    col *= 1 - .09 * wall;
+                    s.albedo = col;
+                    s.emission +=
+                        col * inside *
+                        (bounce * float3(.24, .23, .183) + saturate(-localNormal.y) * float3(.17, .117, .065)) *
+                        s.occlusion;
+                }
                 d.bakedGI = SampleSH(nw) + inside * float3(.13, .116, .089) * (.51 + .88 * _Curtains);
                 d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.pos);
                 d.shadowMask = 1;

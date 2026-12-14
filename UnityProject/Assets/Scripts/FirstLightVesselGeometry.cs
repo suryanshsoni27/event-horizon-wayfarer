@@ -3,7 +3,7 @@ using F = RoverMesh.Finish;
 
 // Cutter sections share a metric coordinate system and a PBR atlas. No engine-room or bridge window
 // is backed by an opaque hull face. The interior can be viewed from the external dock or flight camera.
-internal static class FirstLightVesselGeometry
+internal static partial class FirstLightVesselGeometry
 {
     internal static readonly Vector3 X = Vector3.right,
         Y = Vector3.up,
@@ -225,6 +225,7 @@ internal static class FirstLightVesselGeometry
                 SidePanel(b, s, k, false);
         }
         Front(b, false);
+        UpperDeck(b);
         for (int side = -1; side <= 1; side += 2)
         {
             float x = side * 3.52f;

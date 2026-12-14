@@ -102,7 +102,7 @@ def verify_return(checks):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.16.0/Event Horizon.app"
+        "--game", type=Path, default=ROOT / "Build/Wayfarer 0.17.0/Event Horizon.app"
     )
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/firstlight-run")
     capture = parser.add_mutually_exclusive_group()
@@ -116,9 +116,22 @@ def main():
         "--lantern", action="store_true", help="Exercise both returns after the original story"
     )
     parser.add_argument("--profile", action="store_true")
-    parser.add_argument("--performance", action="store_true")
+    graphics = parser.add_mutually_exclusive_group()
+    graphics.add_argument("--performance", action="store_true")
+    graphics.add_argument("--balanced", action="store_true")
+    parser.add_argument(
+        "--glass", action="store_true", help="Record the 16 comparison marks on both return routes"
+    )
+    parser.add_argument(
+        "--glass-tour",
+        action="store_true",
+        help="Include the walkout, weather, Daya, glassworks, lens installation and hand transfer",
+    )
     args = parser.parse_args()
-    lantern = args.lantern or args.lantern_film
+    glass = args.glass or args.glass_tour
+    if glass and (args.lantern_film or args.film):
+        parser.error("Capture reference frames separately from movies")
+    lantern = args.lantern or args.lantern_film or glass
     if args.film and lantern:
         parser.error("Use --lantern-film for the return-story movie.")
     out = args.output.resolve()
@@ -147,6 +160,12 @@ def main():
         command.append("--lantern-film" if args.lantern_film else "--lantern-qa")
     if args.profile:
         command.append("--firstlight-profile")
+    if glass:
+        command.append("--glass-qa")
+    if args.glass_tour:
+        command.append("--glass-tour")
+    if args.balanced:
+        command.append("--glass-balanced")
     if args.performance:
         command.append("--firstlight-performance")
     print(f"First Light player evidence in {out}", flush=True)
@@ -183,6 +202,39 @@ def main():
     if lantern:
         verify_return(checks)
     captures = SHOTS + (LANTERN_SHOTS if lantern else ())
+    if args.glass_tour:
+        extras = {
+            "terrace_automatic_door",
+            "terrace_outside",
+            "terrace_squall",
+            "terrace_resume_in_rain",
+            "terrace_indoor_shelter",
+            "terrace_home_dry",
+            "tram_mid_journey_checkpoint",
+            "tram_cast_visible_on_station",
+            "tram_glass_lens_and_daya_reply",
+            "tram_resume_main_journey",
+            "relief_both_grips",
+            "relief_received_under_load",
+        }
+        assert extras <= checks.keys(), extras - checks.keys()
+        captures += (
+            "balcony",
+            "balcony-storm",
+            "from-shelter",
+            "contact",
+            "received",
+            "tram-stop",
+            "tram-ride",
+            "glassworks",
+            "glass-cast",
+            "tram-return",
+            "glass-lantern",
+        )
+    if glass:
+        from compare_needle_strait import validate_marks
+
+        validate_marks(out, args.glass_tour)
     for name in captures:
         with Image.open(out / f"firstlight-{name}.png") as frame:
             assert (

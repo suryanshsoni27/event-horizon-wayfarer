@@ -72,7 +72,7 @@ public sealed class LanternResidents : IDisposable
         P(-3.52f, -35.55f),
         P(-11.57f, -35.02f),
         P(-13.58f, -33.2f),
-        P(-13.71f, -29.42f),
+        P(-10.04f, -30.47f),
         P(-10.34f, -27.02f),
         P(2, -26.8f),
         P(10.09f, -26.41f),
@@ -98,8 +98,8 @@ public sealed class LanternResidents : IDisposable
         P(-1.47f, -31.38f),
         P(-3.13f, -27.85f),
         P(-9, -27.72f),
-        P(-13.59f, -28.37f),
-        P(-13.64f, -34.56f),
+        P(-13.48f, -26.89f),
+        P(-10.18f, -31.58f),
     };
     readonly Person[] people =
     {
@@ -121,7 +121,7 @@ public sealed class LanternResidents : IDisposable
         ),
         new Person("Rue Kav", 49, Duty.Inspector, P(5.1f, -36.15f), Vector2.left, Arcade, 1),
         new Person("Gwen Rill", 93, Duty.Performer, P(-6.4f, -30.7f), Vector2.right),
-        new Person("Rohan Nel", 84, Duty.Caller, P(-12.34f, -30.76f), Vector2.right),
+        new Person("Rohan Nel", 84, Duty.Caller, P(-12.63f, -31.64f), Vector2.right),
         new Person("Nira Foil", 63, Duty.Shopper, P(-2.4f, -30.2f), Vector2.up, Workshop, 4),
         new Person("Neve Crow", 69, Duty.Commuter, P(10.23f, -36.8f), Vector2.up, InnerRing, 1),
         new Person("Aer Su", 86, Duty.Porter, P(-7.5f, -35.03f), Vector2.left, Arcade, 3),
@@ -179,6 +179,8 @@ public sealed class LanternResidents : IDisposable
     public string LastSpeakerRole =>
         LastSpeakerIndex >= 0 ? people[LastSpeakerIndex].Job.ToString() : "";
 
+    public float ClerkGap => people[0].Rig.ClerkGap;
+
     public Vector3 OfferCentre(float time) => people[0].Rig.OfferCentre(time);
 
     public LanternResidents(FirstLightQuay quay, int quality)
@@ -197,6 +199,12 @@ public sealed class LanternResidents : IDisposable
         a.Rig.Root.localPosition = Feet(a);
         a.Rig.Root.localRotation = Quaternion.LookRotation(new Vector3(a.Facing.x, 0, a.Facing.y));
         fitted++;
+    }
+
+    public void SelectDaya()
+    {
+        LastSpeakerIndex = 2;
+        people[2].Reply = 4.6f;
     }
 
     public void AddressClerk(Vector3 listenerEyes, float talking, float gestureTime) =>
@@ -301,6 +309,9 @@ public sealed class LanternResidents : IDisposable
                 next.x = Mathf.Clamp(next.x, 13.40f, 15.60f);
         }
         // Leave the doorway, tree bed and station furniture a full shoulder of clearance.
+        var gate = next - P(-13.48f, -29.37f);
+        if (gate.sqrMagnitude < 2.09f * 2.09f)
+            next.x = Mathf.Max(next.x, -13.48f + Mathf.Sqrt(2.09f * 2.09f - gate.y * gate.y));
         var tree = P(4.5f, -31.4f);
         var offset = next - tree;
         if (offset.sqrMagnitude < 2.57f * 2.57f)
@@ -356,6 +367,7 @@ public sealed class LanternResidents : IDisposable
             if (people[i].Rig.Root.gameObject.activeSelf)
                 people[i].Rig.Root.gameObject.SetActive(false);
         MovingCount = PairCount = ShelteringCount = 0;
+        KilnShift(local, dt);
         dt = Mathf.Clamp(dt, 0, 0.12f);
         clock += dt;
         for (int i = 0; i < Count; i++)
@@ -384,7 +396,31 @@ public sealed class LanternResidents : IDisposable
                 );
             }
             bool reply = a.Reply > 0 || voiced;
-            bool paired = a.Partner >= 0 && a.Partner < drawing;
+            if (i == 2 && quay.LineActive)
+            {
+                // Reuse Daya’s actual rig with the same clothing, voice and facial tracks.
+                // She occupies exactly one place throughout the trip and timed casting.
+                var pos = quay.DayaFeet;
+                var toPlayer = local - pos;
+                Vector2 look =
+                    quay.DayaWalkSpeed > .05f
+                        ? quay.DayaWalking
+                        : new Vector2(toPlayer.x, toPlayer.z).normalized;
+                float range = toPlayer.magnitude;
+                a.Rig.Render(
+                    pos,
+                    look,
+                    quay.DayaWalkSpeed,
+                    quay.DayaStride,
+                    voiced,
+                    dt,
+                    range,
+                    attention: range < 4 ? focus + quay.Root.up * 1.55f : null
+                );
+                continue;
+            }
+            bool paired =
+                a.Partner >= 0 && a.Partner < drawing && !(a.Partner == 2 && quay.LineActive);
             Vector2 face = a.Facing;
             Vector3? interest = null;
             if (paired)
@@ -494,8 +530,63 @@ public sealed class LanternResidents : IDisposable
         return true;
     }
 
+    DawnportCrowd.Rig furnaceWorker,
+        batchRunner;
+
+    void KilnShift(Vector3 player, float dt)
+    {
+        bool near = (player - FirstLightQuay.WorksStop).sqrMagnitude < 65 * 65;
+        if (!near)
+        {
+            if (furnaceWorker != null && furnaceWorker.Root.gameObject.activeSelf)
+            {
+                furnaceWorker.Root.gameObject.SetActive(false);
+                batchRunner.Root.gameObject.SetActive(false);
+            }
+            return;
+        }
+        furnaceWorker ??= wardrobe.Dress(
+            quay.Root,
+            "Glassworks / annealing lead",
+            94,
+            Duty.Inspector,
+            8
+        );
+        batchRunner ??= wardrobe.Dress(
+            quay.Root,
+            "Glassworks / batch carrier",
+            63,
+            Duty.Porter,
+            12
+        );
+        var station = FirstLightQuay.WorksStop;
+        float ct = Mathf.Sin(clock * .52f);
+        var furnace = station + new Vector3(-6.3f, 0, -11.2f);
+        var porter = station + new Vector3(5.72f + 3.16f * ct, 0, -4.74f);
+        furnaceWorker.Render(
+            furnace,
+            new Vector2(-1, -.61f),
+            0,
+            0,
+            ct > .1f,
+            dt,
+            (furnace - player).magnitude
+        );
+        batchRunner.Render(
+            porter,
+            Mathf.Cos(clock * .52f) > 0 ? Vector2.right : Vector2.left,
+            1.64f * Mathf.Abs(Mathf.Cos(clock * .52f)),
+            Mathf.Repeat(ct * 2.2f, 1),
+            false,
+            dt,
+            (porter - player).magnitude
+        );
+    }
+
     public void Dispose()
     {
+        furnaceWorker?.Dispose();
+        batchRunner?.Dispose();
         for (int i = 0; i < fitted; i++)
             people[i].Rig.Dispose();
         wardrobe.Dispose();

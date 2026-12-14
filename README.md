@@ -4,6 +4,16 @@ An offline Unity space adventure with a native C++ flight and surface simulation
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
 
+## Needle Strait · local v0.17.0
+
+From **Begin First Light**, walk to the middle window in Saltglass House. Step onto the terrace and press **F3** or **D-pad Down** to bring in the storm. The same control clears the sky while you are still at home. Return to the ledger and lift as usual.
+
+At Daybreak, take Senn’s recording. Before getting into the rover, go up Lantern Steps to **03 Glassworks**. Press **E** or **R1** at the stop to ride with Daya. Work the glass press, look for your lens back at the station and return to the rover. This excursion is optional. You can also visit the works on the return missions outside the cargo and console stages.
+
+![Needle Gate and the working harbor from Saltglass House](docs/media/needle-strait.jpg)
+
+The download above is the previous public release. This checkout builds the new route. See [implementation and controller checks](IMPLEMENTATION_STATUS.md) and [M4 frame timings](PERFORMANCE_BUDGET.md).
+
 ## Lantern Steps
 
 The signal at Umbra came nine minutes early. Back home, Senn has a different reason to call you on each flight record.

@@ -4,7 +4,8 @@ Shader "Orbit/CoastalWater"
     {
         _Shallow ("Shallow water", Color) = (.045, .21, .18, 1)
         _Deep ("Basin water", Color) = (.012, .060, .082, 1)
-        _SeaSlopes ("Wave slopes and crests", 2D) = "gray" {}
+        _SeaSlopes ("Wave slopes and crests", 2D) = "gray" {} [HideInInspector]
+        _SwellCentre ("Nearshore patch", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -37,8 +38,10 @@ Shader "Orbit/CoastalWater"
             #include "TidePortSky.hlsl"
             #include "FirstLightWash.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Shallow, _Deep;
+                float4 _Shallow, _Deep, _SwellCentre;
             CBUFFER_END
+            float4x4 _LanternToQuay;
+            float4 _FerryWake;
             TEXTURE2D(_SeaSlopes);
             SAMPLER(sampler_SeaSlopes);
             struct A
@@ -53,9 +56,35 @@ Shader "Orbit/CoastalWater"
                 float3 local : TEXCOORD1;
                 float3 normal : TEXCOORD2;
             };
+            // Sum deep-water phases in planet space. Analytic gradients drive the normal;
+            // droplets, capillary texture and wash remain separate from the large swells.
+            void swell(float2 dir, float wavelength, float amplitude, float2 x, float t, inout float3 shift,
+                       inout float2 gradient)
+            {
+                float k = 6.2831853 / wavelength;
+                float s, c;
+                sincos(k * dot(dir, x) - sqrt(9.81 * k) * t, s, c);
+                shift.xz += .57 * amplitude * c * dir;
+                shift.y += amplitude * s;
+                gradient += k * amplitude * c * dir;
+            }
             V vert(A a)
             {
                 V o;
+                float3 delta = a.p.xyz - _SwellCentre.xyz;
+                if (dot(delta, delta) < 151 * 151 && _TidePortUp.w > .5)
+                {
+                    float gain = (1 - smoothstep(113., 151., length(delta))) * (.42 + .98 * _StraitWeather.x);
+                    float3 shift = 0;
+                    float2 gradient = 0;
+                    float2 wind = normalize(float2(.91, .41) + .43 * _WayfarerWind.xz);
+                    float2 x = delta.xz;
+                    swell(wind, 38, .255, x, _Time.y, shift, gradient);
+                    swell(float2(-.41, .912), 21, .103, x, _Time.y, shift, gradient);
+                    swell(float2(.46, .888), 12, .059, x, _Time.y, shift, gradient);
+                    a.p.xyz += shift * gain;
+                    a.n.xz -= gradient * gain;
+                }
                 o.world = TransformObjectToWorld(a.p.xyz);
                 o.p = TransformWorldToHClip(o.world);
                 o.local = a.p.xyz;
@@ -92,6 +121,9 @@ Shader "Orbit/CoastalWater"
                 float3 p = i.local;
                 float t = _Time.y;
                 float storm = WeatherAt(i.world);
+                float3 delta = i.local - _SwellCentre.xyz;
+                float port = _TidePortUp.w * (1 - smoothstep(227., 385., length(delta)));
+                storm = max(storm, port * _StraitWeather.x);
                 float distance = length(_WorldSpaceCameraPos - i.world);
                 float nearField = 1 - smoothstep(22., 110., distance);
                 float midField = 1 - smoothstep(140., 680., distance);
@@ -130,6 +162,24 @@ Shader "Orbit/CoastalWater"
                 jetFoam = pressure * (.085 + .27 * smoothstep(.50, .985, forwardCrest)) *
                           (.64 + .36 * crestPair.y) * resolved;
             #endif
+                float wake = 0;
+                if (port > .01)
+                {
+                    float2 quay = mul(_LanternToQuay, float4(i.world, 1)).xz;
+                    float2 d = quay - _FerryWake.xy;
+                    float speed = length(_FerryWake.zw);
+                    float2 f = _FerryWake.zw / max(.001, speed);
+                    float behind = -dot(d, f);
+                    float across = dot(d, float2(-f.y, f.x));
+                    float flank = abs(across) - .277 * behind - 2.45;
+                    float energy = smoothstep(-4., 3., behind) * (1 - smoothstep(10., 43., behind)) * speed;
+                    float crest = exp(-abs(flank) * .55) * energy;
+                    wake = crest * (.42 + .56 * sin(flank * 2.2 + t * 2.7)) +
+                           energy * exp(-abs(across) * .18) * (.21 + crestPair.y * .61);
+                    perturb.xz += float2(-f.y, f.x) * crest * .123 * sin(flank * 2 + t * 2);
+                    float pier = length(quay - float2(29, 96));
+                    wake += exp(-abs(pier - 3) * .82) * (.5 + .28 * sin(pier * 3 + t * 3));
+                }
                 float3 n = normalize(radial + perturb - radial * dot(perturb, radial));
                 float crest = smoothstep(.68, .87, crestPair.x) * smoothstep(.59, .78, crestPair.y);
                 float cap = crest * smoothstep(.28, .91, storm) * .34 * midField;
@@ -140,7 +190,7 @@ Shader "Orbit/CoastalWater"
                 float shore = 1 - smoothstep(.07, .59, depth);
                 float foam =
                     shore * (.065 + .22 * smoothstep(.36, .83, crestPair.y)) * (.62 + .38 * crestPair.x);
-                foam = saturate(foam * (1 + storm * .41) + cap + jetFoam);
+                foam = saturate(foam * (1 + storm * .41) + cap + jetFoam + max(0, wake));
                 float fresnel = pow(1 - saturate(dot(n, view)), 5);
                 float3 tint = lerp(_Shallow.rgb, _Deep.rgb, saturate(depth / 1.3));
                 SurfaceData surface = (SurfaceData)0;
@@ -173,6 +223,22 @@ Shader "Orbit/CoastalWater"
                     reflectedSky = lerp(reflectedSky, TideDaylight(reflect(-view, n), 2.7),
                                         _TidePortSun.w * max(daylightPlate, _LanternEvening) *
                                             smoothstep(.93, .99, dot(radial, _TidePortUp.xyz)));
+                }
+                // Rippling negative silhouettes of the two banks and their quay lights.
+                if (port > .01)
+                {
+                    float3 gaze = mul((float3x3)_LanternToQuay, reflect(-view, n));
+                    float2 quay = mul(_LanternToQuay, float4(i.world, 1)).xz;
+                    float path = (117. - quay.y) / max(.01, gaze.z);
+                    float bank = quay.x + path * gaze.x;
+                    float y = gaze.y * path;
+                    float bankMask = (1 - smoothstep(31., 41., min(abs(bank - 98), abs(bank + 22)))) *
+                                     step(.1, gaze.z) * step(.0, path) * step(.0, y);
+                    float high = 21. + 31. * abs(sin(bank * .093));
+                    float shade = bankMask * (1 - smoothstep(high - 3, high, y)) * port;
+                    reflectedSky = lerp(reflectedSky, half3(.039, .069, .09), shade * .81);
+                    float streak = pow(abs(sin(bank * .8)), 14) * (1 - smoothstep(1., 20., abs(y - 5)));
+                    reflectedSky += half3(.84, .41, .12) * streak * shade * (.28 + _LanternEvening);
                 }
                 lit.rgb += reflectedSky * fresnel * .55;
                 lit.rgb *= FrontShadow(i.world);

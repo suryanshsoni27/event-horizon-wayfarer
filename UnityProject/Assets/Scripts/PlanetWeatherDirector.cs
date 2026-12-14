@@ -14,6 +14,7 @@ public sealed class PlanetWeatherDirector : IDisposable
     static readonly int Along = Shader.PropertyToID("_WayfarerWeatherAlong");
     static readonly int Flow = Shader.PropertyToID("_WayfarerWeatherMap");
     static readonly int Airflow = Shader.PropertyToID("_WayfarerWind");
+    static readonly int Roofs = Shader.PropertyToID("_QuayRoofs");
     static readonly int Grid = Shader.PropertyToID("_WeatherGrid");
     static readonly int Detail = Shader.PropertyToID("_WeatherDetail");
     static readonly int Horizon = Shader.PropertyToID("_WeatherHorizon");
@@ -100,7 +101,8 @@ public sealed class PlanetWeatherDirector : IDisposable
         float dt,
         float rescueStorm = 0,
         float localForecast = -1,
-        bool sheltered = false
+        bool sheltered = false,
+        bool useQuayRoofs = false
     )
     {
         if (planet == null || camera == null || settings == null || planet.body.radius <= 100)
@@ -227,9 +229,11 @@ public sealed class PlanetWeatherDirector : IDisposable
                 0
             )
         );
-        int count = sheltered
-            ? 0
-            : ParticleBudget(climate, settings.quality, settings.motion, Intensity);
+        particles.SetFloat(Roofs, useQuayRoofs ? 1 : 0);
+        int count =
+            sheltered && !useQuayRoofs
+                ? 0
+                : ParticleBudget(climate, settings.quality, settings.motion, Intensity);
         if (changed || count != VisibleParticles)
         {
             VisibleParticles = count;

@@ -1,5 +1,9 @@
 # Event Horizon / Wayfarer
 
+At dawn the arch of Needle Gate lines up with the window in Saltglass House. The same arch stays visible from the café, through a tram window and on the way out of port. Keep that line clear as the coast grows.
+
+Daya’s glass press gives the player a reason to leave the direct route. The first lens lights up a real mount at the station. Returning from Umbra should make the passenger beside you and the work in the foundry feel different.
+
 A crew recovers a tide recording at a working port and follows it to a black hole. The player knows who lives under the red awning before deciding what to do with the transmission.
 
 **First Light** is the opening of the Pelagos campaign. A single character can walk from a home on the coast into a lift, meet the café worker who holds the recording, drive a rover to the berth, board a cutter, climb to Spindle Relay and investigate Umbra. The astronomical scale and the ordinary details at home belong to the same story.

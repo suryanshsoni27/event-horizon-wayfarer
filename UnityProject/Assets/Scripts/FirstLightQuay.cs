@@ -19,6 +19,7 @@ public sealed partial class FirstLightQuay : IDisposable
         Counter,
         Dock,
         Street,
+        Balcony,
     }
 
     public const float ApartmentFloor = 14.4f;
@@ -26,6 +27,7 @@ public sealed partial class FirstLightQuay : IDisposable
     static readonly Rect Deck = Rect.MinMaxRect(-14.6f, -7.55f, 32.5f, 25.9f);
     static readonly Rect Pier = Rect.MinMaxRect(-14.5f, 23, -7.2f, 49.5f);
     static readonly Rect Suite = Rect.MinMaxRect(-6.53f, -5.55f, 6.84f, 7.3f);
+    static readonly Rect BalconyDeck = Rect.MinMaxRect(-6.3f, 5.40f, 5.45f, 9.35f);
     static readonly Rect Car = Rect.MinMaxRect(6.72f, -3.93f, 9.83f, -.87f);
     readonly PlanetExpedition.Planet planet;
     readonly List<Bounds> solids = new List<Bounds>(100);
@@ -37,6 +39,7 @@ public sealed partial class FirstLightQuay : IDisposable
     readonly Dictionary<Spot, Vector3> locations = new Dictionary<Spot, Vector3>
     {
         [Spot.Wake] = new Vector3(-3.65f, ApartmentFloor, -1.70f),
+        [Spot.Balcony] = new Vector3(-.375f, ApartmentFloor, 8.30f),
         [Spot.Window] = new Vector3(.85f, ApartmentFloor, 4.55f),
         [Spot.Badge] = new Vector3(2.45f, ApartmentFloor, -1.65f),
         [Spot.Landing] = new Vector3(5.85f, ApartmentFloor, -2.4f),
@@ -102,6 +105,7 @@ public sealed partial class FirstLightQuay : IDisposable
         BuildTradeDistrict();
         BuildLanternSteps();
         BuildSeaMarks();
+        BuildStrait();
         BuildLift();
         BuildCurtains();
         IndexSolids();
@@ -138,7 +142,7 @@ public sealed partial class FirstLightQuay : IDisposable
         if (Car.Contains(p) && local.y >= LiftHeight - .65f && local.y <= LiftHeight + 3.75f)
             y = LiftHeight;
         else if (
-            Suite.Contains(p)
+            (Suite.Contains(p) || BalconyDeck.Contains(p))
             && local.y >= ApartmentFloor - 1.25f
             && local.y <= ApartmentFloor + 5
         )
@@ -294,6 +298,7 @@ public sealed partial class FirstLightQuay : IDisposable
                 if (blocks.TryGetValue(new Vector2Int(x, z), out var nearby))
                     foreach (var wall in nearby)
                         Inspect(wall);
+            Inspect(BalconyPane);
             Inspect(Threshold(ApartmentFloor, upperOpening, -1));
             Inspect(Threshold(ApartmentFloor, upperOpening, 1));
             Inspect(Threshold(0, lowerOpening, -1));
@@ -364,6 +369,8 @@ public sealed partial class FirstLightQuay : IDisposable
         float f = Mathf.Clamp01(liftProgress);
         LiftHeight = ApartmentFloor * (1 - f);
         cabin.localPosition = Vector3.up * LiftHeight;
+        if (liftIndicator)
+            liftIndicator.localPosition = V(9.506f, 2.093f - f * .80f, -1.613f);
         upperOpening = DoorsOpen * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.001f, .035f, f)));
         lowerOpening = DoorsOpen * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.965f, .999f, f));
         for (int j = 0; j < 2; j++)
@@ -374,8 +381,11 @@ public sealed partial class FirstLightQuay : IDisposable
             cabinDoors[j].localPosition = Threshold(0, DoorsOpen, sign, true).center;
         }
         UpdateCurtains(clock, CurtainOpen, weather);
+        if (orbitLight)
+            orbitLight.localRotation = Quaternion.Euler(0, clock * 6f, 0);
         AnimateTradeQuarter(clock, weather);
         AnimateLanternSteps(clock, weather);
+        AnimateStrait(dt, clock, weather);
         WorkMarket(dt);
         building.SetFloat("_Curtains", CurtainOpen);
         lightClock -= dt;

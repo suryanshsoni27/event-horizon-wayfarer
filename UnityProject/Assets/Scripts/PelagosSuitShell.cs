@@ -73,6 +73,7 @@ internal sealed partial class PelagosSurveySuit
         }
         Visor(Rubber, 81, 0, .013f);
         Visor(Glazing, 77, .018f, .018f);
+        ServiceOptics(m, shell);
         Loft(m, shell, Mist, .8f, -69, 69, .014f, .101f, .199f);
         Loft(m, shell, Rubber, .82f, -180, 180, .006f, .04f, .09f);
         for (int sign = -1; sign <= 1; sign += 2)
@@ -121,6 +122,7 @@ internal sealed partial class PelagosSurveySuit
             R(.099f, .115f, .103f, .006f),
         };
         Loft(m, chest, Canvas, .75f);
+        ChestTelemetry(m);
         for (int side = -1; side <= 1; side += 2)
         {
             float mid = side * 40;

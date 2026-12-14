@@ -2,6 +2,9 @@ using UnityEngine;
 
 public sealed partial class DefenseGame
 {
+    bool ReceivingCell =>
+        conversationCamera && dialogue?.Cue == "publicDesk" && returnCargo?.Exchanging == true;
+
     bool FrameLanternExchange(Vector3 feet, Vector2 axes, float mouse)
     {
         var up = firstQuay.Root.up;
@@ -84,12 +87,25 @@ public sealed partial class DefenseGame
         if (!preferences.motion)
             present = 0;
         var focus = mark + front * .07f - up * (.104f + .083f * present);
+        // Cut to a two-shot across the counter once the pilot steps up. Keep a fixed
+        // offset even with motion disabled so neither helmet nor arm occludes the grips.
+        bool sideShot = speakingToOran && dialogue.Cue == "publicDesk" && dialogue.Clock >= 1.12f;
+        if (sideShot)
+        {
+            focus = mark + front * .77f - up * .213f;
+            at = focus - right * 1.59f + front * .38f + up * .277f;
+        }
+        else if (speakingToOran)
+        {
+            at -= right * .48f;
+            at += up * .071f;
+        }
         firstQuay.Constrain(focus, at, .055f, out at);
         cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(focus - at, up));
-        cam.fieldOfView = 40.7f + present * 7.8f;
+        cam.fieldOfView = sideShot ? 45 : 40.7f + present * 7.8f;
         if (speakingToOran)
             residents.AddressClerk(
-                at,
+                sideShot ? listener : at,
                 dialogue.Oran ? dialogue.Voice : 0,
                 dialogue.Oran ? dialogue.Clock : -1
             );
@@ -108,12 +124,19 @@ public sealed partial class DefenseGame
             returnCargo.Hide();
             return;
         }
-        if (conversationCamera && dialogue?.Cue == "publicDesk" && dialogue.Clock < 3.1f)
+        var rig = expedition.Motion.Performance;
+        if (ReceivingCell && dialogue.Clock < 3.87f)
         {
-            returnCargo.Offer(residents.OfferCentre(dialogue.Clock), residents.ClerkForward, up);
+            returnCargo.Receive(
+                dialogue.Clock,
+                residents.OfferCentre(Mathf.Min(dialogue.Clock, 3.08f)),
+                residents.ClerkForward,
+                up,
+                feet,
+                rig
+            );
             return;
         }
-        var rig = expedition.Motion.Performance;
         returnCargo.Carry(dt, rig, feet, up, forward, walkVelocity.magnitude);
     }
 }

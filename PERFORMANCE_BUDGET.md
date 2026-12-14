@@ -1,5 +1,40 @@
 # Performance budget
 
+## Needle Strait · Apple M4
+
+Five older game players were running when this session began. Their state during the earlier v0.16 report is unknown. For a more useful comparison we temporarily paused five other Wayfarer processes on the same M4 and restored them after each session. The desktop remained active. The instrumented v0.16 control uses the same camera and timing code as the new build. The captures request the same lighting, position, lens and weather. Motion and simulation continue in both. The timing windows follow the ordinary route cameras, separately from the comparison captures.
+
+The 16 GB Mac ran macOS 26.5, Metal and a 1920 × 1080 window with a 60 FPS cap. Low uses 75% linear render scale, Balanced 90% and Ultra 100%. One 180-frame window follows 45 warm-up frames at each stop. The 1% low is the reciprocal of the average duration of the two slowest frames. CPU and GPU timings are FrameTimingManager means. Unity memory is allocated Unity memory at the end of the window. See [all timings, sample counts and raw counter means](docs/validation/needle-strait-performance.json).
+
+| Stop | Build | Preset | FPS | Median ms | p95 | p99 | 1% low FPS | CPU ms | GPU ms | Draws | SetPass | M tris | MiB |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Saltglass | v0.16 | Low | 57.1 | 16.67 | 17.60 | 33.40 | 29.9 | 17.78 | 6.43 | 507 | 80 | 2.73 | 296 |
+| Saltglass | v0.17 | Low | 57.4 | 16.67 | 16.71 | 33.37 | 30.0 | 17.69 | 7.03 | 541 | 83 | 2.73 | 306 |
+| Saltglass | v0.17 | Balanced | 57.1 | 16.68 | 17.60 | 33.81 | 29.5 | 17.78 | 9.41 | 553 | 87 | 2.94 | 318 |
+| Saltglass | v0.16 | Ultra | 57.4 | 16.67 | 16.77 | 33.82 | 29.5 | 17.69 | 10.44 | 528 | 84 | 3.06 | 315 |
+| Saltglass | v0.17 | Ultra | 57.1 | 16.67 | 17.58 | 33.91 | 29.5 | 17.78 | 11.46 | 629 | 95 | 3.84 | 327 |
+| Daybreak | v0.16 | Low | 60.0 | 16.67 | 16.70 | 16.73 | 59.0 | 16.67 | 5.95 | 465 | 74 | 2.46 | 329 |
+| Daybreak | v0.17 | Low | 59.8 | 16.67 | 16.94 | 17.37 | 57.4 | 16.70 | 6.41 | 481 | 79 | 2.34 | 343 |
+| Daybreak | v0.17 | Balanced | 59.7 | 16.67 | 17.24 | 17.60 | 53.2 | 16.76 | 8.68 | 498 | 83 | 2.57 | 364 |
+| Daybreak | v0.16 | Ultra | 59.7 | 16.67 | 17.20 | 17.59 | 52.3 | 16.76 | 9.70 | 487 | 78 | 2.81 | 359 |
+| Daybreak | v0.17 | Ultra | 59.7 | 16.67 | 17.31 | 17.58 | 53.0 | 16.76 | 10.64 | 573 | 90 | 3.34 | 383 |
+| Plaza / relief | v0.16 | Low | 59.3 | 16.69 | 17.58 | 19.16 | 50.8 | 16.83 | 4.97 | 515 | 79 | 2.21 | 341 |
+| Plaza / relief | v0.17 | Low | 59.7 | 16.67 | 17.23 | 17.59 | 51.7 | 16.76 | 4.95 | 502 | 80 | 2.04 | 361 |
+| Plaza / relief | v0.17 | Balanced | 60.0 | 16.67 | 16.68 | 16.71 | 59.8 | 16.67 | 6.71 | 587 | 84 | 2.42 | 391 |
+| Plaza / relief | v0.16 | Ultra | 59.7 | 16.67 | 17.18 | 17.59 | 52.2 | 16.76 | 7.75 | 699 | 82 | 2.86 | 382 |
+| Plaza / relief | v0.17 | Ultra | 59.7 | 16.67 | 17.24 | 17.59 | 53.3 | 16.76 | 8.05 | 731 | 92 | 3.28 | 407 |
+| Plaza / receivers | v0.16 | Low | 59.3 | 16.69 | 17.52 | 20.78 | 47.1 | 16.82 | 4.95 | 496 | 80 | 2.20 | 346 |
+| Plaza / receivers | v0.17 | Low | 59.3 | 16.69 | 17.58 | 20.86 | 47.5 | 16.85 | 5.09 | 497 | 81 | 2.06 | 359 |
+| Plaza / receivers | v0.17 | Balanced | 59.6 | 16.67 | 17.38 | 17.58 | 54.2 | 16.76 | 6.83 | 589 | 85 | 2.43 | 397 |
+| Plaza / receivers | v0.16 | Ultra | 59.4 | 16.68 | 17.58 | 19.22 | 50.8 | 16.85 | 7.81 | 684 | 84 | 2.87 | 390 |
+| Plaza / receivers | v0.17 | Ultra | 59.7 | 16.67 | 17.18 | 17.58 | 51.4 | 16.76 | 8.30 | 704 | 93 | 3.27 | 412 |
+
+The additional geometry, clothing and shadow cascades raised the apartment’s Ultra draw count from 528 to 629 and mean triangles from 3.06 to 3.84 million. Sampled GPU time moved from 10.44 to 11.46 ms there. Median frame delivery held near the display cap, but the apartment p99 still exceeded the 33.33 ms quality budget. Treat the near-60 averages as short observations. The 16.67 ms performance target still needs work.
+
+The desktop trace did not expose reliable GC allocations, batches or render-thread counters. A missing counter is unmeasured. The next measurement should capture CPU, GPU, allocations and shader warm-up while walking, crossing districts and riding the tram. High and Cinematic, hardware controller play and longer thermal runs remain unmeasured. Reduce repeated shadow work and profile skinned characters before increasing the crowd budget.
+
+## Historical v0.16 measurements
+
 Apple M4, Metal, macOS 26.5, 1920 × 1080 standalone window with a 60 FPS cap. The comparison player is the shipped v0.15 build rerun on the same desktop. Four older game windows and other applications stayed open. Each entry is a single 180-frame sample after 45 warm-up frames. These timings are useful for locating slow views. They do not establish a speedup.
 
 | Camera | Preset | v0.15 FPS | v0.16 FPS | v0.16 p95 | v0.16 p99 | Mean CPU | Sampled GPU |

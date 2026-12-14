@@ -1,5 +1,39 @@
 # Implementation status
 
+## Needle Strait · v0.17.0 local build
+
+Start **First Light**. The central Saltglass panel slides open as you approach. Toggle the coastal squall with **F3** or **D-pad Down** on either side of the door. Take the lift, cross to Daybreak and collect the recording. At the top of Lantern Steps, use **E** or **R1** at the Line 03 stop. Ride to Daybreak Glass with Daya, use the press and return. The installed lens stays lit. The original rover, cutter, relay, Umbra and return routes are still accessible.
+
+| Area | Implemented | Remaining work |
+|---|---|---|
+| Saltglass to Lantern Steps | Walkout, furnished rooms, lift details, working café set, pier storefronts, modular skyline, moving transport, storm, wet materials, local swells and ferry wake | More accessible buildings, coherent distant shore, denser crowds and boat contact |
+| Characters | Updated faces, skin, eyes, grooming, raised garment details, mouth curves, gaze, measured hand targets and interruptible exchange camera | Bespoke topology, cleaner seams, directed performance, sustained hand contact through the full motion |
+| Rail and industry | Round trip, mid-trip save, casting, station mount, three story-specific lens slots | Full playthrough and close-ups of the two later lens variants, additional workers and jobs |
+| Flight | Pilot optics and chest fittings, service deck, secondary disk detail and highlight response | Full crew interiors, more vehicle classes, deep-space and planet-by-planet direction |
+
+### Reproduce the player checks
+
+Use the built Apple Silicon player. Each command gets its own evidence directory and disposable save. Close other game players before profiling. The tour includes the balcony, press and handoff. Use the shorter standard route for comparisons against a v0.16 control instrumented with the same camera marks.
+
+```sh
+python3 tools/check_first_light.py --glass-tour --output evidence/needle-tour
+python3 tools/check_first_light.py --glass --profile --output evidence/needle-ultra
+python3 tools/check_first_light.py --glass --profile --balanced --output evidence/needle-balanced
+python3 tools/check_first_light.py --glass --profile --performance --output evidence/needle-low
+python3 tools/check_harbour_visemes.py
+python3 tools/check_lantern_voice.py
+```
+
+`tools/compare_needle_strait.py BEFORE AFTER OUTPUT.html --tour TOUR` checks 16 paired views, their metadata, frame timing and the three additional views. The control needs the capture code. The public v0.16 download predates these marks. Clouds, NPCs, performances and traffic keep moving. The dashboard embeds player screenshots directly and requires no network access.
+
+The extended player run passed 108 checks with 55 gameplay views and 19 camera marks. The ordinary Low, Balanced and Ultra runs passed 91 checks each. These repeat much of the same route. Both pre-Lantern saves retained their choice through a conversation and reload. Unity passed 14 Edit Mode tests and one Play Mode test before the last visor and elbow adjustments. The final player was rebuilt and exercised after those adjustments. Input came from a simulated controller.
+
+The [packaged validation](docs/validation/needle-strait-validation.json) covers 864 distinct assertions across 20 reports. The first batch passed 846 before the optional planetary movie filled its scratch space. Planetary stills then passed all 17 assertions at 1920 × 1080. A motion capture of the same route at 960 × 540 passed all 18, including booster separation during the longer launch. This retry is separate from the 1080p comparison frames and profiling. See the [capture hashes](docs/validation/needle-strait-captures.json) and [arm64 package verification](docs/validation/needle-strait-package.json). The Mac app is signed locally with no Developer ID notarization.
+
+The local app is `Build/Wayfarer 0.17.0/Event Horizon.app`. Open `archive/Wayfarer-v0.17.0-Visual-Review.html` for 16 before-and-after pairs and 18 additional views. The review embeds 50 original player captures. The controller checks and capture tools are in the repository. The binary and full review stay local.
+
+For current evidence see [the performance report](PERFORMANCE_BUDGET.md) and [remaining issues](KNOWN_ISSUES.md). The entries below describe earlier builds.
+
 First Light begins from the title screen or through the pause menu of an existing campaign. It adds a furnished walkable apartment, opening shutters, recoverable lift ride, café, signalled harbor crossing, six-wheel rover approach, cutter boarding, two named crew, a native-physics climb and a guided or manually piloted relay approach. At Umbra, the receiver compares the ship's local clock with the harbor carrier. The public warning changes garage prices and faction reputation. Keeping the recording changes the science reward.
 
 The project includes a configurable route asset, two Unity test assemblies, isolated packaged controller acceptance, frame capture with the game mix and an Editor location panel. Saved journeys preserve the bridge, lift, approach and ending. The cutter becomes a selectable free-flight hull after either ending. Returning to the café changes Senn’s response. The quay’s wake, ferry, fabric and shader response share the port setting with the original expedition and colony campaign.

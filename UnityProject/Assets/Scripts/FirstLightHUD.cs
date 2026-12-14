@@ -68,6 +68,8 @@ public sealed partial class DefenseGame
 
     bool DrawFirstLight()
     {
+        if (DrawTram())
+            return true;
         if (returnOffer || Passage?.Returning == true)
             return DrawLanternSteps();
         if (!FirstLightActive)
@@ -159,6 +161,10 @@ public sealed partial class DefenseGame
             action +=
                 (PadMode ? "   D-pad down" : "   F3")
                 + (f.watchPlanet ? "   Forward view" : "   Planet view");
+        if (InSaltglass)
+            action +=
+                (PadMode ? "    /    D-pad down" : "    /    F3")
+                + (Passage.squall ? "   Clear weather" : "   Coastal storm");
         var hint = new Rect(661, 897, 882, 52);
         VBox(hint, tideInk);
         FlightText(

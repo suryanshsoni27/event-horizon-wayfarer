@@ -24,7 +24,29 @@ internal sealed class LanternDialogue : IDisposable
     const string Library = "LanternVoices/";
     readonly AudioSource source;
     readonly Card[] cards;
-    byte[] envelope;
+    byte[] envelope,
+        articulation;
+
+    // One local speech bus owns the active 3D voice. No actor needs its own audio
+    // listener, resource lookup or reference to a scene manager.
+    static LanternDialogue audibleLine;
+    public static bool OfferingCell => audibleLine?.Cue == "publicDesk";
+    Vector4 shape;
+
+    public static Vector4 Mouth(bool senn, bool oran)
+    {
+        var active = audibleLine;
+        if (active == null || active.paused || active.articulation == null)
+            return Vector4.zero;
+        if (
+            senn ? active.Senn
+            : oran ? active.Oran
+            : active.LocalReply
+        )
+            return active.shape;
+        return Vector4.zero;
+    }
+
     int line;
     bool paused,
         silentClock;
@@ -72,6 +94,9 @@ internal sealed class LanternDialogue : IDisposable
         source.clip = Resources.Load<AudioClip>(Library + cue);
         var mouth = Resources.Load<TextAsset>(Library + cue + "_motion");
         envelope = mouth ? mouth.bytes : null;
+        var channels = Resources.Load<TextAsset>("HarbourSpeech/" + cue);
+        articulation = channels ? channels.bytes : null;
+        audibleLine = this;
         source.volume = gain;
         source.spatialBlend =
             LocalReply ? .66f
@@ -130,6 +155,28 @@ internal sealed class LanternDialogue : IDisposable
             return;
         }
         int cursor = (int)(Clock * 50);
+        if (articulation != null && articulation.Length >= 4)
+        {
+            int i = Mathf.Min(cursor * 4, articulation.Length - 4);
+            int j = Mathf.Min(i + 4, articulation.Length - 4);
+            float t = Clock * 50 - cursor;
+            shape =
+                Vector4.Lerp(
+                    new Vector4(
+                        articulation[i],
+                        articulation[i + 1],
+                        articulation[i + 2],
+                        articulation[i + 3]
+                    ),
+                    new Vector4(
+                        articulation[j],
+                        articulation[j + 1],
+                        articulation[j + 2],
+                        articulation[j + 3]
+                    ),
+                    t
+                ) / 255f;
+        }
         Voice = envelope != null && cursor < envelope.Length ? envelope[cursor] / 255f : 0;
     }
 
@@ -150,6 +197,10 @@ internal sealed class LanternDialogue : IDisposable
             source.Stop();
         LocalReply = false;
         Cue = null;
+        if (audibleLine == this)
+            audibleLine = null;
+        articulation = null;
+        shape = Vector4.zero;
         envelope = null;
         Voice = 0;
         paused = false;
@@ -157,6 +208,8 @@ internal sealed class LanternDialogue : IDisposable
 
     public void Dispose()
     {
+        if (audibleLine == this)
+            audibleLine = null;
         if (source)
         {
             source.Stop();

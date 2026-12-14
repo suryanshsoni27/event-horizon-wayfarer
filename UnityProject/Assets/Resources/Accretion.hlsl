@@ -22,8 +22,18 @@ float4 AccretionGas(float r, float azimuth, float lineOfSight, float viewHeight,
                                          uv + float2(.389 - phaseB * orbital * 1.85, 0), lod)
                         .rgb;
     float3 gas = lerp(first, second, abs(phaseA * 2 - 1));
+    // Differential shear rolls short luminous filaments through the disk. Angular
+    // harmonics keep the pattern continuous across the atan2 seam.
+    float winding = log(max(1., r / 3.0));
+    float arc = azimuth * 3.0 + winding * 18. - _DiskClock * .42 + _DiskSeed * 6.2831853;
+    float knot = pow(saturate(.50 + .50 * sin(arc + gas.b * 1.36)), 5.);
+    float eddy = sin(8. * azimuth + 31. * winding - _DiskClock * .77 + .81 * cos(arc));
+    float braid = sin(103. * winding + 2. * eddy + 2.6 * gas.g);
+    float resolved = 1. - smoothstep(.95, 3.45, lod);
     float striae = smoothstep(.25, .78, gas.g);
     float lumps = smoothstep(.20, .78, gas.r);
+    lumps = saturate(lumps * (.83 + .34 * knot) + .06 * eddy * resolved);
+    striae = saturate(striae + (.215 * braid + .092 * eddy) * resolved);
     float taper = smoothstep(3.0, 3.32, r) * (1 - smoothstep(6.25, 8.0, r));
     float orbitalSpeed = sqrt(.5 / max(1.01, r - 1.0));
     float doppler = sqrt(1 - 1 / r) * sqrt(1 - orbitalSpeed * orbitalSpeed) /
@@ -37,6 +47,13 @@ float4 AccretionGas(float r, float azimuth, float lineOfSight, float viewHeight,
     float optical = taper * (.46 + 1.15 * lumps) / max(.32, abs(viewHeight));
     float alpha = 1 - exp(-optical * 1.42);
     float power = pow(doppler, 3) * (.46 + 2.08 * lumps + .89 * striae) * pow(radiusFraction, 1.15);
-    return float4(heat * power, alpha);
+    // Compress the hottest zone before the final filmic display transform.
+    // Ray integration and the impact parameter remain in Schwarzschild.shader.
+    float inner = smoothstep(3.06, 3.54, r) * (1 - smoothstep(3.54, 5.57, r));
+    float flare = knot * inner * max(0., eddy);
+    float3 radiance = heat * power * (.79 + .17 * striae + .31 * flare);
+    radiance += float3(.25, .095, .025) * inner * (.15 + .77 * striae);
+    radiance /= 1. + max(0., radiance - 2.5) * .095;
+    return float4(radiance, alpha);
 }
 #endif

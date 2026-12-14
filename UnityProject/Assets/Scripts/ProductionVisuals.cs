@@ -164,7 +164,15 @@ public sealed class ProductionVisuals : MonoBehaviour
             vignette.intensity.Override(settings.motion ? .08f : 0);
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if (pipeline != null)
+        {
             pipeline.msaaSampleCount = 1;
+            pipeline.shadowCascadeCount =
+                settings.DisplayPreset >= 4 ? 3
+                : settings.DisplayPreset >= 2 ? 2
+                : 1;
+            pipeline.cascade2Split = .16f;
+            pipeline.cascade3Split = new Vector2(.085f, .32f);
+        }
         var key = GameObject.Find("Warm key");
         if (key != null)
         {

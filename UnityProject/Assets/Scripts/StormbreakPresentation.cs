@@ -80,7 +80,12 @@ public sealed partial class DefenseGame
             dt,
             storm,
             FirstLightHere ? FirstLightFront : -1,
-            FirstLightSheltered
+            FirstLightSheltered,
+            firstQuay != null
+                && FirstLightActive
+                && Passage.InQuay
+                && !Passage.OnTram
+                && Passage.beat != FirstLightBeat.Descend
         );
         weatherReadoutDelay -= dt;
         if (!flightWeather.Active)

@@ -1,5 +1,16 @@
 # Architecture
 
+## Needle Strait
+
+The existing Orbit scene still creates the game. The district and its characters are runtime meshes and rigs. There are no additional showcase scenes or prefab copies. The C++ simulation, world coordinates and URP version are unchanged.
+
+- `FirstLightQuayBalcony` drives the swept door bounds and visible glass from one actuator. `Residence`, `Facade`, `Roastery`, `Backbar` and `Landings` build the room, shop and pier kits. `Strait` and `Traffic` build the distant banks and animate reused aircraft and train meshes.
+- `GlassworksGame` and the quay’s `Line`, `LineCoach`, `Viaduct`, `Glassworks`, `GlassLab` and `GlassSeal` partials run Line 03 on the existing rotating quay. `FirstLightVoyage` tracks the riding leg, coach time, workbench and three lens bits. `FirstLightCampaign` adds the apartment storm toggle and fade. Older slots start off the line in clear weather. Trip recovery leaves the main mission intact.
+- `PlanetWater` refines a six-by-six group of cells in the home planet’s north face. Its boundary uses the neighbouring chords. A conservative horizon test restricts the ocean index range near the north pole. The remaining faces return for orbit. `CoastalWater` evaluates three wave scales, existing wind, ferry displacement and shore foam. Water displacement is visual. Roof volumes mask nearby rain. Wet street, visor and sea reflections use analytic approximations.
+- `DawnportExpression`, the `Harbour` mesh builders, `DawnportPeople` and the hair shader reuse the humanoid skeletons. `LanternDialogue` samples four channels at 50 Hz, fitted offline from captions, pronunciation estimates and existing recordings. The dialogue clock also drives Oran’s shared load. The same cell follows the clerk, then both pairs of hands, then the pilot. Input can break the shot. Normal carry and campaign state still support immediate departure.
+- `PelagosSurveyOptics` and `FirstLightVesselDorsal` extend the shared equipment and hull meshes. `Accretion.hlsl` changes radiation along the existing numerical paths without changing flight forces.
+- `GlassCapture` writes real player frames plus camera marks and timing counters. `NeedleChecks`, `GlassworksChecks` and `LanternChecks` exercise the new routes. The suite runs only under explicit diagnostic arguments.
+
 Unity 6000.6.10f1 uses URP 17.6 on Metal with a single bootstrap scene, `Orbit.unity`. The existing Orbit URP asset, custom shaders, stellar numerical ray renderer and Input System serve the shipping Apple Silicon player. An HDRP conversion would require equivalent render passes and new material imports across the existing game. The current slice keeps those working systems and its before-and-after performance baseline.
 
 | System | Owner and integration |

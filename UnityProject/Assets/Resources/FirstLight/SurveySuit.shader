@@ -30,6 +30,9 @@ Shader "Orbit/Tide Service Pressure Suit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            float4 _TidePortUp, _TidePortSun, _StraitWeather;
+            float _LanternEvening;
+            float4x4 _LanternToQuay;
             TEXTURE2D(_Patch);
             SAMPLER(sampler_Patch);
             TEXTURE2D(_Weave);
@@ -90,6 +93,27 @@ Shader "Orbit/Tide Service Pressure Suit"
                         (.38h + fresnel * .64h);
                     environment += half3(.14, .105, .061) * exp2(-10 * abs(h + .03)) *
                                    lerp(.28, 1, saturate(dot(r, sun.direction)));
+                    // Warm interference coating over smoked glass. The horizon follows
+                    // Pelagos up independently of head pitch. No reflection camera.
+                    if (_TidePortUp.w > .5)
+                    {
+                        float altitude = dot(r, _TidePortUp.xyz);
+                        float3 polar = mul((float3x3)_LanternToQuay, r);
+                        float angle = atan2(polar.x, polar.z);
+                        float band = floor(angle * 8.5);
+                        float roof = .082 + .35 * frac(sin(band * 33.7) * 705.2);
+                        half aperture = smoothstep(roof - .032, roof + .027, altitude);
+                        half3 sky = lerp(half3(.43, .56, .62), half3(.084, .19, .28), saturate(altitude));
+                        sky *= 1 - .68 * _LanternEvening;
+                        sky += .26 * pow(saturate(dot(r, _TidePortSun.xyz)), 32) * _TidePortSun.w;
+                        sky += .05 * _StraitWeather.z;
+                        half3 tone = lerp(half3(1.0, .59, .22), half3(.42, .79, .91), saturate(fresnel * 2));
+                        half3 glare = sky * tone * aperture;
+                        float light =
+                            smoothstep(.85, .997, frac(angle * 71)) * smoothstep(.84, .99, frac(altitude * 52));
+                        glare += half3(1, .47, .11) * (1 - aperture) * light * step(.02, altitude) * .36;
+                        environment += glare * (.43 + .36 * fresnel);
+                    }
                 }
                 else
                 {
@@ -121,7 +145,14 @@ Shader "Orbit/Tide Service Pressure Suit"
                 d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.p);
                 d.shadowMask = 1;
                 d.vertexLighting = VertexLighting(i.w, n);
-                return UniversalFragmentPBR(d, s);
+                half4 lit = UniversalFragmentPBR(d, s);
+                // The dielectric outer coating covers a tinted polarizer. Bound specular
+                // energy on this material before HDR bloom (also on small sensor lenses).
+                if (tag > 1.5h && tag < 2.5h)
+                    lit.rgb = min(lit.rgb, half3(.76h, .83h, .88h));
+                // Limit the other machined parts to the response of the coat and
+                // prevent single-sample grazing highlights on the sub-pixel fittings.
+                return half4(clamp(lit.rgb, 0.0h, 2.1h), 1.0h);
             }
             ENDHLSL
         }

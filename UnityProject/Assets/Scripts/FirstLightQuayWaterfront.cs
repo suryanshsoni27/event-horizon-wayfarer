@@ -133,8 +133,19 @@ public sealed partial class FirstLightQuay
     void Planter(RoverMesh m, Vector3 p, float l)
     {
         Cushion(m, p + U * .24f, V(l, .48f, .76f), .19f, Shale);
-        for (int i = 0; i < 3; i++)
-            Plant(m, p + V(-.43f + i * .43f, .36f, 0), .71f + (i % 2) * .19f);
+        var rim = p + U * .465f;
+        Cushion(m, rim, V(l + .015f, .046f, .782f), .19f, AgedGold);
+        Cushion(m, rim + U * .028f, V(l - .072f, .027f, .671f), .156f, SmokedAsh);
+        for (int i = 0; i < 5; i++)
+            IslandFerns(
+                m,
+                rim + V((i - 2) * (l - .39f) * .25f, .033f, .11f * Mathf.Sin(i * 4)),
+                .445f + .39f * Mathf.PerlinNoise(p.x * .4f + i, p.z),
+                i + (int)p.x,
+                false
+            );
+        for (int i = -1; i <= 1; i += 2)
+            m.Box(p + V(0, .103f, i * .38f), V(l - .36f, .032f, .011f), OldTeak);
         Block(p + U * .37f, V(l, .73f, .79f));
     }
 
@@ -223,24 +234,7 @@ public sealed partial class FirstLightQuay
             m.Box(V(25.42f, 1.69f, 7.80f + j * .419f), V(.08f, 2.93f, .079f), Walnut);
         m.Box(V(18.98f, 3.07f, 7.07f), V(8.2f, .81f, .15f), Ink);
         Poster(m, V(18.98f, 3.10f, 6.965f), -Z, 3.74f, .74f, 6, false);
-        for (int j = 0; j < 4; j++)
-        {
-            var p = V(18.09f + j * 1.77f, 3.22f, 12.75f);
-            m.Bar(p, p - U * .68f, .013f, Ink);
-            m.Turned(
-                p - U * .89f,
-                new[]
-                {
-                    new Vector2(.3f, 0),
-                    new Vector2(.28f, .08f),
-                    new Vector2(.11f, .23f),
-                    new Vector2(.034f, .28f),
-                },
-                20,
-                Coral
-            );
-            m.Oval(p - U * .883f, V(.42f, .064f, .42f), Warm);
-        }
+        Daybreak(m);
         var counter = V(20.42f, 0, 12.56f);
         Cushion(m, counter + U * .51f, V(1.13f, .98f, 6.07f), .19f, Walnut);
         Cushion(m, counter + U * 1.030f, V(1.37f, .13f, 6.36f), .20f, Stone);
@@ -258,11 +252,11 @@ public sealed partial class FirstLightQuay
         m.Box(V(24.57f, 1.105f, 12.53f), V(1.49f, .104f, 8.22f), Stone);
         for (int j = 0; j < 2; j++)
         {
-            var shelf = V(25.06f, 1.79f + j * .55f, 12.48f);
-            m.Box(shelf, V(.62f, .065f, 6.96f), Oak);
+            var shelf = V(25.06f, 1.79f + j * .55f, 12.17f);
+            m.Box(shelf, V(.62f, .065f, 4.97f), Oak);
             for (int k = 0; k < 11; k++)
             {
-                var p = shelf + V(-.08f, .036f, -3.0f + k * .577f);
+                var p = shelf + V(-.08f, .036f, -2.242f + k * .447f);
                 if (j == 0 && k % 2 == 0)
                     Mug(m, p, k % 3 == 0 ? Celadon : Cloth);
                 else
@@ -321,7 +315,6 @@ public sealed partial class FirstLightQuay
                 );
             m.Oval(p, V(.10f, .071f + .017f * Mathf.Sin(a), .084f), k % 2 == 0 ? Canvas : Oak);
         }
-        Poster(m, V(25.40f, 2.31f, 9.03f), -X, 1.85f, 1.05f, 7);
         Poster(m, V(23.47f, 1.96f, 16.98f), -Z, 1.37f, .88f, 3);
         var register = V(20.43f, 1.10f, 10.54f);
         m.Box(register + U * .095f, V(.32f, .19f, .34f), Ink);
@@ -376,23 +369,12 @@ public sealed partial class FirstLightQuay
             24,
             variation % 2 == 0 ? Oak : Stone
         );
-        Mug(m, p + V(.16f, .797f, .07f), Celadon);
-        Vessel(m, p + V(-.16f, .797f, -.07f), .04f, .10f, Clay);
+        BreakfastTable(m, p + U * .797f, variation);
         Block(p + U * .46f, V(.91f, .9f, .91f));
         for (int s = -1; s <= 1; s += 2)
         {
             var c = p + V(s * .79f, 0, s * .15f);
-            Cushion(m, c + U * .45f, V(.53f, .10f, .49f), .095f, Canvas);
-            m.Box(c + V(s * .22f, .72f, 0), V(.057f, .30f, .42f), Oak);
-            for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2)
-                m.Bar(
-                    c + V(x * .24f, 0, z * .21f),
-                    c + V(x * .18f, .46f, z * .15f),
-                    .021f,
-                    Iron,
-                    7
-                );
+            QuaySeat(m, c, s, variation);
             Block(c + U * .43f, V(.48f, .87f, .47f));
         }
     }

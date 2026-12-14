@@ -61,7 +61,7 @@ public sealed partial class FirstLightQuay
         // has a distinct trade at street height and individually dressed housing above it.
         var runs = new[]
         {
-            (new Front(V(-15, PlazaLevel, -28.0f), X), 7f, 7f, 3, 2, OchreBrick),
+            // The west bay now houses the moving Line 3 lift and guideway.
             (new Front(V(-15, PlazaLevel, -35f), X), 7f, 7f, 2, 5, Aubergine),
             (new Front(V(StairEast, PlazaLevel, -28.0f), -X), 7f, 4.17f, 2, 15, GlazedTile),
             (new Front(V(StairEast, PlazaLevel, -35f), -X), 7f, 4.17f, 3, 4, Limestone),
@@ -73,19 +73,6 @@ public sealed partial class FirstLightQuay
         };
         foreach (var (f, w, d, upper, print, masonry) in runs)
             Residence(view, f, w, d, upper, print, masonry, false);
-        var stall = new Front(V(-15, PlazaLevel, -28.0f), X);
-        Canopy(view, stall, 0, 3.41f, .12f, 6.21f, 1.87f, KelpCanvas);
-        Canopy(
-            view,
-            new Front(V(-15, PlazaLevel, -35), X),
-            0,
-            3.56f,
-            .15f,
-            6.36f,
-            1.82f,
-            RustCanvas
-        );
-        Lamp(stall.At(-1.76f, 2.69f, .78f), new Color(1, .61f, .32f), 7.61f, 5.92f);
         var station = new Front(V(10.75f, PlazaLevel, ExchangeFront), Z);
         station.Box(view, 0, 3.47f, .93f, 12.90f, .16f, 2.13f, Patina);
         station.Box(view, 0, 3.31f, 1.94f, 12.97f, .23f, .19f, DistressedBrass);

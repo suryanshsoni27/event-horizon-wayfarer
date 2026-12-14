@@ -40,16 +40,16 @@ internal sealed class LanternWardrobe : System.IDisposable
     {
         var library = PerformanceLibrary.Current;
         var lit = Shader.Find("Universal Render Pipeline/Lit");
-        eyes = new Material(lit);
-        eyes.SetTexture("_BaseMap", library.eyes);
-        eyes.SetFloat("_Smoothness", 0.56f);
+        eyes = new Material(Resources.Load<Shader>("DawnportPeople"));
+        eyes.SetFloat("_Mode", -5);
+        eyes.SetColor("_BaseColor", new Color(.356f, .231f, .125f));
         rubber = Fabric(new Color(0.143f, 0.14f, 0.13f), new Color(0.31f, 0.28f, 0.21f), 3);
         var hairColours = new[]
         {
             new Color(0.81f, 0.72f, 0.64f),
             new Color(1.65f, 1.10f, 0.70f),
             new Color(1.48f, 1.43f, 1.19f),
-            new Color(2.40f, 2.65f, 2.78f),
+            new Color(1.58f, 1.52f, 1.38f),
         };
         for (int i = 0; i < hair.Length; i++)
         {
@@ -115,7 +115,10 @@ internal sealed class LanternWardrobe : System.IDisposable
             duty == LanternDuty.Dispatcher
                 ? 4
                 : (DawnportWorkwear.Female(id) ? 1 : 0) + ((slot + slot / 3) % 2) * 2;
-        int tint = duty == LanternDuty.Dispatcher || id == 74 ? 0 : (id / 5 + slot) % hair.Length;
+        int tint =
+            duty == LanternDuty.Dispatcher || id == 74 || id == 67
+                ? 0
+                : (id / 5 + slot) % hair.Length;
         int outfit = slot == 0 ? 0 : 1 + (slot - 1) % (outerwear.Length - 1);
         var coat = outerwear[outfit];
         if (duty == LanternDuty.Shopper || duty == LanternDuty.Commuter)

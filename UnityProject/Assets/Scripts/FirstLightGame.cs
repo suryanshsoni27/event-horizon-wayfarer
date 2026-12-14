@@ -8,13 +8,36 @@ public sealed partial class DefenseGame
     bool FirstLightActive => Passage != null && Passage.Active;
     bool FirstLightHere => FirstLightActive && (Passage.Returning || Passage.beat <= Beat.Launch);
     bool FirstLightQuayAvailable => FirstLightHere || Passage?.beat == Beat.Complete;
+    bool InSaltglass => FirstLightActive && Passage.beat <= Beat.LiftLobby;
     bool FirstLightSheltered =>
-        FirstLightActive && (Passage.beat <= Beat.Descend || Passage.OnDeck);
+        FirstLightActive
+        && (
+            (Passage.beat <= Beat.Descend && Passage.localFeet.z <= 5.65f)
+            || Passage.OnDeck
+            || Passage.OnTram
+            || (
+                Passage.AtGlassworks
+                && Mathf.Abs(Passage.localFeet.x + 132) < 12.60f
+                && Passage.localFeet.z < -30.1f
+            )
+            || (
+                Passage.InQuay
+                && Passage.localFeet.x > 15.9f
+                && Passage.localFeet.x < 23.6f
+                && Passage.localFeet.z > 6.8f
+                && Passage.localFeet.z < 16.5f
+            )
+            || (
+                Passage.InQuay
+                && Passage.localFeet.z < -38.8f
+                && Mathf.Abs(Passage.localFeet.x + 1.5f) < 4
+            )
+        );
     float firstWeatherOverride = -1;
     float FirstLightFront =>
         firstWeatherOverride >= 0 ? firstWeatherOverride
         : Passage.Returning ? (Passage.PublicBand ? .125f : .37f)
-        : Passage.beat < Beat.Cafe ? .035f
+        : Passage.beat < Beat.Cafe ? Mathf.Lerp(.035f, .98f, Passage.squallWeight)
         : Mathf.Lerp(
             .035f,
             .91f,
@@ -73,6 +96,8 @@ public sealed partial class DefenseGame
 
     void FirstLightMenu()
     {
+        if (LeaveTramFromPause())
+            return;
         if (Passage?.Returning == true)
         {
             LeaveLanternSteps();
@@ -260,6 +285,7 @@ public sealed partial class DefenseGame
                             Passage.beatTime - passageConfig.liftSeconds - 1.1f
                         )
                     );
+            firstQuay.SenseBalcony(Passage.localFeet, 0);
             firstQuay.Tick(0, curtainOpen, Passage.lift, door, FirstLightFront);
         }
         PlaceFirstVessel();
@@ -340,6 +366,13 @@ public sealed partial class DefenseGame
         UpdateVoice(dt);
         if (firstQuay != null && Passage.InQuay)
         {
+            if (InSaltglass && (GameKeyDown(KeyCode.F3) || PadDown(PilotInput.Button.Down)))
+                Passage.squall = !Passage.squall;
+            Passage.squallWeight = Mathf.MoveTowards(
+                Passage.squallWeight,
+                InSaltglass && Passage.squall ? 1 : 0,
+                dt * .26f
+            );
             if (beat == Beat.MotorPool && previousBeatTime < FirstLightCivic.ExchangeLength)
             {
                 var counter = firstQuay.World(Spot.Counter, 1.15f);
@@ -370,6 +403,7 @@ public sealed partial class DefenseGame
                         1 - Passage.beatTime,
                         (Passage.beatTime - passageConfig.liftSeconds - 1.1f)
                     );
+            firstQuay.SenseBalcony(Passage.localFeet, dt);
             firstQuay.Tick(dt, curtainOpen, Passage.lift, Mathf.Clamp01(doors), FirstLightFront);
         }
         if (Passage.cabinWatch)
@@ -416,6 +450,8 @@ public sealed partial class DefenseGame
             Passage.LocalMinutes
         );
         firstVessel?.Tick(dt, Passage.elapsed, eye);
+        if (firstSun != null)
+            firstSun.Motion = preferences.motion;
         firstSun?.Tick(Passage.LocalMinutes, FirstLightFront);
         StepFlightPresentation(dt);
         voyagerAudio?.Tick(
@@ -444,6 +480,8 @@ public sealed partial class DefenseGame
 
     void InteriorFirstAction()
     {
+        if (UseTram())
+            return;
         if (Passage.Returning)
         {
             ReturnInteraction();
@@ -522,6 +560,8 @@ public sealed partial class DefenseGame
 
     void FocusFirstLightInterior(float dt)
     {
+        if (Passage.InQuay && FocusTram(dt))
+            return;
         bool house = Passage.InQuay;
         Transform frame = house ? firstQuay.Root : firstVessel.DeckFrame;
         if (!frame)
@@ -554,6 +594,19 @@ public sealed partial class DefenseGame
             aim
             * new Vector3(axes.x, 0, axes.y)
             * (run ? passageConfig.sprintSpeed : passageConfig.walkSpeed);
+        // Use the regular locomotion and collision path for the short step to the counter.
+        // Either stick cancels the exchange and returns direct control on this frame.
+        bool meetCell =
+            ReceivingCell
+            && axes.sqrMagnitude < .01f
+            && Controls.Look.sqrMagnitude < .01f
+            && Mathf.Abs(dx) + Mathf.Abs(dy) < .11f;
+        if (meetCell)
+        {
+            var toMark = firstQuay.LanternDesk - Vector3.forward * .201f - Passage.localFeet;
+            toMark.y = 0;
+            wish = Vector3.ClampMagnitude(toMark * 6.5f, 1.82f);
+        }
         walkVelocity = Vector3.MoveTowards(
             walkVelocity,
             wish,
@@ -585,6 +638,10 @@ public sealed partial class DefenseGame
         if (previousWalkForward.sqrMagnitude < .1f)
             previousWalkForward = forward;
         Vector3 feet = FirstFeet;
+        if (meetCell && dialogue.Clock > .55f)
+            previousWalkForward = Vector3
+                .Slerp(previousWalkForward, -firstQuay.Root.forward, 1 - Mathf.Exp(-dt * 15))
+                .normalized;
         var actor = expedition.Crew;
         actor.gameObject.SetActive(true);
         actor.localScale = Vector3.one * 1.05f;

@@ -1,0 +1,11 @@
+{
+  "version": "0.17.0",
+  "architecture": "arm64",
+  "file": "Build/Wayfarer 0.17.0/Event Horizon.app",
+  "bundleBytes": 455103433,
+  "app_signature": "ad hoc, codesign --verify --deep --strict passed",
+  "developer_id_signed": false,
+  "notarized": false,
+  "private_configuration_in_app": false,
+  "app_secret_scan_remaining_findings": 0
+}

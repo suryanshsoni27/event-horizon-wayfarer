@@ -52,6 +52,95 @@ public class FirstLightVoyage
         circuit,
         dial;
     public float shoreSeconds;
+
+    // Line 3 is an optional round trip inside the existing moving quay reference frame.
+    // Earlier records omit these fields and open at the original station.
+    public const float LineDuration = 22;
+    public int tramLeg,
+        glassLenses;
+    public float tramSeconds,
+        annealSeconds,
+        boardingFrom,
+        glassShift;
+    public Vector3 tramEntry;
+    public bool OnTram => tramLeg == 1 || tramLeg == 3;
+    public bool AtGlassworks => tramLeg == 2;
+    public bool HasLens => (glassLenses & (1 << disposition)) != 0;
+    public bool CanUseLine =>
+        beat == FirstLightBeat.Cafe
+        || beat == FirstLightBeat.MotorPool
+        || Returning && !atPanel && returnPhase != 2;
+
+    public bool LineRecordValid()
+    {
+        if (
+            tramLeg < 0
+            || tramLeg > 3
+            || (tramLeg != 0 && !CanUseLine)
+            || glassLenses < 0
+            || glassLenses > 7
+            || !float.IsFinite(tramSeconds)
+            || tramSeconds < 0
+            || tramSeconds > LineDuration
+            || (!OnTram && tramSeconds != 0)
+            || !float.IsFinite(glassShift)
+            || glassShift < 0
+            || glassShift > 10
+            || !float.IsFinite(annealSeconds)
+            || annealSeconds < 0
+            || annealSeconds > 5
+            || (annealSeconds > 0 && (!AtGlassworks || HasLens))
+            || !float.IsFinite(tramEntry.sqrMagnitude)
+            || !float.IsFinite(boardingFrom)
+            || boardingFrom < -18
+            || boardingFrom > 13
+        )
+            return false;
+        if (OnTram)
+        {
+            Vector3 limit =
+                tramLeg == 1
+                    ? new Vector3(-13.4f, 5.1f, -29.4f)
+                    : new Vector3(-132f, 11.24f, -29.3f);
+            if ((tramEntry - limit).sqrMagnitude > 6.25f)
+                return false;
+        }
+        if (
+            AtGlassworks
+            && (
+                localFeet.x < -149
+                || localFeet.x > -115
+                || localFeet.z < -50
+                || localFeet.z > -27
+                || Mathf.Abs(localFeet.y - 11.24f) > .5f
+            )
+        )
+            return false;
+        return true;
+    }
+
+    public void StartLineTrip()
+    {
+        if (!CanUseLine || OnTram)
+            return;
+        tramLeg = AtGlassworks ? 3 : 1;
+        tramEntry = localFeet;
+        yaw = pitch = 0;
+        tramSeconds = annealSeconds = 0;
+    }
+
+    public void EndLineTrip(bool atWorks)
+    {
+        tramLeg = atWorks ? 2 : 0;
+        glassShift = 0;
+        tramSeconds = annealSeconds = 0;
+        localFeet = atWorks
+            ? new Vector3(-132, 11.24f, -33.02f)
+            : new Vector3(-13.4f, 5.1f, -29.4f);
+        yaw = atWorks ? 180 : 90;
+        pitch = 5;
+    }
+
     public bool Returning => beat == FirstLightBeat.Complete && onShore;
     public bool PublicBand => disposition == 1;
     public bool Active =>
@@ -114,7 +203,8 @@ public class FirstLightVoyage
     {
         bool bounded(float value, float lo, float hi) =>
             float.IsFinite(value) && value >= lo && value <= hi;
-        return bounded(dockOffset.x, -20, 20)
+        return LineRecordValid()
+            && bounded(dockOffset.x, -20, 20)
             && bounded(dockOffset.y, -20, 20)
             && bounded(dockOffset.z, -20, 20)
             && version == 1

@@ -12,6 +12,9 @@ public sealed class FirstLightLighting : IDisposable
     static readonly int PortSun = Shader.PropertyToID("_TidePortSun");
     static readonly int PortUp = Shader.PropertyToID("_TidePortUp");
 
+    static readonly int StraitWeather = Shader.PropertyToID("_StraitWeather");
+    public bool Motion { get; set; } = true;
+
     public FirstLightLighting()
     {
         var source = GameObject.Find("Warm key");
@@ -46,6 +49,15 @@ public sealed class FirstLightLighting : IDisposable
             Mathf.Clamp01(rain * .86f + Mathf.Abs(Mathf.Sin(angle)) * .33f)
         );
         key.color = Color.Lerp(key.color, new Color(.26f, .39f, .68f), dusk);
+        // Slow, single diffuse pulses spaced widely apart. Motion-off removes the flash.
+        var t = Time.time;
+        float cycle = Mathf.Repeat(t + 6.5f, 14.3f);
+        float charge = Motion ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.71f, .98f, rain)) : 0;
+        float pulse = charge * Mathf.Exp(-Mathf.Abs(cycle - 8.24f) * 4.8f);
+        key.color =
+            Color.Lerp(key.color, new Color(.49f, .58f, .71f), rain * rain * .64f)
+            + new Color(.31f, .40f, .49f) * pulse;
+        Shader.SetGlobalVector(StraitWeather, new Vector4(rain, t, pulse, Motion ? 1 : 0));
         var up = DawnportLayout.Up;
         Shader.SetGlobalVector(PortUp, new Vector4(up.x, up.y, up.z, 1));
         Shader.SetGlobalVector(PortSun, new Vector4(sun.x, sun.y, sun.z, 1 - rain * .75f));
@@ -53,6 +65,7 @@ public sealed class FirstLightLighting : IDisposable
 
     public void Dispose()
     {
+        Shader.SetGlobalVector(StraitWeather, Vector4.zero);
         Shader.SetGlobalVector(PortUp, Vector4.zero);
         if (!key)
             return;

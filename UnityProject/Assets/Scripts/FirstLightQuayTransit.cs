@@ -13,6 +13,62 @@ public sealed partial class FirstLightQuay
     Transform launch;
     Vector3 berth;
 
+    // The bar tracks the moving car. Five stops and a lower landing are
+    // engraved around the mast, with a brass index aligned to the current level.
+    void FitLift(RoverMesh car)
+    {
+        var pendant = V(8.24f, 2.616f, -2.40f);
+        Moulding(car, pendant, .868f, .828f, .117f, .084f, SmokedAsh);
+        Moulding(car, pendant - U * .009f, .89f, .85f, .061f, .029f, Frosted);
+        Moulding(car, pendant, .77f, .73f, .021f, .083f, AgedGold);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float z = -2.4f + 1.392f * side;
+            car.Box(V(8.18f, .45f, z), V(2.69f, .785f, .054f), BlueStone);
+            car.Box(V(8.18f, .06f, z - side * .027f), V(2.72f, .044f, .04f), AgedGold);
+            car.Box(V(8.18f, .831f, z - side * .027f), V(2.72f, .056f, .04f), Brass);
+            for (int j = 0; j < 11; j++)
+                car.Box(
+                    V(6.96f + .244f * j, .459f, z - side * .037f),
+                    V(.038f, .678f, .036f),
+                    Walnut
+                );
+            for (int j = 0; j < 4; j++)
+            {
+                var handhold = V(7.21f + .709f * j, .979f, z);
+                Shaft(
+                    car,
+                    handhold + Z * (side * .082f),
+                    handhold - Z * (side * .089f),
+                    .022f,
+                    Brass
+                );
+            }
+            car.Box(V(9.58f, 1.48f, -2.40f + side * .542f), V(.135f, 2.29f, .05f), AgedGold);
+        }
+        var panel = V(9.587f, 1.693f, -1.613f);
+        car.Box(panel, V(.073f, 1.215f, .352f), Ink);
+        car.Box(panel - X * .036f, V(.016f, 1.147f, .293f), BlueStone);
+        car.Box(panel - X * .049f - Z * .038f, V(.013f, .824f, .019f), AgedGold);
+        for (int j = 0; j < 6; j++)
+        {
+            var mark = panel + V(-.051f, -.4f + j * .16f, .061f);
+            car.Box(mark, V(.024f, .023f, .126f), j == 0 || j == 5 ? Frosted : Brass);
+            car.Lens(mark - Z * .158f - X * .013f, -X, .016f, Cloth, 10);
+        }
+        var index = new RoverMesh();
+        index.Box(Vector3.zero, V(.034f, .049f, .207f), AgedGold);
+        index.Box(-X * .019f, V(.014f, .034f, .18f), Aqua);
+        liftIndicator = Render(index, cabin, "Suite lift / live landing indicator");
+        liftIndicator.localPosition = panel - X * .081f + U * .40f;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = 8.26f + side * 1.272f;
+            car.Box(V(x, .008f, -2.41f), V(.023f, .013f, 2.68f), Brass);
+            car.Box(V(8.26f, .008f, -2.41f + side * 1.337f), V(2.545f, .013f, .023f), Brass);
+        }
+    }
+
     void BuildLift()
     {
         var frame = new RoverMesh();
@@ -78,6 +134,7 @@ public sealed partial class FirstLightQuay
         car.Bar(V(9.51f, .99f, -3.6f), V(9.51f, .99f, -1.18f), .037f, Brass, 12);
         Render(frame, Root, "Saltglass / exposed lift shaft and bronze portals");
         cabin = Node(Root, "Saltglass / moving glass lift", Vector3.zero);
+        FitLift(car);
         Render(car, cabin, "Lift / teak lining, handrails and lighting");
         Render(pane, cabin, "Lift / panoramic marine glazing", glazing);
         for (int j = 0; j < 2; j++)

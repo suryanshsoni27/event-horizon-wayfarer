@@ -41,7 +41,8 @@ internal sealed partial class SennWorkwear
             var nb = rest.MultiplyVector(normals[ib]).normalized;
             var nc = rest.MultiplyVector(normals[ic]).normalized;
             int start = points.Count;
-            const int steps = 4;
+            // The portrait has already subdivided each source triangle four ways.
+            const int steps = 2;
             float angleA = Mathf.Atan2(a.x, a.z - .011f) / (2 * Mathf.PI);
             for (int row = 0; row <= steps; row++)
             for (int col = 0; col <= steps - row; col++)
@@ -97,7 +98,8 @@ internal sealed partial class SennWorkwear
         };
         coils.SetTexture("_BaseMap", Resources.Load<Texture2D>("FirstLight/SennCoils"));
         coils.SetTexture("_BumpMap", Resources.Load<Texture2D>("FirstLight/SennCoilsNormal"));
-        coils.SetFloat("_BumpScale", .82f);
+        coils.SetColor("_BaseColor", new Color(.650f, .58f, .526f));
+        coils.SetFloat("_BumpScale", .525f);
         coils.EnableKeyword("_NORMALMAP");
         coils.SetFloat("_Smoothness", .385f);
         coils.SetFloat("_Cull", 0);

@@ -309,7 +309,8 @@ public sealed partial class DefenseGame
             "FLIGHT OPERATIONS / STORMBREAK",
             "COAST CUP / ROVER RACING",
             "UMBRA / ORBITAL SURVEY",
-            Passage?.Returning == true ? "LEAVE LANTERN STEPS / ROVER"
+            Passage != null && Passage.tramLeg != 0 ? "RETURN TO LANTERN STEPS / TRAM"
+            : Passage?.Returning == true ? "LEAVE LANTERN STEPS / ROVER"
             : FirstLightActive ? "LEAVE FIRST LIGHT / FREE FLIGHT"
             : Passage?.beat == FirstLightBeat.Complete
                 ? (Passage.hangared ? "EQUIP SURVEY CUTTER" : "STORE CUTTER / EQUIP LANDER")

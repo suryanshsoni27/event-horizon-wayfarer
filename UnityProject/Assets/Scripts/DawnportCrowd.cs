@@ -155,6 +155,8 @@ public sealed class DawnportCrowd : IDisposable
         readonly bool steward,
             dispatcher;
         readonly DawnportFooting footing;
+        readonly Transform balance,
+            neck;
         float gestureTime = -1;
         public Vector3 Eyes => steward || dispatcher ? expression.Eyes : workwear.Eyes;
         public bool Working => workwear.Working;
@@ -278,6 +280,11 @@ public sealed class DawnportCrowd : IDisposable
             if (!seated && !steward && !dispatcher && duty != LanternDuty.Performer)
                 footing = new DawnportFooting(Root, animator, height);
 
+            if (!steward && !dispatcher && !seated && duty != LanternDuty.Performer)
+            {
+                balance = animator.GetBoneTransform(HumanBodyBones.Spine);
+                neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            }
             graph = PlayableGraph.Create("Dawnport resident locomotion");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             defaultCarriesLoad =
@@ -336,6 +343,8 @@ public sealed class DawnportCrowd : IDisposable
             graph.Play();
             graph.Evaluate(0);
         }
+
+        public float ClerkGap => workwear.ClerkGap;
 
         public Vector3 OfferCentre(float time) => workwear.OfferCentre(time);
 
@@ -420,6 +429,18 @@ public sealed class DawnportCrowd : IDisposable
             mixer.SetInputWeight(2, talkWeight);
             walk.SetTime(Mathf.Repeat(phase, 1) * walkLength);
             graph.Evaluate(elapsed);
+            if (distance < 24 && balance && neck)
+            {
+                // A retargeted stride can throw the upper body back when a commuter
+                // slows on the landing. Limit excessive rear lean without flattening
+                // the weight transfer in the lower body or the head-turn gesture.
+                Vector3 axis = neck.position - balance.position;
+                float angle =
+                    Mathf.Atan2(Vector3.Dot(axis, Root.forward), Vector3.Dot(axis, Root.up))
+                    * Mathf.Rad2Deg;
+                float correction = Mathf.Clamp(-angle - 5.5f, 0, 23);
+                balance.rotation = Quaternion.AngleAxis(correction, Root.right) * balance.rotation;
+            }
             if (distance < 18)
                 footing?.Pose(elapsed, speed, surfaceNormal);
             else
@@ -522,9 +543,9 @@ public sealed class DawnportCrowd : IDisposable
         trim = Textile(new Color(.145f, .16f, .165f), new Color(.28f, .27f, .23f), 3);
         var library = PerformanceLibrary.Current;
         var lit = Shader.Find("Universal Render Pipeline/Lit");
-        eyes = new Material(lit);
-        eyes.SetTexture("_BaseMap", library.eyes);
-        eyes.SetFloat("_Smoothness", .6f);
+        eyes = new Material(Resources.Load<Shader>("DawnportPeople"));
+        eyes.SetFloat("_Mode", -5);
+        eyes.SetColor("_BaseColor", new Color(.356f, .231f, .125f));
         var colors = new[]
         {
             new Color(.19f, .14f, .09f),

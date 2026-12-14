@@ -14,14 +14,20 @@ internal sealed class DawnportExpression : System.IDisposable
     readonly SkinnedMeshRenderer eyes,
         face,
         brow;
-    readonly Mesh myFace,
-        myBrow;
+    readonly Mesh myFace;
+    readonly Material myComplexion,
+        myIris,
+        myCoat;
     readonly Vector3 headForward;
     readonly int identity,
         gazeStart,
-        faceStart,
-        browStart;
+        faceStart;
     readonly int replyLids = -1;
+    readonly HarbourGroom groom;
+    readonly bool steward,
+        keeper;
+    float gazeImpulse,
+        sweep;
     Vector3 interlocutor;
     float speechLevel,
         speechTime = -1;
@@ -44,6 +50,8 @@ internal sealed class DawnportExpression : System.IDisposable
     {
         users++;
         identity = id;
+        steward = principal;
+        keeper = dispatcher;
         root = actor;
         head = animator.GetBoneTransform(HumanBodyBones.Head);
         chest = animator.GetBoneTransform(HumanBodyBones.Chest);
@@ -90,6 +98,21 @@ internal sealed class DawnportExpression : System.IDisposable
                 mesh = Object.Instantiate(source);
                 mesh.name = "Dawnport / binocular gaze";
                 string[] names = { "Look left", "Look right", "Look up", "Look down" };
+                // The imported eyes have a shared UV pole, but the eyelid opening
+                // sits below that pole. Register each iris to its own aperture in
+                // millimetres. This also puts glints on matching sides of both eyes.
+                var optical = new Vector2[v.Length];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    var point = m.MultiplyPoint3x4(v[i]);
+                    var pole = point.x < 0 ? a : b;
+                    Vector3 offset = point - pole;
+                    float down = DawnportWorkwear.Female(id) ? .0028f : .00194f;
+                    optical[i] =
+                        new Vector2(offset.x - Mathf.Sign(pole.x) * .00135f, offset.y + down)
+                        / .00643f;
+                }
+                mesh.uv = optical;
                 var inverse = m.inverse;
                 for (int shape = 0; shape < names.Length; shape++)
                 {
@@ -115,158 +138,263 @@ internal sealed class DawnportExpression : System.IDisposable
         eyeLine = new GameObject("Eye contact / corneal plane").transform;
         eyeLine.position = model.TransformPoint(midpoint + Vector3.back * .015f);
         eyeLine.SetParent(head ? head : root, true);
-        if (!principal && !dispatcher)
+        if (!face)
+            return;
+
+        // The imported brow/eyeliner is a thick, hard-edged silhouette that floats off
+        // the forehead. Embedded shaded fibers follow the skin and its expression instead.
+        if (brow)
+            brow.enabled = false;
+        var fabric = face.sharedMaterials;
+        // Some locations reuse a body number with a different job, e.g. the
+        // ship pilot and Senn. Only the actual named performers use their kit.
+        bool featured = HarbourPortrait.Featured(id) && (principal || dispatcher || resident);
+        bool standardSkin = !fabric[1].HasProperty("_EyePlane");
+        if (featured || standardSkin)
         {
-            if (resident && face != null)
+            // No principal shares a mutable pigmentation or maturity parameter
+            // with the commuter pool when the district streams in or out.
+            // Market trades, rally and ship crew supply ordinary Lit materials.
+            // Bring their original albedo and normal along when using corneal UVs.
+            if (standardSkin)
             {
-                // Every wearer of this fitted mesh shares the same two channels. Only the
-                // renderer's individual weights change as different speakers take the floor.
+                myComplexion = new Material(Resources.Load<Shader>("DawnportPeople"));
+                myComplexion.SetTexture("_BaseMap", fabric[1].GetTexture("_BaseMap"));
+                myComplexion.SetTexture("_BumpMap", fabric[1].GetTexture("_BumpMap"));
+                myComplexion.SetColor("_BaseColor", fabric[1].GetColor("_BaseColor"));
+            }
+            else
+                myComplexion = new Material(fabric[1]);
+            fabric[1] = myComplexion;
+            if (featured && id == 67)
+            {
+                // Daya's straps, zipper and buckles are real sewn geometry. Do not
+                // paint the shared commuter's illustrative harness beneath them.
+                myCoat = new Material(fabric[0]);
+                myCoat.SetFloat("_Pack", 0);
+                myCoat.SetFloat("_Mode", 1);
+                myCoat.SetColor("_Accent", new Color(.354f, .412f, .436f));
+                myCoat.SetColor("_BaseColor", new Color(.775f, .482f, .218f));
+                fabric[0] = myCoat;
+            }
+            face.sharedMaterials = fabric;
+            if (eyes)
+            {
+                myIris = new Material(myComplexion.shader);
+                myIris.SetFloat("_Mode", -5);
+                myIris.SetColor(
+                    "_BaseColor",
+                    !featured
+                            ? Color.Lerp(
+                                new Color(.246f, .153f, .101f),
+                                new Color(.369f, .417f, .322f),
+                                Mathf.Repeat(id * .3534f, 1)
+                            )
+                        : id == 67 ? new Color(.294f, .370f, .336f)
+                        : id == 78 ? new Color(.332f, .218f, .140f)
+                        : new Color(.458f, .292f, .143f)
+                );
+                eyes.sharedMaterial = myIris;
+            }
+        }
+        HarbourPortrait.SetSkin(fabric[1], midpoint, DawnportWorkwear.Female(id), id);
+        if (!featured)
+        {
+            if (resident || standardSkin && (id == 9 || id == 12))
+            {
                 var shared = face.sharedMesh;
                 replyLids = shared.GetBlendShapeIndex("Lantern lids");
                 if (replyLids < 0)
                 {
                     replyLids = shared.blendShapeCount;
-                    Sculpt(face, model, midpoint, false, true);
+                    Sculpt(shared, face, model, midpoint, DawnportWorkwear.Female(id), true);
                     face.sharedMesh = null;
                     face.sharedMesh = shared;
                 }
             }
             return;
         }
-        if (face != null)
-        {
-            if (dispatcher)
-            {
-                // The garment's third UV channel holds normalized bind-space positions.
-                // Calibrate the beard to the imported actor's actual eye plane and height.
-                var map = model.worldToLocalMatrix * face.localToWorldMatrix;
-                float baseY = float.MaxValue,
-                    top = float.MinValue;
-                foreach (var v in face.sharedMesh.vertices)
-                {
-                    float y = map.MultiplyPoint3x4(v).y;
-                    baseY = Mathf.Min(baseY, y);
-                    top = Mathf.Max(top, y);
-                }
-                face.sharedMaterials[1]
-                    .SetVector(
-                        "_EyePlane",
-                        new Vector4(midpoint.x, midpoint.y - baseY, midpoint.z, top - baseY)
-                    );
-            }
-            faceStart = face.sharedMesh.blendShapeCount;
-            myFace = Sculpt(face, model, midpoint, false);
-            face.sharedMesh = myFace;
-        }
-        if (brow != null)
-        {
-            browStart = brow.sharedMesh.blendShapeCount;
-            myBrow = Sculpt(brow, model, midpoint, true);
-            brow.sharedMesh = myBrow;
-        }
+        if (head)
+            groom = new HarbourGroom(model, head, midpoint, id);
+        myFace = HarbourPortrait.Refine(face, model, midpoint, id);
+        faceStart = myFace.blendShapeCount;
+        Sculpt(myFace, face, model, midpoint, DawnportWorkwear.Female(id), false);
+        face.sharedMesh = myFace;
     }
 
     static float Fall(float d, float radius) => Mathf.Exp(-(d * d) / (radius * radius));
 
-    static Mesh Sculpt(
+    static void Sculpt(
+        Mesh mesh,
         SkinnedMeshRenderer r,
         Transform model,
         Vector3 eye,
-        bool eyebrows,
-        bool resident = false
+        bool female,
+        bool resident
     )
     {
-        var mesh = resident ? r.sharedMesh : Object.Instantiate(r.sharedMesh);
-        if (!resident)
-            mesh.name = eyebrows
-                ? "Dawnport / expressive brows"
-                : "Dawnport / expressive skinned face";
         var toModel = model.worldToLocalMatrix * r.localToWorldMatrix;
         var toMesh = toModel.inverse;
-        var v = mesh.vertices;
-        if (eyebrows)
-        {
-            // The imported beauty mesh uses a strong wing and pronounced brows. Retain the
-            // natural arch and soften its thickness for this character's close performance.
-            for (int i = 0; i < v.Length; i++)
+        var verts = mesh.vertices;
+        string[] names = resident
+            ? new[]
             {
-                Vector3 p = toModel.MultiplyPoint3x4(v[i]);
-                float x = Mathf.Abs(p.x - eye.x),
-                    side = Mathf.Sign(p.x - eye.x);
-                float outer = Mathf.InverseLerp(.016f, .062f, x);
-                if (p.y - eye.y > .010f)
-                {
-                    float arc = eye.y + .0151f + .0093f * Mathf.Sin(outer * 2.62f);
-                    p.y = Mathf.Lerp(arc, p.y, .48f);
-                    p.x = eye.x + side * (.037f + (x - .037f) * .91f);
-                    p.z += .0025f;
-                }
-                else
-                {
-                    float edge = eye.y + .0028f - .002f * outer;
-                    p.y = Mathf.Lerp(edge, p.y, .63f);
-                    p.x -= side * .007f * outer * outer;
-                    p.z += .0013f;
-                }
-                v[i] = toMesh.MultiplyPoint3x4(p);
+                "Lantern lids",
+                "Lantern reply",
+                "Rounded lips",
+                "Wide vowels",
+                "Lip closure",
             }
-            mesh.vertices = v;
-            mesh.RecalculateBounds();
-        }
-        string[] names =
-            resident ? new[] { "Lantern lids", "Lantern reply" }
-            : eyebrows ? new[] { "Questioning brow" }
-            : new[] { "Upper and lower lids", "Questioning brow", "Speak", "Smile" };
+            : new[]
+            {
+                "Upper and lower lids",
+                "Questioning brow",
+                "Speak",
+                "Smile",
+                "Rounded lips",
+                "Wide vowels",
+                "Lip closure",
+                "Thinking / asymmetric brow",
+            };
+        var channels = new Vector3[names.Length][];
         for (int s = 0; s < names.Length; s++)
+            channels[s] = new Vector3[verts.Length];
+        float lips = female ? -.07158f : -.07658f;
+        float eyeCentre = female ? 0.03455f : 0.03378f;
+        // The upper and lower lip loops are barely 0.15 mm apart in the base
+        // rig. Identify them on the internal mouth UV island, then carry the
+        // distinction across the duplicated vertices of the outer face island.
+        // A simple height threshold would stretch a shut mouth during speech.
+        var oral = new Dictionary<Vector3Int, float>();
+        var uv = mesh.uv;
+        for (int i = 0; i < verts.Length; i++)
         {
-            var delta = new Vector3[v.Length];
-            for (int i = 0; i < v.Length; i++)
-            {
-                Vector3 p = toModel.MultiplyPoint3x4(v[i]);
-                float x = Mathf.Abs(p.x - eye.x),
-                    y = p.y - eye.y;
-                if (x > .108f || y < -.138f || y > .085f || p.z > eye.z + .048f)
-                    continue;
-                float mask = Mathf.SmoothStep(
-                    0,
-                    1,
-                    Mathf.InverseLerp(eye.z + .047f, eye.z - .005f, p.z)
-                );
-                Vector3 d = Vector3.zero;
-                if (eyebrows || (s == 1 && !resident))
-                {
-                    float raise = eyebrows ? 1 : Fall(y - .020f, .019f) * Fall(x - .037f, .037f);
-                    d.y = (.0058f + (p.x < eye.x ? .0042f : 0)) * raise;
-                    d.x = (p.x < eye.x ? 1 : -1) * .0012f * raise;
-                }
-                else if (s == 0)
-                {
-                    float lid = -.001f + .0018f * Mathf.Clamp((x - .035f) / .02f, -1, 1);
-                    float w = Fall(x - .035f, .021f) * Fall(y - lid, .013f);
-                    d.y = (lid - y) * w * 1.8f;
-                    d.z = -.0043f * w;
-                }
-                else if (s == 2 || resident)
-                {
-                    float mouth = -.072f;
-                    float jaw = Fall(y - (mouth - .021f), .035f) * Fall(x, .052f);
-                    float lowerLip = Fall(y - (mouth - .0055f), .0065f) * Fall(x, .028f);
-                    d.y = -.0080f * jaw - .0031f * lowerLip;
-                    d.z = .0025f * jaw - .0021f * lowerLip;
-                }
-                else
-                {
-                    float corner = Fall(y + .071f, .013f) * Fall(x - .028f, .015f);
-                    float cheek = Fall(y + .032f, .021f) * Fall(x - .052f, .024f);
-                    d.y = corner * .0063f + cheek * .0029f;
-                    d.x = Mathf.Sign(p.x - eye.x) * corner * .0037f;
-                    d.z = -.002f * cheek;
-                }
-                delta[i] = toMesh.MultiplyVector(d * (eyebrows ? 1 : mask));
-            }
-            mesh.AddBlendShapeFrame(names[s], 100, delta, null, null);
+            var tex = uv[i];
+            if (tex.y < .27f || tex.y > .39f || tex.x < .095f || tex.x > .176f)
+                continue;
+            var q = toModel.MultiplyPoint3x4(verts[i]) - eye;
+            if (Mathf.Abs(q.x) > .032f || Mathf.Abs(q.y - lips) > .015f || q.z > .005f)
+                continue;
+            float line = female ? .14517f - tex.x : tex.x - .12445f - .38f * (tex.y - .3107f);
+            oral[Vector3Int.RoundToInt(q * 200000)] = Mathf.SmoothStep(
+                0,
+                1,
+                Mathf.InverseLerp(-.00034f, .00034f, line)
+            );
         }
-        return mesh;
+        for (int i = 0; i < verts.Length; i++)
+        {
+            var q = toModel.MultiplyPoint3x4(verts[i]) - eye;
+            float x = Mathf.Abs(q.x),
+                y = q.y,
+                z = q.z,
+                sign = Mathf.Sign(q.x);
+            if (x > .105f || y < -.138f || y > .085f || z > .048f)
+                continue;
+            float mask = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.035f, -.008f, z));
+            void Push(int j, Vector3 d) => channels[j][i] = toMesh.MultiplyVector(d * mask);
+            float lid = -.0023f + .0011f * Mathf.Clamp((x - eyeCentre) / .016f, -1, 1);
+            float zone = Mathf.SmoothStep(
+                0,
+                1,
+                Mathf.InverseLerp(.023f, .011f, Mathf.Abs(x - eyeCentre))
+            );
+            float weight =
+                zone * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.020f, .0055f, Mathf.Abs(y - lid)));
+            Push(0, new Vector3(0, (lid - y) * weight * 1.08f, -.0038f * weight));
+            // Upper/lower loops meet a fraction of a millimetre apart in both head meshes.
+            float vertical = y - lips;
+            float round = Fall(vertical, .015f) * Fall(x, .032f);
+            float jaw = Fall(vertical + .020f, .033f) * Fall(x, .038f);
+            float low = Mathf.SmoothStep(
+                0,
+                1,
+                Mathf.InverseLerp(.001f, -.002f, vertical + .004f * x / .034f)
+            );
+            if (
+                x < .032f
+                && Mathf.Abs(vertical) < .015f
+                && oral.TryGetValue(Vector3Int.RoundToInt(q * 200000), out float interior)
+            )
+                low = interior;
+            float corner = Fall(vertical, .015f) * Fall(x - .027f, .017f);
+            float smile = Fall(y + .036f, .023f) * Fall(x - .048f, .024f);
+            float lowerLip = Fall(vertical + .005f, .007f) * Fall(x, .022f);
+            int open = resident ? 1 : 2;
+            int roundIndex = resident ? 2 : 4;
+            if (!resident && uv[i].x < -.8f)
+            {
+                // Upper incisors stay fixed to the upper jaw. The tongue follows the lower
+                // jaw and rises for a spread vowel, hidden when the lips close.
+                if (uv[i].x < -1.5f)
+                {
+                    Push(open, new Vector3(0, -.0042f, .0011f));
+                    Push(roundIndex + 1, new Vector3(0, .0013f, -.0011f));
+                }
+                continue;
+            }
+            Push(
+                open,
+                new Vector3(
+                    0,
+                    -.0091f * jaw * low - .0019f * lowerLip + .0017f * (1 - low) * round,
+                    .0024f * low * jaw - .0018f * lowerLip
+                )
+            );
+            Push(
+                roundIndex,
+                new Vector3(-.0084f * sign * corner, -.0006f * low * round, -.0052f * round)
+            );
+            Push(
+                roundIndex + 1,
+                new Vector3(sign * .0054f * corner, .0012f * corner, .0017f * round)
+            );
+            Push(roundIndex + 2, new Vector3(0, (low - .47f) * .0021f * round, -.0028f * round));
+            if (resident)
+                continue;
+            float brow = Fall(y - .020f, .019f) * Fall(x - .037f, .037f);
+            Push(
+                1,
+                new Vector3(
+                    -sign * .0012f * brow,
+                    (.0042f + (q.x < 0 ? .0015f : 0)) * brow,
+                    .0003f * brow
+                )
+            );
+            Push(
+                3,
+                new Vector3(
+                    .0031f * sign * corner,
+                    .0041f * corner + .0028f * smile,
+                    -.002f * smile
+                )
+            );
+            float thought = Fall(y - .018f, .014f) * Fall(x - .019f, .018f);
+            Push(
+                7,
+                new Vector3(
+                    -sign * .0019f * thought,
+                    (q.x > 0 ? -.0014f : .0028f) * thought,
+                    -.001f * thought
+                )
+            );
+        }
+        for (int s = 0; s < names.Length; s++)
+            mesh.AddBlendShapeFrame(names[s], 100, channels[s], null, null);
+    }
+
+    void Articulate(int index, float level, bool voiced)
+    {
+        Vector4 lips = voiced ? LanternDialogue.Mouth(steward, keeper) : Vector4.zero;
+        float opening = level;
+        if (lips.sqrMagnitude > .0001f)
+            opening =
+                Mathf.Clamp01(.58f * lips.x + .62f * level) * (1 - Mathf.Clamp01(lips.w * 1.47f));
+        face.SetBlendShapeWeight(index, 100 * opening);
+        int channels = index + (myFace ? 2 : 1);
+        face.SetBlendShapeWeight(channels, 100 * lips.y);
+        face.SetBlendShapeWeight(channels + 1, 100 * lips.z);
+        face.SetBlendShapeWeight(channels + 2, 100 * lips.w);
     }
 
     static float Bell(float t, float center, float width) =>
@@ -355,15 +483,35 @@ internal sealed class DawnportExpression : System.IDisposable
         }
         else if (talking)
             look += up * Mathf.Sin(clock * 3.3f + identity) * .055f;
-        if (myFace && civic == null)
+        if (keeper && civic == null)
         {
             // Oran looks over the counter instead of down the long axis of the building.
             Vector3 visitor = voiced ? (interlocutor - Eyes).normalized : front;
-            look = Vector3.Slerp(front, visitor, .53f);
+            look = Vector3.Slerp(front, visitor, .63f);
+            if (voiced && line < 3.5f && LanternDialogue.OfferingCell)
+            {
+                float dip =
+                    FirstLightCivic.Rise(line, .50f, .75f)
+                    * (1 - FirstLightCivic.Rise(line, 1.02f, 1.32f));
+                float followLoad =
+                    FirstLightCivic.Rise(line, 1.62f, 1.97f)
+                    * (1 - FirstLightCivic.Rise(line, 2.43f, 2.76f));
+                float acknowledge = Bell(line, 3.0f, .41f);
+                look = Vector3.Slerp(
+                    look,
+                    (front * .46f - up * .43f).normalized,
+                    Mathf.Max(dip * .80f, followLoad * .64f)
+                );
+                look -= up * .081f * acknowledge;
+                emphasis = Mathf.Max(emphasis, acknowledge);
+            }
         }
         if (voiced)
         {
-            float glance = Bell(Mathf.Repeat(line, 5.91f), 1.43f, .39f);
+            float glance =
+                keeper && LanternDialogue.OfferingCell
+                    ? 0
+                    : Bell(Mathf.Repeat(line, 5.91f), 1.43f, .39f);
             look += (right * .21f - up * .135f) * glance;
             look += up * (.012f * Mathf.Sin(7.5f * line) - .044f * emphasis);
         }
@@ -402,8 +550,19 @@ internal sealed class DawnportExpression : System.IDisposable
             * head.rotation;
         if (eyes != null)
         {
-            float horizontal = Mathf.Clamp((desiredYaw - baseYaw - turn) / 19, -.88f, .88f);
-            float vertical = Mathf.Clamp((desiredPitch - basePitch - nod) / 19, -.75f, .75f);
+            // Stagger fixation changes. A saccade is quick, but it must settle and
+            // leave head motion room to catch up at conversation distance.
+            float pulse = Mathf.Repeat(clock + identity * .671f, 5.19f);
+            float glance = .10f * Bell(pulse, 1.1f, .33f) - .076f * Bell(pulse, 3.8f, .27f);
+            float chase = 1 - Mathf.Exp(-dt * 27f);
+            gazeImpulse = Mathf.Lerp(
+                gazeImpulse,
+                (desiredYaw - baseYaw - turn) / 19 + glance,
+                chase
+            );
+            sweep = Mathf.Lerp(sweep, (desiredPitch - basePitch - nod) / 19 + glance * .24f, chase);
+            float horizontal = Mathf.Clamp(gazeImpulse, -.62f, .62f);
+            float vertical = Mathf.Clamp(sweep, -.61f, .61f);
             eyes.SetBlendShapeWeight(gazeStart, 100 * Mathf.Max(0, -horizontal));
             eyes.SetBlendShapeWeight(gazeStart + 1, 100 * Mathf.Max(0, horizontal));
             eyes.SetBlendShapeWeight(gazeStart + 2, 100 * Mathf.Max(0, -vertical));
@@ -418,13 +577,17 @@ internal sealed class DawnportExpression : System.IDisposable
                 : talking ? Syllables(Mathf.Repeat(clock, 3.47f))
                 : 0;
             face.SetBlendShapeWeight(replyLids, blink * 100);
-            face.SetBlendShapeWeight(replyLids + 1, mouth * 100);
+            Articulate(replyLids + 1, mouth, voiced);
         }
         if (myFace != null)
         {
             float blink = exchange
                 ? Mathf.Max(Bell(t, .81f, .12f), Bell(t, 2.53f, .105f))
-                : Bell(Mathf.Repeat(clock + .17f, 4.11f), 3.61f, .112f);
+                : Bell(
+                    Mathf.Repeat(clock + identity * .17f, 4.11f + identity % 5 * .13f),
+                    3.61f,
+                    .112f
+                );
             float speech =
                 voiced ? Mathf.Clamp01(strength * 1.17f)
                 : exchange ? Syllables(t)
@@ -437,10 +600,12 @@ internal sealed class DawnportExpression : System.IDisposable
                 : .12f;
             face.SetBlendShapeWeight(faceStart, blink * 100);
             face.SetBlendShapeWeight(faceStart + 1, (emphasis + (called ? .16f : .05f)) * 80);
-            face.SetBlendShapeWeight(faceStart + 2, speech * 100);
+            Articulate(faceStart + 2, speech, voiced || exchange);
             face.SetBlendShapeWeight(faceStart + 3, warmth * 100);
-            if (myBrow != null)
-                brow.SetBlendShapeWeight(browStart, (emphasis + (called ? .16f : .05f)) * 80);
+            float concern = voiced
+                ? .32f + .55f * Bell(Mathf.Repeat(line, 4.7f), 2.9f, .68f)
+                : .10f;
+            face.SetBlendShapeWeight(faceStart + 7, concern * 100);
         }
         if (civic != null)
             civic.MarkSteward(Eyes, front);
@@ -458,10 +623,15 @@ internal sealed class DawnportExpression : System.IDisposable
 
     public void Dispose()
     {
+        groom?.Dispose();
+        if (myComplexion)
+            Object.Destroy(myComplexion);
+        if (myIris)
+            Object.Destroy(myIris);
+        if (myCoat)
+            Object.Destroy(myCoat);
         if (myFace != null)
             Object.Destroy(myFace);
-        if (myBrow != null)
-            Object.Destroy(myBrow);
         if (--users != 0)
             return;
         foreach (var mesh in gazeMeshes.Values)

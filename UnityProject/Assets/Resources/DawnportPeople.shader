@@ -8,6 +8,7 @@ Shader "Orbit/DawnportPeople"
         _BumpMap ("Skin pores", 2D) = "bump" {}
         _Mode ("Facial hair, face, jacket, trousers or boots", Float) = 0
         _Pack ("Sewn shoulder straps", Float) = 0
+        _Features ("Fitted facial fibers and complexion", Vector) = (0, .3, .2, .52)
         _Livery ("Exchange vest", 2D) = "white" {}
         _Hem ("Uniform trouser seam", Color) = (0, 0, 0, 0)
         _EyePlane ("Eye position and performer height", Vector) = (0, 0, 0, 1)
@@ -38,7 +39,7 @@ Shader "Orbit/DawnportPeople"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor, _Accent, _EyePlane, _Hem;
+                float4 _BaseColor, _Accent, _EyePlane, _Hem, _Features;
                 float _Mode, _Pack;
             CBUFFER_END
             TEXTURE2D(_BaseMap);
@@ -81,39 +82,52 @@ Shader "Orbit/DawnportPeople"
                 return 1 - smoothstep(radius, radius + max(fwidth(x), .00035), abs(x));
             }
             float _LanternPortrait;
+            #include "HarbourPortrait.hlsl"
             half4 frag(Fragment i) : SV_Target
             {
                 half3 n = normalize(i.normal), view = GetWorldSpaceNormalizeViewDir(i.world);
                 half3 color = _BaseColor.rgb;
                 half gloss = .26h;
-                if (_Mode < .5)
+                half metallicAmount = 0;
+                if (_Mode < -4.5)
+                    return half4(Iris(i.uv, n, view, color), 1);
+                else if (i.pattern.w < -.5)
                 {
-                    color *= SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
-                    half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), .61h);
-                    half3 t = normalize(i.tangent.xyz), b = cross(n, t) * i.tangent.w;
-                    n = normalize(t * normalTS.x + b * normalTS.y + n * normalTS.z);
-                    gloss = .35h;
-                    if (_Mode < -.5)
+                    float side = abs(i.pattern.x);
+                    float span = i.pattern.y;
+                    float tag = -i.pattern.w;
+                    float aa = 1 - smoothstep(.0018, .006, fwidth(span));
+                    float stitches = thread(side - .78, .048) * (.61 + .39 * cos(span * 1110) * aa);
+                    if (tag > 4.5)
                     {
-                        // Short silvered curls taper from the temples to the chin. Bind-space
-                        // coordinates keep the hair on the mouth as the jaw and cheeks move.
-                        float3 q = i.pattern.xyz * float3(1, 1, -1) * _EyePlane.w - _EyePlane.xyz;
-                        float x = abs(q.x), down = -q.y;
-                        float whiskers = smoothstep(.044, .055, down - .25 * x) *
-                                         (1 - smoothstep(.060, .067, down - .25 * x)) *
-                                         (1 - smoothstep(.030, .044, x));
-                        float goatee = smoothstep(.081, .094, down) * (1 - smoothstep(.017, .033, x));
-                        float cheek = smoothstep(.068, .080, down + .46 * x) * smoothstep(.024, .046, x);
-                        float beard = max(whiskers, max(goatee, cheek));
-                        beard *= smoothstep(-.001, .018, down) * (1 - smoothstep(.118, .145, down));
-                        beard *= 1 - smoothstep(.017, .065, q.z);
-                        float fibre = sin((q.x + q.z) * 1427 + sin(230 * down)) * sin(down * 527 + q.x * 91);
-                        float grey = smoothstep(.035, .073, x) * .38 + .06;
-                        half3 curls = lerp(half3(.014, .010, .009), half3(.20, .165, .13),
-                                           grey * saturate(.49 + .62 * fibre));
-                        color = lerp(color, curls, beard * .93);
-                        gloss -= .105h * beard;
+                        color = tag > 5.5 ? half3(.076, .015, .011) : half3(.321, .257, .194);
+                        color *= 1 - .69 * i.pattern.y;
+                        gloss = .25;
                     }
+                    else if (tag < 1.5)
+                    {
+                        color = half3(.029, .024, .022) * (.86 + .16 * sin(span * 1880) * aa);
+                        color += stitches * half3(.212, .114, .044);
+                        gloss = .19;
+                    }
+                    else if (tag > 3.5)
+                    {
+                        color = half3(.41, .174, .064) * (.81 + .18 * cos(span * 2070) * aa);
+                        gloss = .28;
+                    }
+                    else
+                    {
+                        float teeth =
+                            tag < 2.5 ? 1 : .64 + .35 * cos(span * 1424 + 3.1 * step(0, i.pattern.x)) * aa;
+                        color = (tag < 2.5 ? half3(.51, .273, .109) : half3(.273, .255, .215)) * teeth;
+                        gloss = .49;
+                        metallicAmount = .54;
+                    }
+                    color *= 1 - .39 * side * side;
+                }
+                else if (_Mode < .5)
+                {
+                    Dermis(i, view, n, color, gloss);
                 }
                 else
                 {
@@ -233,7 +247,22 @@ Shader "Orbit/DawnportPeople"
                 half softKey = saturate(dot(n, normalize(view + half3(.45, .62, -.14))));
                 d.bakedGI += _LanternPortrait * (half3(.32, .215, .14) * softKey * (.38 + .62 * skin) +
                                                  half3(.12, .22, .31) * outline * outline);
-                s.smoothness = lerp(gloss, .36h, skin * _LanternPortrait * .60h);
+                s.smoothness = gloss;
+                s.metallic = metallicAmount;
+                // The forehead and cheeks see the sky and warm bounce from the quay
+                // even in short-distance view. Temper direct backscatter in silhouette.
+                d.bakedGI += skin * half3(.105, .064, .048) * saturate(dot(n, view) + .12h);
+                // Local diffusion fills concave sockets and the neck with a little
+                // bounced skin colour. Scale it with irradiance for night scenes.
+                if (skin > .5 && i.pattern.w >= 0)
+                {
+                    float3 local = i.pattern.xyz * float3(1, 1, -1) * _EyePlane.w - _EyePlane.xyz;
+                    float plane = 1 - smoothstep(.008, .050, local.z);
+                    float orbital = BellFall(float2((abs(local.x) - .023) / .035, local.y / .016));
+                    float cervical = BellFall(float2(local.x / .072, (local.y + .142) / .029));
+                    float field = (orbital * .78 + cervical * .33) * plane;
+                    s.emission = color * field * min(1.4h, .46h + d.bakedGI.g);
+                }
                 s.alpha = 1;
                 return UniversalFragmentPBR(d, s);
             }

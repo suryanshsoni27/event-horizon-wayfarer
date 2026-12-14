@@ -144,12 +144,13 @@ Shader "Orbit/Atmosphere"
                                           (1 - smoothstep(.22, .78, sunHeight)) * coast;
                     daylightPlate = max(daylightPlate, _LanternEvening * coast);
                     scatter = lerp(scatter, TideDaylight(direction, 0) * 1.35,
-                                   daylightPlate * lerp(.69 + .31 * _TidePortSun.w, 1, _LanternEvening));
+                                   daylightPlate * lerp(.69 + .31 * _TidePortSun.w, 1,
+                                                        max(_LanternEvening, _StraitWeather.x)));
                 }
                 float discEdge = max(fwidth(mu), .000016);
                 float discLight = smoothstep(.999955 - discEdge, .999955 + discEdge, mu);
-                scatter +=
-                    float3(1, .83, .60) * skyRay * daylight * discLight * 4.8 * (1 - _LanternEvening * coast);
+                scatter += float3(1, .83, .60) * skyRay * daylight * discLight * 4.8 *
+                           (1 - max(_LanternEvening, _StraitWeather.x) * coast);
                 return half4(scatter, alpha);
             }
             ENDHLSL

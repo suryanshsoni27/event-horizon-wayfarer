@@ -26,6 +26,8 @@ internal sealed partial class DawnportWorkwear
         petrol = F(0.076f, 0.237f, 0.256f),
         snow = F(0.92f, 0.867f, 0.679f);
     bool dispatcher;
+    Transform exchangeSpine;
+    public float ClerkGap { get; private set; }
     float dispatchBlend;
     float offerTime = -1;
     int offerFrame = -10;
@@ -36,7 +38,12 @@ internal sealed partial class DawnportWorkwear
         if (duty == LanternDuty.Dispatcher)
         {
             dispatcher = true;
-            attachments[0] = FitKit(DispatchCollar(), chest, eyes - root.forward * 0.084f);
+            // Neck and cornea move independently when Oran reaches over the desk.
+            // Anchor the rolled lining to the neck in the garment's metric bind space.
+            var rig = chest.GetComponentInParent<Animator>();
+            var neck = rig.GetBoneTransform(HumanBodyBones.Neck);
+            var seam = rig.transform.TransformPoint(new Vector3(0, 1.55f, 0.012f));
+            attachments[0] = FitKit(DispatchCollar(), neck ? neck : chest, seam);
             attachments[1] = FitKit(Receiver(), head, eyes);
             var cuffs = new RoverMesh();
             cuffs.Turned(
@@ -288,11 +295,46 @@ internal sealed partial class DawnportWorkwear
 
     static Mesh DispatchCollar()
     {
-        // A rolled standing collar sits below the jaw and rolls over the shoulders.
+        // Fold the canvas over the clavicle. The front eases down over the sternum,
+        // then rolls tightly into a lined neck opening with a double copper welt.
         var collar = new RoverMesh();
-        Collar(collar, -0.195f, 0.107f, 0.089f, 0.108f, 0.095f, 0.046f, petrol);
-        Collar(collar, -0.149f, 0.089f, 0.086f, 0.095f, 0.092f, 0.009f, honey);
-        Collar(collar, -0.140f, 0.086f, 0.072f, 0.092f, 0.082f, 0.006f, charcoal);
+        Vector3 Edge(float angle, float radius, float back, float y)
+        {
+            float x = Mathf.Sin(angle);
+            float z = Mathf.Cos(angle);
+            float front = Mathf.Max(0, z);
+            float drape = front * front * (.023f + .014f * Mathf.Clamp01(-y / .062f));
+            float crease = .0016f * Mathf.Sin(9 * angle + 23 * y) + .0009f * Mathf.Sin(17 * angle);
+            return new Vector3(x * (radius + crease), y - drape, z * (back + crease));
+        }
+        void Fold(float a, float b, Vector3 start, Vector3 end, Finish finish, float up = 0)
+        {
+            Vector3 Join(float t, Vector3 p) => Edge(t, p.x, p.z, p.y);
+            float mid = (a + b) * .5f;
+            Vector3 n = new Vector3(Mathf.Sin(mid), up, Mathf.Cos(mid)).normalized;
+            collar.Face(Join(a, start), Join(b, start), Join(b, end), Join(a, end), n, finish);
+        }
+        const int slices = 44;
+        Vector3 hem = Point(.128f, -.067f, .123f);
+        Vector3 pad = Point(.110f, -.042f, .107f);
+        Vector3 lower = Point(.092f, -.020f, .095f);
+        Vector3 inlay = Point(.088f, -.016f, .092f);
+        Vector3 rolled = Point(.084f, -.006f, .089f);
+        Vector3 seam = Point(.081f, -.002f, .086f);
+        Vector3 inner = Point(.061f, .001f, .070f);
+        Vector3 baseLine = Point(.053f, -.024f, .052f);
+        for (int j = 0; j < slices; j++)
+        {
+            float a = j * 2 * Mathf.PI / slices,
+                b = (j + 1) * 2 * Mathf.PI / slices;
+            Fold(a, b, hem, pad, petrol, .8f);
+            Fold(a, b, pad, lower, petrol, .66f);
+            Fold(a, b, lower, inlay, copper, .65f);
+            Fold(a, b, inlay, rolled, petrol, .43f);
+            Fold(a, b, rolled, seam, honey, .53f);
+            Fold(a, b, seam, inner, charcoal, 4);
+            Fold(a, b, inner, baseLine, charcoal, 2);
+        }
         return collar.FinishMesh("Oran Vale / brass trimmed collar");
     }
 
@@ -301,10 +343,10 @@ internal sealed partial class DawnportWorkwear
     Vector3 CellPath(float t)
     {
         float lift = FirstLightCivic.Rise(t, 0, 0.8f) * (1 - FirstLightCivic.Rise(t, 1.59f, 2.86f));
-        float reach = FirstLightCivic.Rise(t, 1.27f, 2.94f);
+        float reach = FirstLightCivic.Rise(t, 1.27f, 2.57f);
         return root.position
-            + root.up * (1.242f + lift * 0.126f)
-            + root.forward * (0.314f + reach * 0.276f)
+            + root.up * (1.282f + lift * 0.103f)
+            + root.forward * (0.514f + reach * 0.268f)
             - root.right * (0.035f * (1 - reach));
     }
 
@@ -346,17 +388,20 @@ internal sealed partial class DawnportWorkwear
             root.position + u * (1.161f + breath + 0.042f * dispatchBlend) - x * 0.21f + f * 0.491f;
         bool offered = Time.frameCount - offerFrame <= 1;
         float release = 1 - FirstLightCivic.Rise(t, 3.06f, 3.72f);
-        float contact =
-            offered ? 1
-            : t > 3 && offerTime > 2.88f ? release
-            : 0;
+        float contact = offered || t > 3 && offerTime > 2.88f ? release : 0;
+        if (exchangeSpine && contact > 0)
+        {
+            float lean = FirstLightCivic.Rise(offerTime, 1.18f, 2.55f) * contact;
+            exchangeSpine.rotation = Quaternion.AngleAxis(lean * 22, x) * exchangeSpine.rotation;
+            head.rotation = Quaternion.AngleAxis(-lean * 18, x) * head.rotation;
+        }
         if (t < 0)
             offerTime = -1;
         if (contact > 0)
         {
-            var grip = CellPath(offerTime) + u * 0.045f;
-            r = Vector3.Lerp(r, grip + x * 0.221f, contact);
-            l = Vector3.Lerp(l, grip - x * 0.221f, contact);
+            var grip = CellPath(offerTime) + u * 0.045f - f * LanternCargo.SendGrip;
+            r = Vector3.Lerp(r, grip + x * LanternCargo.RailWidth, contact);
+            l = Vector3.Lerp(l, grip - x * LanternCargo.RailWidth, contact);
         }
         var rightDirection = (f * 0.74f - x * 0.52f + u * (0.056f + receiver * 0.93f)).normalized;
         var rightBack = Vector3.Lerp(u + x * 0.16f, x - u * 0.57f, point);
@@ -364,7 +409,7 @@ internal sealed partial class DawnportWorkwear
             r,
             Vector3.Slerp(rightDirection, f - x * 0.12f, contact),
             Vector3.Slerp(rightBack, u + x * 0.63f, contact),
-            x - u * 0.74f - f * 0.22f,
+            x * (1 - contact * .58f) - u * (0.74f + contact * .33f) - f * 0.22f,
             point > 0.18f && contact < 0.1f,
             0.13f + contact * 0.76f
         );
@@ -372,11 +417,15 @@ internal sealed partial class DawnportWorkwear
             l,
             Vector3.Slerp(f * 0.87f + x * 0.39f, f + x * 0.12f, contact),
             u - x * (0.18f + contact * 0.47f),
-            -x - u * 0.55f - f * 0.13f,
+            -x * (1 - contact * .58f) - u * (0.55f + contact * .52f) - f * 0.13f,
             false,
             0.16f + contact * 0.73f
         );
         HasHandContact = contact > 0.8f || receiver > 0.78f;
         work = 1;
+        ClerkGap = Mathf.Max(
+            Vector3.Distance(r, rightHand.GripPoint),
+            Vector3.Distance(l, leftHand.GripPoint)
+        );
     }
 }

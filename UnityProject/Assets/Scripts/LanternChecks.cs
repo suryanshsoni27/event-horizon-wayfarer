@@ -219,6 +219,43 @@ public sealed partial class DefenseGame
             if (!check("oran_presents_cell", returnCargo.Visible && returnCargo.Offering))
                 yield break;
             yield return ReturnSpeechShot("relief-oran");
+            if (
+                !firstFilming
+                && Array.IndexOf(Environment.GetCommandLineArgs(), "--glass-tour") >= 0
+            )
+            {
+                for (int i = 0; i < 450 && ReceivingCell && dialogue.Clock < 2.72f; i++)
+                {
+                    PadFeed(pad, default, Time.unscaledDeltaTime);
+                    yield return null;
+                }
+                Debug.Log(
+                    $"EXCHANGE wrist={returnCargo.GripError:F3} palm={returnCargo.PalmGap:F3} delta={returnCargo.HandleOffset} reach={returnCargo.ReachOffset} clerk={residents.ClerkGap:F3} clock={dialogue.Clock:F2} feet={Passage.localFeet}"
+                );
+                bool contact =
+                    returnCargo.JointGrip
+                    && returnCargo.GripError < .18f
+                    && returnCargo.PalmGap < .065f
+                    && residents.ClerkGap < .065f;
+                yield return FirstShot("contact", 5);
+                if (!check("both_grips", contact))
+                    yield break;
+                for (int i = 0; i < 270 && ReceivingCell; i++)
+                {
+                    PadFeed(pad, default, Time.unscaledDeltaTime);
+                    yield return null;
+                }
+                if (
+                    !check(
+                        "received_under_load",
+                        !returnCargo.Offering
+                            && !returnCargo.Exchanging
+                            && returnCargo.GripError < .23f
+                    )
+                )
+                    yield break;
+                yield return FirstShot("received", 5);
+            }
             PadFeed(pad, new GamepadState { rightStick = new Vector2(.51f, 0) }, .05f);
             PadFeed(pad, default, .025f);
             yield return visit(new Vector3(11, 5.1f, -27), 1.2f);

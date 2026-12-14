@@ -105,12 +105,13 @@ internal sealed partial class SennWorkwear
                     s = Mathf.Sin(a),
                     c = Mathf.Cos(a);
                 float drape = Mathf.Max(0, -c) * (.035f + .006f * s);
-                float y = Mathf.Lerp(1.445f - drape, 1.504f - .48f * drape, v);
+                float y = Mathf.Lerp(1.439f - drape, 1.535f - .30f * drape, v);
+                float edge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.75f, 1, v));
                 float folds = .005f * Mathf.Sin(v * 15 + 1.3f * Mathf.Sin(a * 3));
                 return new Vector3(
-                    s * (Mathf.Lerp(.120f, .069f, v) + folds),
+                    s * (Mathf.Lerp(.119f, .065f, v) + folds - .018f * edge),
                     y,
-                    .009f + c * (Mathf.Lerp(.141f, .085f, v) + folds)
+                    .009f + c * (Mathf.Lerp(.148f, .079f, v) + folds - .018f * edge)
                 );
             },
             headPrint,

@@ -235,27 +235,7 @@ public sealed partial class FirstLightQuay
             exterior.Box(V(x, 6.12f, z), V(.56f, 16.05f, .65f), Stucco);
             Block(V(x, 1.5f, z), V(.56f, 4.6f, .65f));
         }
-        for (int floor = 1; floor <= 4; floor++)
-        {
-            float y = floor * 3.45f;
-            exterior.Box(V(-.45f, y - .21f, -.2f), V(12.35f, .47f, 10.60f), Stucco);
-            exterior.Box(V(-.45f, y - .041f, 5.18f), V(12.45f, .095f, .18f), Iron);
-            if (floor == 4)
-                continue;
-            exterior.Box(V(-.55f, y + 1.45f, .04f), V(10.82f, 2.91f, 8.63f), Clay);
-            for (int i = 0; i < 6; i++)
-            {
-                exterior.Box(V(-5.14f + i * 1.77f, y + 1.7f, 4.385f), V(1.54f, 1.68f, .10f), Iron);
-                exterior.Box(
-                    V(-5.14f + i * 1.77f, y + 1.7f, 4.455f),
-                    V(1.39f, 1.51f, .05f),
-                    Celadon
-                );
-            }
-            for (int i = 0; i < 21; i++)
-                exterior.Box(V(-5.6f + i * .15f, y + 1.46f, 4.66f), V(.055f, 2.51f, .15f), Screen);
-            exterior.Bar(V(-6.40f, y + 1.02f, 5.15f), V(5.53f, y + 1.02f, 5.15f), .042f, Brass, 10);
-        }
+        SaltglassArcade(exterior);
         room.Box(Room(-.05f, -.10f, .65f), V(13.0f, .20f, 13.34f), Oak);
         room.Box(Room(-.08f, 3.78f, -.02f), V(13.35f, .31f, 11.86f), Lime);
         var seam = Coat(136, 107, 77, .02f, .35f, 1);
@@ -271,8 +251,6 @@ public sealed partial class FirstLightQuay
             )
                 room.Box(Room(x + .119f, .0034f, z), V(.238f, .0032f, .0045f), seam);
         }
-        for (int j = 0; j < 20; j++)
-            room.Box(Room(-6.2f + j * .65f, 3.585f, -.1f), V(.049f, .10f, 11.13f), Oak);
         Solid(room, Room(-6.48f, 1.78f, -.02f), V(.22f, 3.57f, 11.18f), Lime);
         Solid(room, Room(-.39f, 1.78f, -5.55f), V(12.38f, 3.57f, .22f), Clay);
         Solid(room, Room(5.55f, 1.80f, 1.90f), V(.20f, 3.60f, 7.15f), Lime);
@@ -283,30 +261,7 @@ public sealed partial class FirstLightQuay
         room.Box(Room(-6.32f, .082f, 0), V(.12f, .16f, 10.91f), Walnut);
         room.Box(Room(-.47f, .082f, -5.39f), V(11.94f, .16f, .12f), Walnut);
         room.Box(Room(-.3f, 3.28f, 5.42f), V(12.3f, .59f, .36f), Lime);
-        room.Box(Room(-.40f, .105f, 5.5f), V(12.28f, .21f, .41f), Oak);
-        for (int j = 0; j < 6; j++)
-        {
-            float x = -6.20f + j * 2.33f;
-            room.Box(Room(x, 1.59f, 5.52f), V(.065f, 3.14f, .145f), Ink);
-            if (j < 5)
-                glass.Face(
-                    Room(x + .035f, .19f, 5.52f),
-                    Room(x + 2.295f, .19f, 5.52f),
-                    Room(x + 2.295f, 3.07f, 5.52f),
-                    Room(x + .035f, 3.07f, 5.52f),
-                    Z,
-                    Enamel
-                );
-        }
-        Block(Room(-.40f, 1.5f, 5.56f), V(12.18f, 3.2f, .10f));
-        for (int j = 0; j < 9; j++)
-            room.Bar(
-                Room(-6.33f + j * 1.53f, .02f, 7.15f),
-                Room(-6.33f + j * 1.53f, 1.03f, 7.15f),
-                .027f,
-                Iron
-            );
-        room.Bar(Room(-6.45f, 1.06f, 7.15f), Room(5.92f, 1.06f, 7.15f), .041f, Brass, 12);
+        OpenBalcony(room, glass);
         // Framed survey print and genuine weight-bearing maple picture ledges.
         Poster(room, Room(-6.33f, 1.96f, -.70f), X, 1.90f, 1.32f, 3);
         Poster(room, Room(5.41f, 1.88f, 1.85f), -X, 2.58f, 1.46f, 0);
@@ -315,13 +270,14 @@ public sealed partial class FirstLightQuay
         room.Box(Room(5.37f, 3.43f, 1.97f), V(.08f, .044f, 6.87f), Warm);
         Bedroom(furniture);
         LivingRoom(furniture);
+        BuildResidence(room, furniture);
         Study(furniture);
         Render(exterior, Root, "Saltglass / stacked coastal residences");
         Render(room, Root, "Suite 05 / ash floor, mineral plaster and clerestory");
         Render(furniture, Root, "Suite 05 / bespoke furniture, bedding and personal effects");
         Render(glass, Root, "Seaward laminated glazing", glazing);
         Lamp(Room(-4.95f, 1.72f, -3.65f), new Color(1, .72f, .47f), 5.3f, 2.8f);
-        Lamp(Room(.4f, 2.85f, 4.77f), new Color(.83f, .90f, 1), 8.0f, 3.6f);
+        Lamp(Room(.12f, 2.56f, 4.09f), new Color(.91f, .93f, 1), 6.7f, 1.22f);
         Lamp(Room(3.26f, 1.73f, -3.04f), new Color(1, .77f, .52f), 4.7f, 2.45f);
     }
 
@@ -453,8 +409,8 @@ public sealed partial class FirstLightQuay
             return sofa
                 + V(
                     Mathf.Lerp(-0.04f, .38f, across),
-                    Mathf.Lerp(edge.y, edge.z, across) + .011f + fold * (1 - hanging),
-                    edge.x + fold * hanging
+                    Mathf.Lerp(edge.y, edge.z, across) + .023f + fold * (1 - hanging),
+                    edge.x + fold * hanging - .022f * Mathf.InverseLerp(7, 10, row)
                 );
         }
         for (int i = 0; i < 17; i++)
@@ -473,6 +429,17 @@ public sealed partial class FirstLightQuay
                 StitchedPoint(a, row + 1),
                 row < 10 ? U : -Z,
                 dye
+            );
+        }
+        for (int j = 0; j < 22; j++)
+        {
+            var tip = StitchedPoint((j + .5f) / 22, hem.Length - 1);
+            m.Bar(
+                tip,
+                tip + V(.007f * Mathf.Sin(j), -.044f - .009f * Mathf.Cos(3 * j), -.003f),
+                .004f,
+                j % 4 == 0 ? clayYarn : warp,
+                4
             );
         }
         Block(sofa + U * .52f, V(1.14f, 1.02f, 2.68f));
@@ -524,7 +491,7 @@ public sealed partial class FirstLightQuay
         m.Box(desk + V(-.65f, .94f, -.07f), V(.69f, .045f, .49f), Ink);
         m.Mark(desk + V(-.65f, .967f, -.07f), X * .30f, -Z * .20f, 1, 2, Print);
         Mug(m, desk + V(.91f, .93f, .12f), Cloth);
-        Vessel(m, desk + V(1.14f, .93f, -.20f), .078f, .15f, Celadon);
+        Vessel(m, desk + V(1.14f, .93f, -0.20f), .078f, .15f, Celadon);
         for (int i = 0; i < 5; i++)
             m.Bar(
                 desk + V(1.12f + i * .012f, 1.05f, -.19f),

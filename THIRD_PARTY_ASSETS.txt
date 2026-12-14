@@ -158,3 +158,9 @@ https://github.com/thewh1teagle/kokoro-onnx
 No model weights or synthesis engine are included in the player. The exchange,
 tram, relief notices and textile prints use the credited Barlow type family.
 Citizen outfits, accessories and expressions extend the credited character rigs.
+
+Needle Strait mouth animation
+CMU Pronouncing Dictionary (Carnegie Mellon University), cmudict 1.1.3.
+Offline pronunciation lookup for the existing English caption and dialogue tracks.
+The package contains normalized animation curves. The lexicon and Python package
+are build-time inputs only. Source and license at https://github.com/cmusphinx/cmudict
