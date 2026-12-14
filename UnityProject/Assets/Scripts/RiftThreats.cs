@@ -135,7 +135,7 @@ public sealed partial class SurfaceOperations
         f.nextOmen = f.kind == 2 ? 5 : 7;
         f.cooldown = 1.32f;
         f.view?.Strike();
-        var mouth = f.view != null ? f.view.torso.TransformPoint(new Vector3(0, 0, 1.43f)) : p;
+        var mouth = f.view != null ? f.view.Mouth : p;
         if (f.kind == 0)
         {
             var lunge = Vector3.ProjectOnPlane(point - p, up);

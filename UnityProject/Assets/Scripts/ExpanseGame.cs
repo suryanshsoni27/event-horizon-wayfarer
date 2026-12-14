@@ -660,6 +660,7 @@ public sealed partial class DefenseGame
                         + port.name
                         + (
                             DawnportEnabled && port.key == "HOME" ? " / DAWNPORT"
+                            : DragonAtlas.Nest(port.system, port.index) ? " [DRAGON]"
                             : SurfaceEcology.Civilization(port.key)
                             == SurfaceEcology.Society.Wildlife
                                 ? ""

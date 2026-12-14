@@ -1,4 +1,4 @@
-"""Capture the 96 named Wayfarer planets and the Rift Trials in a Mac player.
+"""Capture the 96 named Wayfarer planets and the Rift Trials or Dragon Realms in a Mac player.
 All video and sound come from the Unity player. Creates chaptered H.264/AAC files.
 """
 
@@ -13,38 +13,42 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / "Build/Wayfarer 0.22.0/Event Horizon.app"
+GAME = ROOT / "Build/Wayfarer 0.23.0/Event Horizon.app"
 OUT = ROOT / "archive/Wayfarer-Rift"
 TABLE = ROOT / "UnityProject/Assets/Resources/PlanetChronicles.json"
 FPS = 24
 
 
-def run_player(game, work, combat, start):
+def run_player(game, work, combat, start, realms=False):
     binary = game.resolve() / "Contents/MacOS/Event Horizon"
     work.mkdir(exist_ok=True, parents=True)
     if any(work.iterdir()):
         raise ValueError(f"Use an empty capture destination: {work}")
     active = (
-        ["--rift-check", "--rift-film"]
-        if combat
-        else [
-            "--atlas-tour",
-            "--planet-index",
-            str(start),
-            "--planet-count",
-            "24",
-            "--shot-frames",
-            "72",
-        ]
+        ["--realm-check", "--realm-film"]
+        if realms
+        else (
+            ["--rift-check", "--rift-film"]
+            if combat
+            else [
+                "--atlas-tour",
+                "--planet-index",
+                str(start),
+                "--planet-count",
+                "24",
+                "--shot-frames",
+                "72",
+            ]
+        )
     )
     args = [
         str(binary),
         "--voyager-qa",
         *active,
         "-screen-width",
-        "1280",
+        "1920" if realms else "1280",
         "-screen-height",
-        "720",
+        "1080" if realms else "720",
         "-screen-fullscreen",
         "0",
         "-logFile",
@@ -61,7 +65,7 @@ def run_player(game, work, combat, start):
         )
 
 
-def inspect(work, combat, start):
+def inspect(work, combat, start, realms=False):
     log = (work / "player.log").read_text(errors="replace")
     if re.search("Exception:|Shader error|Assertion failed", log):
         raise ValueError(f"Inspect {work}/player.log for player errors")
@@ -77,7 +81,23 @@ def inspect(work, combat, start):
     with wave.open(str(frames / "game.wav"), "rb") as mix:
         if abs(total / FPS - mix.getnframes() / mix.getframerate()) > 0.09:
             raise ValueError("Picture and sound are out of sync")
-    if combat:
+    if realms:
+        evidence = json.loads((work / "realm-checks.json").read_text())
+        if not all(evidence.values()) or not all(evidence.get(f"clear_{n}") for n in range(1, 4)):
+            raise ValueError("Dragon realm controller check failed")
+        levels = re.findall(r"REALM_START (\d+) (.+) frame=(\d+)", log)
+        if (
+            [int(a) for a, _, _ in levels] != [1, 2, 3]
+            or [int(c) for _, _, c in levels] != [0, 276, 552]
+            or total != 828
+        ):
+            raise ValueError("Unexpected dragon reel intervals")
+        dragons = ["Briarwing", "Caldera Rex", "Veilfrost"]
+        marks = [
+            (int(frame), f"{world.title()} / {dragons[int(which)-1]}")
+            for which, world, frame in levels
+        ]
+    elif combat:
         if not all(json.loads((work / "rift-checks.json").read_text()).values()):
             raise ValueError("A gameplay check failed")
         marks = [(int(a), b) for a, b in re.findall(r"RIFT_MARK (\d+) (.+)", log)]
@@ -103,18 +123,26 @@ def inspect(work, combat, start):
     return total, marks
 
 
-def encode(work, out, combat, start):
-    total, marks = inspect(work, combat, start)
+def encode(work, out, combat, start, realms=False):
+    total, marks = inspect(work, combat, start, realms)
     name = (
-        "05-Rift-Trials.mp4"
-        if combat
-        else f"{1+start//24:02}-Planet-Atlas-{start+1:02}-{start+24:02}.mp4"
+        "Dragon-Realms.mp4"
+        if realms
+        else (
+            "05-Rift-Trials.mp4"
+            if combat
+            else f"{1+start//24:02}-Planet-Atlas-{start+1:02}-{start+24:02}.mp4"
+        )
     )
     target = out / name
     out.mkdir(exist_ok=True, parents=True)
     txt = (
         ";FFMETADATA1\ntitle=Wayfarer / "
-        + ("Rift Trials" if combat else f"Planet atlas • {start+1} to {start+24}")
+        + (
+            "Dragon Realms"
+            if realms
+            else "Rift Trials" if combat else f"Planet atlas • {start+1} to {start+24}"
+        )
         + "\n"
     )
     for i, (k, title) in enumerate(marks):
@@ -163,9 +191,9 @@ def encode(work, out, combat, start):
                 "-crf",
                 "17",
                 "-maxrate",
-                "4300k" if combat else "3020k",
+                "14000k" if realms else "4300k" if combat else "3020k",
                 "-bufsize",
-                "5600k",
+                "19500k" if realms else "5600k",
                 "-af",
                 f"highpass=f=28,volume=10dB,alimiter=level=false:limit=0.84:latency=true,afade=t=out:st={total/FPS-.4}:d=0.4",
                 "-c:a",
@@ -205,13 +233,14 @@ if __name__ == "__main__":
     ap.add_argument("--game", type=Path, default=GAME)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--work", type=Path, required=True)
-    ap.add_argument("--volume", type=int, choices=range(1, 6), nargs="+", default=[1, 2, 3, 4, 5])
+    ap.add_argument("--volume", type=int, choices=range(1, 7), nargs="+", default=[1, 2, 3, 4, 5])
     ap.add_argument("--encode-only", action="store_true")
     args = ap.parse_args()
     for volume in args.volume:
         start = (volume - 1) * 24
+        realms = volume == 6
         fight = volume == 5
-        work = args.work.resolve() / ("battles" if fight else f"tour{start}")
+        work = args.work.resolve() / ("reel" if realms else "battles" if fight else f"tour{start}")
         if not args.encode_only:
-            run_player(args.game, work, fight, start)
-        encode(work, args.out, fight, start)
+            run_player(args.game, work, fight, start, realms)
+        encode(work, args.out, fight, start, realms)

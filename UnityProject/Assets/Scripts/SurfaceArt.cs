@@ -6,9 +6,10 @@ using UnityEngine.Rendering;
 // Original, reusable surface art. All meshes/materials belong to this game instance.
 public sealed partial class SurfaceArt : IDisposable
 {
-    public sealed class CreatureView
+    public sealed partial class CreatureView
     {
-        public Transform leftCrest,
+        public Transform skull,
+            leftCrest,
             rightCrest;
         public float instinct;
         public Transform root,
@@ -98,20 +99,43 @@ public sealed partial class SurfaceArt : IDisposable
                 Mathf.Sin(time) * 1.5f,
                 collapse * 83
             );
-            if (jaw != null)
-                jaw.localRotation = Quaternion.Euler(
-                    windup * 46 + strike * 21 + 7 + Mathf.Sin(time * 3 + instinct) * 4,
-                    0,
-                    0
+            if (jaw && skull)
+            {
+                float gape =
+                    10 + 34 * windup + strike * 15 + Mathf.Sin(time * 2.8f + instinct) * 3.6f;
+                float beat = time + instinct * 4.3f;
+                float blink = Mathf.Abs(Mathf.Repeat(beat, 4.1f) - 2.05f);
+                jaw.localRotation = Quaternion.Euler(gape, 0, 0);
+                skull.localRotation = Quaternion.Euler(
+                    6 + Mathf.Sin(beat * 1.7f) * 2 - 5 * windup,
+                    Mathf.Sin(beat * 1.21f) * 3.5f * (1 - flare),
+                    2.6f * Mathf.Sin(beat * 1.52f) + hurt * 12
                 );
-            for (int j = 0; j < tail.Count; j++)
-                tail[j].localRotation = Quaternion.Euler(
-                    (species != null && species.biome == SurfaceEcology.Biome.Arid ? 32 : 5)
-                        + windup * 26
-                        - strike * 42,
-                    Mathf.Sin(time * 1.8f - j * .6f) * 9 * (1 - collapse),
-                    0
+                block.SetFloat("_Breath", beat);
+                block.SetFloat("_Gape", gape * Mathf.Deg2Rad);
+                block.SetVector(
+                    "_Pupil",
+                    new Vector4(
+                        .079f * Mathf.Sin(beat * 1.21f),
+                        -.075f + windup * .074f,
+                        dead ? 1 : (1 - flare) * Mathf.Clamp01(1 - blink / .112f),
+                        0
+                    )
                 );
+            }
+            if (fins != null)
+                Swim(time, windup, collapse);
+            else if (wings != null)
+                Soar(time, windup, strike, collapse);
+            else
+                for (int j = 0; j < tail.Count; j++)
+                    tail[j].localRotation = Quaternion.Euler(
+                        (species != null && species.biome == SurfaceEcology.Biome.Arid ? 32 : 5)
+                            + windup * 26
+                            - strike * 42,
+                        Mathf.Sin(time * 1.8f - j * .6f) * 9 * (1 - collapse),
+                        0
+                    );
             for (int j = 0; j < pincers.Count; j++)
                 pincers[j].localRotation = Quaternion.Euler(
                     -windup * 18 + strike * 25,
@@ -141,7 +165,19 @@ public sealed partial class SurfaceArt : IDisposable
                         collapse
                     );
                 Vector3 world = root.TransformPoint(target);
-                if (Contact != null && !dead)
+                if (wings != null && !dead)
+                {
+                    float sign = homes[i].x > 0 ? 1 : -1;
+                    var folded = new Vector3(
+                        sign * .488f,
+                        -.62f + .052f * Mathf.Sin(time * 3 + i * .49f),
+                        homes[i].z - .97f
+                    );
+                    world = root.TransformPoint(Vector3.Lerp(target, folded, flight));
+                    if (Contact != null && flight < 1)
+                        world = Vector3.Lerp(Contact(root.TransformPoint(target)), world, flight);
+                }
+                else if (Contact != null && !dead)
                 {
                     Vector3 grounded = Contact(world);
                     world =
@@ -165,6 +201,8 @@ public sealed partial class SurfaceArt : IDisposable
                     new Vector3(homes[i].x > 0 ? 1 : -1, .15f, .12f)
                 );
                 JointMotion.Solve(root, hips[i], knees[i], feet[i], world, pole, .72f, .83f);
+                if (wings != null)
+                    feet[i].rotation = root.rotation * Quaternion.Euler(flight * 105, 0, 0);
                 KneeFlex = Mathf.Max(
                     KneeFlex,
                     Quaternion.Angle(hips[i].rotation, knees[i].rotation)
@@ -747,7 +785,7 @@ public sealed partial class SurfaceArt : IDisposable
             root,
             PrimitiveType.Cube,
             new Vector3(.075f, .065f, -.06f),
-            new Vector3(.035f, .03f,  .07f),
+            new Vector3(.035f, .03f, .07f),
             metal
         );
         Piece(

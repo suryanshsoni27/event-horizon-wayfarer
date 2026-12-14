@@ -31,7 +31,10 @@ public sealed partial class DefenseGame
                 t.omen = 0;
                 return;
             }
-            source = boss.view.torso.TransformPoint(new Vector3(0, .2f, .7f));
+            source =
+                boss.dragon != null
+                    ? boss.view.Mouth
+                    : boss.view.torso.TransformPoint(new Vector3(0, .2f, .7f));
         }
         t.nextHazard -= dt;
         if (t.nextHazard > 0)

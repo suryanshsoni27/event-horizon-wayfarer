@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Wildlife
+
+Checked in nine original anatomy packs, six additional flying forms built from those packs, a seeded relief field and the URP skin shader. [Source and regeneration](tools/predators/README.md) use local offline tools. Specialist work remains on hand-painted tissue and scars, species-specific muscle deformation, wing contact cleanup and distinct nest environments. The three dragon families share parts with the regional giants.
+
 | In the playable slice | Next production asset |
 |---|---|
 | Thorn Matriarch, Sunbreaker, Glacier Titan and fracture basins | Individually sculpted musculature, corrective joint deformations, weight-shift and collapse performances, and region-specific weathered cliff textures |

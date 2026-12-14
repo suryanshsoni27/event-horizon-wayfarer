@@ -19,6 +19,11 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     [Serializable]
     public sealed class Foe
     {
+        [NonSerialized]
+        public Dragon dragon;
+
+        [NonSerialized]
+        public bool glider;
         public int kind,
             contractId,
             burst;
@@ -593,6 +598,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
 
     internal float HuntSize(Foe f)
     {
+        if (f.dragon != null)
+            return game.RealmBattle ? 3.27f : 2.32f;
         if (Species(f).humanoid)
             return 1;
         if (f.kind == 2)
@@ -608,7 +615,11 @@ public sealed partial class SurfaceOperations : MonoBehaviour
 
     void CreateView(Foe f)
     {
-        f.view = art.Creature(root, Species(f));
+        EquipDragon(f);
+        f.view = art.Creature(root, Species(f), f.dragon != null, f.glider);
+        if (f.dragon != null || f.glider)
+            f.view.AdaptToNest((int)Planet.body.seed);
+        f.view.root.name = CreatureName(f);
         f.view.instinct = Mathf.Repeat(
             (Planet.story?.Seed ?? 0) % 97 * 0.0103f + f.kind * 0.12f + f.maxHp * 0.0007f,
             1
@@ -693,6 +704,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         Sync();
         if (Current == null)
             return;
+        var eye = camera.transform.position;
+        float lens = Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad) * 1.732f;
+        foreach (var f in Current.foes)
+            f.view?.SelectDetail(eye, lens);
         // Visuals follow aim even during pause; all encounter and weapon timers use gameplay time.
         Vector3 up = Up(ground.Focus);
         Vector3 aim =
@@ -891,11 +906,11 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         {
             f.rewarded = true;
             game.GroundReward(f.kind == 2 ? 500 : 75, f.kind == 2 ? 4 : 1);
-            Drop(World(f));
+            Drop(f.dragon == null && !f.glider ? World(f) : GroundPoint(World(f), 1.15f));
         }
         if (f.kind == 2)
             game.GroundNotice(
-                Species(f).name
+                CreatureName(f)
                     + (
                         Inhabited
                             ? " DEFEATED / recover the command cipher"
@@ -1182,7 +1197,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             {
                 Current.bossSpawned = true;
                 game.GroundNotice(
-                    Species(boss).name
+                    CreatureName(boss)
                         + (
                             Inhabited
                                 ? " / armored security commander / use cover and Q pulse"
@@ -1236,6 +1251,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 f.deadAge += dt;
                 if (f.view != null)
                 {
+                    if (f.dragon != null || f.glider)
+                        SettleDragon(f, dt);
                     f.view.Animate(Current.age, 0, 0, 0, true);
                     if (f.deadAge > 5)
                     {
@@ -1255,6 +1272,16 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             f.cooldown -= dt;
             f.nextOmen = Mathf.Max(0, f.nextOmen - dt);
             Vector3 target = ground.Focus;
+            if (f.dragon != null && f.view != null)
+            {
+                DragonStep(f, target, dt);
+                continue;
+            }
+            if (f.glider && f.view != null)
+            {
+                SentryStep(f, target, dt);
+                continue;
+            }
             bool relayAttack = f.relayTarget && Current.defending;
             if (relayAttack)
                 target = World(relay) + up * 1.15f;
@@ -1677,7 +1704,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                     f.kind == 2 ? new Color(1, .46f, .16f) : new Color(.8f, .15f, .31f)
                 );
                 if (f.kind == 2 || Vector3.Distance(World(f), ground.Focus) < 28)
-                    GUI.Label(new Rect(x - 140, y - 31, 320, 30), Species(f).name, small);
+                    GUI.Label(new Rect(x - 140, y - 31, 320, 30), CreatureName(f), small);
             }
         Color cross = hitMark > 0 ? new Color(1, .5f, .12f) : new Color(.55f, 1, 1, .85f);
         float gap = 6 + recoil * 5;

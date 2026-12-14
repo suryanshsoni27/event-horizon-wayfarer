@@ -21,7 +21,9 @@ public sealed partial class DefenseGame
         VBox(new Rect(40, 31, 4, 99), fieldAmber);
         FlightText(
             new Rect(61, 41, 358, 32),
-            "RIFT    /    0" + (t.round + 1) + "    " + t.name,
+            t.realm > 0
+                ? $"REALM    /    {t.realm:00}    {t.name}"
+                : "RIFT    /    0" + (t.round + 1) + "    " + t.name,
             20,
             fieldAmber,
             true
@@ -37,18 +39,23 @@ public sealed partial class DefenseGame
                 ? t.vessel.index == 0
                     ? "THE ARK"
                     : "ESCORT  0" + t.vessel.index
-                : surface.Species(foe).name;
+                : surface.CreatureName(foe);
+            var dragon = t.Orbit ? null : foe.dragon;
             bool tell = !t.Orbit && (foe.omen > 0 || foe.attacking);
             VBox(new Rect(1013, 31, 545, 87), bg);
             FlightText(new Rect(1033, 44, 320, 37), enemy, 25, fieldIvory, true);
             FlightText(
                 new Rect(1361, 44, 174, 37),
-                tell ? "DODGE" : t.foeCount + "    IN RANGE",
+                tell ? (dragon != null ? "DIVE" : "DODGE")
+                    : dragon != null ? (dragon.height > .9f ? "AIRBORNE" : "GROUNDED")
+                    : t.foeCount + "    IN RANGE",
                 20,
                 tell ? hot : fieldIce,
                 true,
                 TextAnchor.MiddleRight
             );
+            if (voyagerQA && t.Orbit && Event.current.type == EventType.Repaint)
+                orbitalHudPainted = true;
             VBox(new Rect(1033, 88, 501, 8), new Color(.27f, .18f, .19f));
             VBox(new Rect(1033, 88, 501 * Mathf.Clamp01(fraction), 8), tell ? fieldAmber : hot);
             if (tell)
@@ -131,6 +138,7 @@ public sealed partial class DefenseGame
         VBox(new Rect(381, 317, 838, 3), fieldAmber);
         string title =
             paused ? "Flight suspended"
+            : t.realm > 0 && t.victory ? "Realm " + t.realm + " cleared"
             : t.victory ? (t.Orbit ? "The Ark has fallen" : "Hunt complete")
             : "Signal lost";
         FlightText(
@@ -154,6 +162,32 @@ public sealed partial class DefenseGame
             false,
             TextAnchor.MiddleCenter
         );
+        if (t.realm > 0 && t.victory && !paused)
+        {
+            FlightText(
+                new Rect(398, 479, 800, 41),
+                PadMode
+                    ? "Cross   Start with 69% flux       Triangle   +23% direct damage"
+                    : "Enter   Start with 69% flux       T   +23% direct damage",
+                22,
+                fieldIvory,
+                true,
+                TextAnchor.MiddleCenter
+            );
+            FlightText(
+                new Rect(398, 525, 800, 36),
+                (PadMode ? "Circle" : "Backspace")
+                    + "   Main menu     /     Next   "
+                    + ports[RealmIndex(t.realm + 1)].name
+                    + "    /    Best   "
+                    + BestRealm,
+                19,
+                fieldAmber,
+                true,
+                TextAnchor.MiddleCenter
+            );
+            return;
+        }
         string action =
             paused ? "Resume"
             : t.victory ? (t.Orbit ? "New run" : "Continue")

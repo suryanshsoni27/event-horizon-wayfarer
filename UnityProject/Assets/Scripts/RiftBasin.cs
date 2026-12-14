@@ -26,11 +26,11 @@ internal sealed class RiftBasin : IDisposable
 
     static Vector3 Ray(float a) => V(Mathf.Cos(a), 0, Mathf.Sin(a));
 
-    public RiftBasin(StoryLanding landing, Vector3 planet, int field)
+    public RiftBasin(StoryLanding landing, Vector3 planet, int field, int realm = 0)
     {
         site = landing;
         region = field;
-        rand = new System.Random(1407 + region * 311);
+        rand = new System.Random(1407 + region * 311 + realm * 173);
         origin = site.Point(new Vector2(0, -5));
         root = new GameObject(
             "Hunt / " + new[] { "Talon Vale", "Cinder fracture", "Mirror rime" }[region]
@@ -169,7 +169,7 @@ internal sealed class RiftBasin : IDisposable
         for (int j = 0; j < sides; j++)
         {
             float a = j * 6.283185f / sides;
-            float r = Range(.79f, 1.26f),
+            float r = Range(0.79f, 1.26f),
                 head = Mathf.Pow(Mathf.Abs(Mathf.Sin(a * .5f)), 1.64f);
             var d = (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * r;
             for (int layer = 0; layer < 6; layer++)

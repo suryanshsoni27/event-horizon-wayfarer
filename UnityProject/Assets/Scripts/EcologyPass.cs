@@ -391,7 +391,7 @@ public sealed partial class DefenseGame
         Destroy(dark);
         Destroy(lit);
         checks["nine_distinct_species_are_spawned"] = ids.Count == 9 && meshes.Count == 9;
-        var chitin = new Material(Shader.Find("Orbit/XenoChitin"));
+        var chitin = new Material(Resources.Load<Shader>("PredatorSkin"));
         checks["creature_pbr_depth_and_dissolve_shadows_supported"] =
             chitin.shader.isSupported
             && chitin.FindPass("DepthOnly") >= 0

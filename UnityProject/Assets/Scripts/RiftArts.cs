@@ -61,7 +61,7 @@ public sealed partial class DefenseGame
         else
         {
             var f = rift.mark;
-            surface.Damage(f, damage);
+            surface.Damage(f, rift.empowered ? damage * 1.23f : damage);
             if (!f.dead && stagger > 0)
             {
                 f.stun = stagger;

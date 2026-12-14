@@ -49,6 +49,8 @@ public sealed partial class DefenseGame
         return state;
     }
 
+    bool orbitalHudPainted;
+
     IEnumerator RiftChecks()
     {
         yield return new WaitForSecondsRealtime(.46f);
@@ -70,6 +72,14 @@ public sealed partial class DefenseGame
             FinishWorldChecks(checks, pad);
             yield break;
         }
+        orbitalHudPainted = false;
+        bool cleanLog = true;
+        void OnLog(string message, string trace, LogType type)
+        {
+            if (type == LogType.Exception || type == LogType.Assert || type == LogType.Error)
+                cleanLog = false;
+        }
+        Application.logMessageReceived += OnLog;
         var frozen = rift.age;
         RescueButton(pad, GamepadButton.Start);
         PadFeed(pad, default, .05f);
@@ -190,6 +200,9 @@ public sealed partial class DefenseGame
         if (rift != null && rift.finished)
             RescueButton(pad, GamepadButton.East);
         checks["back_home"] = !InTrial && voyagerPanel == VoyagerPanel.Home;
+        Application.logMessageReceived -= OnLog;
+        checks["orbital_target_hud_drawn"] = orbitalHudPainted;
+        checks["no_runtime_errors"] = cleanLog;
         SaveChecks("rift-checks.json", checks);
         if (film)
             EndFieldFilm(!checks.ContainsValue(false));

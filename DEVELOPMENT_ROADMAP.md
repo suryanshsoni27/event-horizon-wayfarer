@@ -1,5 +1,9 @@
 # Development roadmap
 
+## After Dragon Realms
+
+First profile the new close views on an idle M4 and bring down long frames. Then test a physical DualSense through a late, crowded hunt. Add distinct nesting landmarks and attack patterns for later circuits. Review wing intersections near steep ridges and crowding during recovery.
+
 | Priority | Playable milestone | Acceptance condition |
 |---|---|---|
 | Local v0.22 | Rift Trials and field atlas | Three two-wave hunts, an orbital finale, loss and retry, four planet volumes and one battle film |

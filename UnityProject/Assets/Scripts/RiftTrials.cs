@@ -10,6 +10,9 @@ public sealed partial class DefenseGame
     // staged trial into one of the pilot's three campaign slots.
     sealed class Trial
     {
+        public int realm;
+        public bool empowered,
+            reinforced;
         public int round,
             wave,
             selected,
@@ -58,19 +61,22 @@ public sealed partial class DefenseGame
     RiftBasin basin;
     RiftCourier courier;
     bool InTrial => rift != null;
+    internal bool RealmBattle => rift != null && rift.realm > 0;
     internal bool ArenaBattle => InTrial && !rift.Orbit;
     Vector3 PilotPoint => GroundActive ? expedition.Focus : Pos(player);
     Vector3 LockPoint =>
         rift.Orbit ? Pos(rift.vessel.state) : surface.Thorax(rift.mark) + rift.up * .12f;
 
-    void StartTrial(int round = 0)
+    void StartTrial(int round = 0, int realm = 0, bool empowered = false)
     {
         int ownedSlot = slotSelection;
         NewCampaign(ownedSlot, 0, true);
         rift = new Trial
         {
-            round = round,
-            flux = 18,
+            round = realm > 0 ? (realm - 1) % 3 : round,
+            realm = realm,
+            empowered = empowered,
+            flux = realm > 1 && !empowered ? 69 : 18,
             up = Vector3.up,
         };
         var t = rift;
@@ -145,11 +151,14 @@ public sealed partial class DefenseGame
         }
         else
         {
-            var port = ports[
-                t.round == 0 ? 12
-                : t.round == 1 ? 1
-                : 2
-            ];
+            var port =
+                t.realm > 0
+                    ? ports[RealmIndex(t.realm)]
+                    : ports[
+                        t.round == 0 ? 12
+                        : t.round == 1 ? 1
+                        : 2
+                    ];
             LandAtArchive(port);
             var site = storyStation.Planet.storySite;
             t.up = site.Up;
@@ -163,15 +172,22 @@ public sealed partial class DefenseGame
             storyStation.Root.gameObject.SetActive(false);
             foreach (var buddy in expedition.Companions)
                 buddy.gameObject.SetActive(false);
-            basin = new RiftBasin(site, surface.Planet.body.P, t.round);
+            basin = new RiftBasin(site, surface.Planet.body.P, t.round, t.realm);
             SpawnWave(t);
             t.name = port.name;
-            t.title = t.round switch
-            {
-                0 => "The thorn court",
-                1 => "Under the glass",
-                _ => "Frost in the lungs",
-            };
+            t.title =
+                t.realm > 0
+                    ? (
+                        t.empowered ? "Fury pact"
+                        : t.realm > 1 ? "Surge pact"
+                        : "Roost of thorns"
+                    )
+                    : t.round switch
+                    {
+                        0 => "The thorn court",
+                        1 => "Under the glass",
+                        _ => "Frost in the lungs",
+                    };
         }
         health = HullMaximum;
         invulnerable = 1.1f;
@@ -183,6 +199,11 @@ public sealed partial class DefenseGame
 
     void SpawnWave(Trial t)
     {
+        if (t.realm > 0)
+        {
+            BeginRoost(t);
+            return;
+        }
         t.wave++;
         var side = Vector3.Cross(t.up, t.forward);
         void Spawn(int kind, float x, float z)
@@ -307,11 +328,27 @@ public sealed partial class DefenseGame
             LeaveTrial();
             return true;
         }
+        if (
+            !paused
+            && t.finished
+            && t.victory
+            && t.realm > 0
+            && (PadDown(Key.Triangle) || GameKeyDown(KeyCode.T))
+        )
+        {
+            StartTrial(realm: t.realm + 1, empowered: true);
+            return true;
+        }
         if (paused || t.finished)
         {
             if (PadDown(Key.Cross) || GameKeyDown(KeyCode.Return))
             {
-                if (t.finished)
+                if (t.finished && t.realm > 0)
+                    StartTrial(
+                        realm: t.victory ? t.realm + 1 : t.realm,
+                        empowered: !t.victory && t.empowered
+                    );
+                else if (t.finished)
                     StartTrial(t.victory ? (t.round + 1) % 4 : t.round);
                 else
                 {
@@ -353,6 +390,8 @@ public sealed partial class DefenseGame
         );
         var walk = side * move.x + t.look * move.y;
         TrialActions(t, dt, walk);
+        if (t.realm > 0)
+            Reinforce(t);
         TrialHazards(t, dt);
         Vector3 boundary = Vector3.ProjectOnPlane(t.center - PilotPoint, t.up);
         float limit = t.Orbit ? 260 : 17;
@@ -406,7 +445,12 @@ public sealed partial class DefenseGame
             {
                 accumulator -= .01f;
                 expedition.FootStep(.01f);
-                if (t.mark != null && t.mark.kind == 2 && !t.mark.dead)
+                if (
+                    t.mark != null
+                    && t.mark.kind == 2
+                    && !t.mark.dead
+                    && (t.mark.dragon == null || t.mark.dragon.height < 1)
+                )
                 {
                     var center = surface.World(t.mark);
                     var away = Vector3.ProjectOnPlane(expedition.Focus - center, t.up);
@@ -439,6 +483,8 @@ public sealed partial class DefenseGame
                 {
                     t.finished = true;
                     t.victory = true;
+                    if (t.realm > 0)
+                        RecordRealm(t.realm);
                 }
             }
         }

@@ -179,7 +179,9 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--rift-check") >= 0 ? RiftChecks()
+                Array.IndexOf(args, "--realm-sweep") >= 0 ? RealmSweep()
+                : Array.IndexOf(args, "--realm-check") >= 0 ? DragonChecks()
+                : Array.IndexOf(args, "--rift-check") >= 0 ? RiftChecks()
                 : Array.IndexOf(args, "--atlas-tour") >= 0 ? FieldAtlas()
                 : Array.IndexOf(args, "--sunward-qa") >= 0 ? SunwardChecks()
                 : Array.IndexOf(args, "--suit-qa") >= 0 ? SuitChecks()

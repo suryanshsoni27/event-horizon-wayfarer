@@ -1,0 +1,584 @@
+{
+  "version": "0.23.0",
+  "date": "2026-12-14",
+  "reference": "e2191e1",
+  "platform": "Mac arm64, Unity 6000.6.10f1, Apple M4, Metal",
+  "notes": [
+    "The player sweep visits the 30 nests and two repeat stops. Controller inputs clear the first three fights. No physical gamepad was tested.",
+    "The orbital HUD fix was verified with fresh Rift, Dragon Realms, sweep and general runs. Cinematic art, ecology, Unity tests, film and timing are from the same content before the orbital label fix.",
+    "The six staged Ultra views ran with five older player instances open. No idle baseline or GPU timings. Each view includes 90 warmup and 360 timed frames."
+  ],
+  "playerChecksPassed": 151,
+  "editorPasses": {
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "player": {
+    "rift-checks": {
+      "menu_entry": true,
+      "pause_freezes": true,
+      "trial_loss": true,
+      "clean_retry": true,
+      "round_0": true,
+      "patterns_0": true,
+      "plasma_0": true,
+      "giant_0": true,
+      "round_1": true,
+      "patterns_1": true,
+      "plasma_1": true,
+      "giant_1": true,
+      "round_2": true,
+      "patterns_2": true,
+      "plasma_2": true,
+      "giant_2": true,
+      "round_3": true,
+      "patterns_3": true,
+      "plasma_3": true,
+      "all_seven_actions": true,
+      "reversal": true,
+      "slot_protection": true,
+      "back_home": true,
+      "orbital_target_hud_drawn": true,
+      "no_runtime_errors": true
+    },
+    "realm-checks": {
+      "thirty_wild_worlds_each_circuit": true,
+      "controller_starts_realm": true,
+      "freeze": true,
+      "knockout": true,
+      "retry_same_roost": true,
+      "world_1": true,
+      "real_flight_1": true,
+      "dive_lands_1": true,
+      "nest_guard_1": true,
+      "clear_1": true,
+      "world_2": true,
+      "pact_2": true,
+      "real_flight_2": true,
+      "dive_lands_2": true,
+      "nest_guard_2": true,
+      "clear_2": true,
+      "world_3": true,
+      "pact_3": true,
+      "real_flight_3": true,
+      "dive_lands_3": true,
+      "nest_guard_3": true,
+      "clear_3": true,
+      "return_home": true,
+      "record_isolation": true
+    },
+    "roosts": {
+      "sentry_lod_7": true,
+      "sentry_lod_8": true,
+      "sentry_lod_9": true,
+      "all_thirty_instantiated": true,
+      "formation": true,
+      "ray_escorts": true,
+      "all_fly": true,
+      "camera_ground_clearance": true,
+      "stagger_lands": true,
+      "expedition_dragon": true,
+      "restored_flight": true
+    },
+    "ecology-runtime-checks": {
+      "native_planet_has_correct_ecology_temperate": true,
+      "vegetation_matches_climate_temperate": true,
+      "combined_ecology_mesh_has_bounded_geometry_temperate": true,
+      "actual_spawn_uses_destination_species_temperate": true,
+      "species_geometry_and_normals_are_finite_temperate": true,
+      "species_have_grounded_articulated_animation_temperate": true,
+      "checkpoint_retains_hurt_species_and_contract_temperate": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_temperate": true,
+      "actual_load_recreates_same_planet_species_temperate": true,
+      "species_survives_floating_origin_temperate": true,
+      "biome_melee_windup_deals_damage_temperate": true,
+      "biome_telegraph_can_be_dodged_temperate": true,
+      "biome_ranged_windup_launches_native_projectile_temperate": true,
+      "native_species_motion_executes_temperate": true,
+      "native_planet_has_correct_ecology_arid": true,
+      "vegetation_matches_climate_arid": true,
+      "combined_ecology_mesh_has_bounded_geometry_arid": true,
+      "actual_spawn_uses_destination_species_arid": true,
+      "species_geometry_and_normals_are_finite_arid": true,
+      "species_have_grounded_articulated_animation_arid": true,
+      "checkpoint_retains_hurt_species_and_contract_arid": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_arid": true,
+      "actual_load_recreates_same_planet_species_arid": true,
+      "species_survives_floating_origin_arid": true,
+      "biome_melee_windup_deals_damage_arid": true,
+      "biome_telegraph_can_be_dodged_arid": true,
+      "biome_ranged_windup_launches_native_projectile_arid": true,
+      "native_species_motion_executes_arid": true,
+      "native_planet_has_correct_ecology_frozen": true,
+      "vegetation_matches_climate_frozen": true,
+      "combined_ecology_mesh_has_bounded_geometry_frozen": true,
+      "actual_spawn_uses_destination_species_frozen": true,
+      "species_geometry_and_normals_are_finite_frozen": true,
+      "species_have_grounded_articulated_animation_frozen": true,
+      "checkpoint_retains_hurt_species_and_contract_frozen": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_frozen": true,
+      "actual_load_recreates_same_planet_species_frozen": true,
+      "species_survives_floating_origin_frozen": true,
+      "biome_melee_windup_deals_damage_frozen": true,
+      "biome_telegraph_can_be_dodged_frozen": true,
+      "biome_ranged_windup_launches_native_projectile_frozen": true,
+      "native_species_motion_executes_frozen": true,
+      "packaged_renderer_has_postprocessing_resources": true,
+      "contact_occlusion_follows_actual_quality_setting": true,
+      "color_grading_changes_actual_rendered_pixels": true,
+      "nine_distinct_species_are_spawned": true,
+      "creature_pbr_depth_and_dissolve_shadows_supported": true,
+      "climate_rock_shader_has_supported_depth_and_shadows": true,
+      "qa_preserves_private_checkpoint": true
+    },
+    "cinematic-art-runtime-checks": {
+      "landscape_is_anchored_to_live_planet_temperate": true,
+      "scenery_surface_normals_face_the_visible_side_temperate": true,
+      "landscape_geometry_and_contacts_are_bounded_temperate": true,
+      "creature_has_continuous_body_and_head_surface_temperate": true,
+      "uvs_and_normals_match_actual_mesh_winding_temperate": true,
+      "generated_skin_art_is_bound_to_actual_encounters_temperate": true,
+      "native_crew_contact_rejects_solid_landmark_temperate": true,
+      "camera_clearance_uses_same_landmark_envelope_temperate": true,
+      "scenery_rebuild_preserves_planet_relative_placement_temperate": true,
+      "review_camera_has_clear_sight_to_creature_temperate": true,
+      "material_art_changes_rendered_creature_pixels_temperate": true,
+      "large_scenery_survives_origin_rebase_temperate": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_temperate": true,
+      "landscape_is_anchored_to_live_planet_arid": true,
+      "scenery_surface_normals_face_the_visible_side_arid": true,
+      "landscape_geometry_and_contacts_are_bounded_arid": true,
+      "creature_has_continuous_body_and_head_surface_arid": true,
+      "uvs_and_normals_match_actual_mesh_winding_arid": true,
+      "generated_skin_art_is_bound_to_actual_encounters_arid": true,
+      "native_crew_contact_rejects_solid_landmark_arid": true,
+      "camera_clearance_uses_same_landmark_envelope_arid": true,
+      "scenery_rebuild_preserves_planet_relative_placement_arid": true,
+      "review_camera_has_clear_sight_to_creature_arid": true,
+      "material_art_changes_rendered_creature_pixels_arid": true,
+      "large_scenery_survives_origin_rebase_arid": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_arid": true,
+      "landscape_is_anchored_to_live_planet_frozen": true,
+      "scenery_surface_normals_face_the_visible_side_frozen": true,
+      "landscape_geometry_and_contacts_are_bounded_frozen": true,
+      "creature_has_continuous_body_and_head_surface_frozen": true,
+      "uvs_and_normals_match_actual_mesh_winding_frozen": true,
+      "generated_skin_art_is_bound_to_actual_encounters_frozen": true,
+      "native_crew_contact_rejects_solid_landmark_frozen": true,
+      "camera_clearance_uses_same_landmark_envelope_frozen": true,
+      "scenery_rebuild_preserves_planet_relative_placement_frozen": true,
+      "review_camera_has_clear_sight_to_creature_frozen": true,
+      "material_art_changes_rendered_creature_pixels_frozen": true,
+      "large_scenery_survives_origin_rebase_frozen": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_frozen": true,
+      "packaged_art_has_mipmaps_xeno_scutes_v1": true,
+      "packaged_art_has_mipmaps_alien_bark_v1": true,
+      "packaged_art_has_mipmaps_alien_leaf_v1": true
+    }
+  },
+  "generalVoyager": {
+    "total": 87,
+    "passed": 86,
+    "unchangedFailures": [
+      "large_flagship_has_a_matching_weapon_hit_area"
+    ],
+    "sameAsReference": true
+  },
+  "matchedRoundResults": [
+    "RIFT_END round=0 duration=19.20833 hp=91 attacks=127 dmg=1099 win=True counter=2 high=11248",
+    "RIFT_END round=1 duration=21.12497 hp=95 attacks=127 dmg=1530 win=True counter=2 high=17900",
+    "RIFT_END round=2 duration=22.49995 hp=71 attacks=127 dmg=1721 win=True counter=3 high=15904",
+    "RIFT_END round=3 duration=22.49995 hp=185 attacks=127 dmg=1819 win=True counter=0 high=5388"
+  ],
+  "realmSweep": [
+    "S6P0",
+    "S4P1",
+    "S5P2",
+    "S27P0",
+    "S25P1",
+    "S26P2",
+    "S18P0",
+    "S16P1",
+    "S17P2",
+    "S9P0",
+    "S7P1",
+    "S8P2",
+    "S30P0",
+    "S28P1",
+    "S29P2",
+    "S21P0",
+    "S19P1",
+    "S20P2",
+    "S12P0",
+    "S10P1",
+    "S11P2",
+    "S3P0",
+    "S1P1",
+    "S2P2",
+    "S24P0",
+    "S22P1",
+    "S23P2",
+    "S15P0",
+    "S13P1",
+    "S14P2",
+    "S15P0",
+    "S13P1"
+  ],
+  "matchedControllerSamples": [
+    "hunt0-0291",
+    "hunt1-0327",
+    "hunt2-0363"
+  ],
+  "triangles": {
+    "0": {
+      "ground": {
+        "near": 117730,
+        "far": 39266
+      }
+    },
+    "1": {
+      "ground": {
+        "near": 135068,
+        "far": 43420
+      },
+      "ray": {
+        "near": 77184,
+        "far": 24708
+      }
+    },
+    "2": {
+      "ground": {
+        "near": 170136,
+        "far": 64956
+      },
+      "dragon": {
+        "near": 182728,
+        "far": 67828
+      }
+    },
+    "3": {
+      "ground": {
+        "near": 140164,
+        "far": 44776
+      }
+    },
+    "4": {
+      "ground": {
+        "near": 122288,
+        "far": 40368
+      },
+      "ray": {
+        "near": 75568,
+        "far": 24292
+      }
+    },
+    "5": {
+      "ground": {
+        "near": 165152,
+        "far": 63836
+      },
+      "dragon": {
+        "near": 179064,
+        "far": 66900
+      }
+    },
+    "6": {
+      "ground": {
+        "near": 104900,
+        "far": 36232
+      }
+    },
+    "7": {
+      "ground": {
+        "near": 105840,
+        "far": 36388
+      },
+      "ray": {
+        "near": 73360,
+        "far": 23780
+      }
+    },
+    "8": {
+      "ground": {
+        "near": 140056,
+        "far": 57712
+      },
+      "dragon": {
+        "near": 178476,
+        "far": 66708
+      }
+    }
+  },
+  "performance": {
+    "0.22.0": {
+      "unity": "6000.6.10f1",
+      "device": "Mac16,10",
+      "processor": "Apple M4",
+      "graphics": "Apple M4",
+      "quality": "Ultra",
+      "antiAliasing": "SubpixelMorphologicalAntiAliasing",
+      "renderScale": 1.0,
+      "width": 1920,
+      "height": 1080,
+      "targetFps": 60,
+      "staged": true,
+      "captureDisabled": true,
+      "phases": [
+        {
+          "name": "cinematic-landscape-0",
+          "frames": 360,
+          "averageMs": 41.43584060668945,
+          "p95Ms": 100.1035385131836,
+          "p99Ms": 116.81495666503906,
+          "minimumFps": 6.691542625427246,
+          "allocatedMemory": 308752820,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-0",
+          "frames": 360,
+          "averageMs": 41.712100982666016,
+          "p95Ms": 99.91162872314453,
+          "p99Ms": 133.35733032226562,
+          "minimumFps": 6.007787704467773,
+          "allocatedMemory": 308883655,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-landscape-1",
+          "frames": 360,
+          "averageMs": 43.93600082397461,
+          "p95Ms": 116.26432800292969,
+          "p99Ms": 133.33033752441406,
+          "minimumFps": 7.495385646820068,
+          "allocatedMemory": 284111284,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-1",
+          "frames": 360,
+          "averageMs": 40.695899963378906,
+          "p95Ms": 99.39387512207031,
+          "p99Ms": 116.66041564941406,
+          "minimumFps": 7.498952388763428,
+          "allocatedMemory": 284569799,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-landscape-2",
+          "frames": 360,
+          "averageMs": 41.89998245239258,
+          "p95Ms": 100.3793716430664,
+          "p99Ms": 132.77137756347656,
+          "minimumFps": 7.4602203369140625,
+          "allocatedMemory": 289485236,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-2",
+          "frames": 360,
+          "averageMs": 35.50922775268555,
+          "p95Ms": 83.07125091552734,
+          "p99Ms": 99.99163055419922,
+          "minimumFps": 8.569430351257324,
+          "allocatedMemory": 289681607,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        }
+      ]
+    },
+    "0.23.0": {
+      "unity": "6000.6.10f1",
+      "device": "Mac16,10",
+      "processor": "Apple M4",
+      "graphics": "Apple M4",
+      "quality": "Ultra",
+      "antiAliasing": "SubpixelMorphologicalAntiAliasing",
+      "renderScale": 1.0,
+      "width": 1920,
+      "height": 1080,
+      "targetFps": 60,
+      "staged": true,
+      "captureDisabled": true,
+      "phases": [
+        {
+          "name": "cinematic-landscape-0",
+          "frames": 360,
+          "averageMs": 42.54726028442383,
+          "p95Ms": 116.08100128173828,
+          "p99Ms": 133.34986877441406,
+          "minimumFps": 6.66452169418335,
+          "allocatedMemory": 333394356,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-0",
+          "frames": 360,
+          "averageMs": 45.36881637573242,
+          "p95Ms": 116.09412384033203,
+          "p99Ms": 132.54266357421875,
+          "minimumFps": 7.507742404937744,
+          "allocatedMemory": 333590727,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-landscape-1",
+          "frames": 360,
+          "averageMs": 43.28873825073242,
+          "p95Ms": 99.78470611572266,
+          "p99Ms": 117.02362823486328,
+          "minimumFps": 6.689062118530273,
+          "allocatedMemory": 324874676,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-1",
+          "frames": 360,
+          "averageMs": 43.56723403930664,
+          "p95Ms": 100.3499526977539,
+          "p99Ms": 132.98175048828125,
+          "minimumFps": 7.498673439025879,
+          "allocatedMemory": 325267655,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-landscape-2",
+          "frames": 360,
+          "averageMs": 43.332611083984375,
+          "p95Ms": 100.09687042236328,
+          "p99Ms": 133.3329620361328,
+          "minimumFps": 6.690505027770996,
+          "allocatedMemory": 344404404,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        },
+        {
+          "name": "cinematic-guardian-2",
+          "frames": 360,
+          "averageMs": 39.535865783691406,
+          "p95Ms": 99.9471664428711,
+          "p99Ms": 116.86021423339844,
+          "minimumFps": 7.500675201416016,
+          "allocatedMemory": 345190599,
+          "gpuMs": 0.0,
+          "gpuTimingAvailable": false
+        }
+      ]
+    }
+  },
+  "reels": [
+    {
+      "file": "Dragon-Realms-Mobile.mp4",
+      "sha256": "01a6ef3b7422621f53026a94153ed62dabe515c0e89a3884cc82ac521846f15b",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "duration": "34.500000",
+          "nb_frames": "828"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "34.517000",
+          "nb_frames": "1619"
+        },
+        {
+          "codec_name": "bin_data",
+          "duration": "34.500000",
+          "nb_frames": "3"
+        }
+      ],
+      "chapters": [
+        {
+          "start_time": "0.000000",
+          "end_time": "11.500000",
+          "tags": {
+            "title": "Lanthe / Briarwing"
+          }
+        },
+        {
+          "start_time": "11.500000",
+          "end_time": "23.000000",
+          "tags": {
+            "title": "Tarnis / Caldera Rex"
+          }
+        },
+        {
+          "start_time": "23.000000",
+          "end_time": "34.500000",
+          "tags": {
+            "title": "Paleweft / Veilfrost"
+          }
+        }
+      ],
+      "format": {
+        "duration": "34.517000",
+        "size": "13412019"
+      }
+    },
+    {
+      "file": "Dragon-Realms.mp4",
+      "sha256": "3c347b714d62f5cb12c7232a07134d639036a528d8b2eeee6448db8f983763d2",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "duration": "34.500000",
+          "nb_frames": "828"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "34.500000",
+          "nb_frames": "1619"
+        },
+        {
+          "codec_name": "bin_data",
+          "duration": "34.500000",
+          "nb_frames": "3"
+        }
+      ],
+      "chapters": [
+        {
+          "start_time": "0.000000",
+          "end_time": "11.500000",
+          "tags": {
+            "title": "Lanthe / Briarwing"
+          }
+        },
+        {
+          "start_time": "11.500000",
+          "end_time": "23.000000",
+          "tags": {
+            "title": "Tarnis / Caldera Rex"
+          }
+        },
+        {
+          "start_time": "23.000000",
+          "end_time": "34.500000",
+          "tags": {
+            "title": "Paleweft / Veilfrost"
+          }
+        }
+      ],
+      "format": {
+        "duration": "34.500000",
+        "size": "61975725"
+      }
+    }
+  ]
+}

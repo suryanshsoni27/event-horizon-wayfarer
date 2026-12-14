@@ -1,0 +1,275 @@
+Shader "Orbit/PredatorSkin"
+{
+    Properties
+    {
+        _Relief ("Scute relief", 2D) = "gray" {}
+        _Brood ("Individual", Float) = 0
+        _Hurt ("Hit", Float) = 0
+        _Dissolve ("Dissolve", Float) = 0
+        _Flare ("Agitation", Float) = 0
+        _Breath ("Clock", Float) = 0
+        _Gape ("Mandible angle", Float) = 0
+        _Camber ("Wing flex", Float) = 0
+        _Pupil ("Pupil tracking and lid", Vector) = (0, 0, 0, 0)
+        _Morph ("Strain", Vector) = (1, 1, 1, 0)
+    }
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        float _Brood, _Hurt, _Dissolve, _Flare, _Breath, _Gape;
+        float4 _Pupil, _Morph;
+        float _Camber;
+    CBUFFER_END
+    struct A
+    {
+        float3 p : POSITION;
+        float3 n : NORMAL;
+        float4 c : COLOR;
+        float4 uv : TEXCOORD0;
+    };
+    // Use the identical pose for colour, depth and shadows. The lining belongs to the skull
+    // mesh and follows both the jaw hinge and the skull without a per-frame mesh upload.
+    void pose(inout A a)
+    {
+        if (a.uv.z > 9)
+        {
+            a.uv.z -= 10;
+            // The wrist trails the main stroke. Fold a curved outer wing and rotate normals with it.
+            float f = max(a.p.x - 1.45, 0);
+            float s, c;
+            sincos(_Camber * f * .39, s, c);
+            a.p.xy = float2(1.45, 0) + mul(float2x2(c, -s, s, c), a.p.xy - float2(1.45, 0));
+            sincos(_Camber * f * .78, s, c);
+            a.n.xy = mul(float2x2(c, -s, s, c), a.n.xy);
+        }
+        if (abs(a.uv.z - 6) < .1)
+        {
+            float s, c;
+            sincos(_Gape * a.uv.w, s, c);
+            float2x2 hinge = float2x2(c, -s, s, c);
+            float2 pivot = float2(-.143, 1.02);
+            a.p.yz = mul(hinge, a.p.yz - pivot) + pivot;
+            a.n.yz = mul(hinge, a.n.yz);
+        }
+        if (abs(a.uv.z - 7) < .1)
+            a.p.z += sin(_Breath * 4.3 + a.p.y * 9 + a.p.x * 5) * .047 * a.uv.w;
+    }
+    void dissolve(float3 p)
+    {
+        if (_Dissolve > 0)
+            clip(frac(sin(dot(floor(p * 41), float3(12.93, 78.23, 33.1))) * 42342.5) - _Dissolve);
+    }
+    ENDHLSL
+    SubShader
+    {
+        Tags
+        {
+            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+        }
+        Pass
+        {
+            Name "Predator"
+            Tags
+            {
+                "LightMode" = "UniversalForward"
+            }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Relief);
+            SAMPLER(sampler_Relief);
+            struct V
+            {
+                float4 p : SV_POSITION;
+                float3 local : TEXCOORD0;
+                float3 world : TEXCOORD1;
+                float3 n : TEXCOORD2;
+                float4 uv : TEXCOORD3;
+                half4 c : COLOR;
+            };
+            V vert(A a)
+            {
+                pose(a);
+                V o;
+                o.local = a.p;
+                o.world = TransformObjectToWorld(a.p);
+                o.p = TransformWorldToHClip(o.world);
+                o.n = a.n;
+                o.uv = a.uv;
+                o.c = a.c;
+                return o;
+            }
+            half3 iris(float2 uv, half3 c, float3 normal, float3 view)
+            {
+                // Dark limbal rim, moving vertical pupil and two sizes of corneal reflection.
+                float lid = smoothstep(.38, .5, abs(uv.y) + abs(uv.x) * .31 + _Pupil.z * .59);
+                float2 q = uv - _Pupil.xy;
+                float radius = length(q);
+                float pupil = 1 - smoothstep(.88, 1.06, length(q * float2(10.4 + 4 * _Flare, 2.72)));
+                float halo = 1 - smoothstep(.36, .401, radius);
+                float fibre = .5 + .5 * sin(atan2(q.y, q.x + .00001) * 63 + sin(radius * 46));
+                float ring = 1 - smoothstep(.008, .037, abs(radius - .338));
+                half3 bulb = c * (.08 + .11 * fibre);
+                half3 globe = lerp(bulb, c * (1.42 + .43 * fibre + ring * 1.58) * (.62 + 1.26 * _Flare), halo) *
+                              (1 - pupil);
+                float3 refl = reflect(-view, normal);
+                float gleam = pow(saturate(dot(refl, normalize(float3(-.36, .71, .51)))), 32);
+                float spot = 1 - smoothstep(.032, .057, length(uv - float2(-.097, .135)));
+                return lerp(globe + .45 * gleam + spot * 2.7, half3(.023, .012, .011), lid);
+            }
+            half4 frag(V i) : SV_Target
+            {
+                dissolve(i.local);
+                int layer = (int)round(i.uv.z);
+                float3 v = SafeNormalize(_WorldSpaceCameraPos - i.world);
+                float3 N = normalize(i.n);
+                if (layer == 5)
+                    return half4(iris(i.uv.xy, i.c.rgb, TransformObjectToWorldNormal(N), v), 1);
+
+                float3 w = N * N;
+                w = w * w;
+                w /= max(.001, w.x + w.y + w.z);
+                // A single periodic material field, projected in each part's bind frame.
+                float3 p = i.local * (layer == 0 ? 1.48 : .94);
+                half4 X = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, p.yz);
+                half4 Y = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, p.zx);
+                half4 Z = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, p.xy);
+                half4 h = X * w.x + Y * w.y + Z * w.z;
+                X.rg = X.rg * 2 - 1;
+                Y.rg = Y.rg * 2 - 1;
+                Z.rg = Z.rg * 2 - 1;
+                float3 bumps = float3(0, X.rg) * w.x + float3(Y.g, 0, Y.r) * w.y + float3(Z.rg, 0) * w.z;
+                half4 etch = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, float2(i.uv.x * 2.7, i.uv.y * .519));
+                bool keratin = layer == 2 || layer == 3;
+                bool wet = layer == 4 || layer == 6;
+                bool hide = layer == 0;
+                half cavity = hide ? h.b : keratin ? etch.a : h.a;
+                float wear = keratin ? .58 * etch.b + .42 * etch.a : h.a;
+                float rings = sin(i.uv.y * 179 + sin(i.uv.x * 31) * 1.5 + etch.a * 5);
+                float streak = sin(i.uv.x * 289 + sin(i.uv.y * 15) * .75 + etch.a * 2);
+                float relief = hide ? .56 : wet ? .106 : keratin ? .309 : .491;
+                float3 n = TransformObjectToWorldNormal(normalize(N + bumps * relief));
+                float3 color = i.c.rgb * _Morph.rgb;
+                float mottling = sin(dot(i.local, float3(11, 14, 21)) + 4 * h.a + _Brood * 11);
+                color *= .69 + .36 * wear + .127 * mottling;
+                if (keratin)
+                    color *= .948 + .07 * rings + .086 * streak;
+                if (layer == 1 || keratin)
+                {
+                    float shoulder = smoothstep(.12, .66, i.uv.y);
+                    float pits = smoothstep(.14, .82, h.a + .17 * etch.a - .12);
+                    float worn = smoothstep(.63, .97, etch.g + .24 * etch.a);
+                    color *= lerp(half3(.39, .37, .42), half3(1.07, .98, .89), shoulder);
+                    color *= .58 + .49 * pits + .125 * worn;
+                    color *= .52 + .45 * smoothstep(.06, .25, h.b);
+                    color += .045 * i.c.rgb * smoothstep(.86, .95, etch.a);
+                }
+                if (!wet)
+                    color *= hide ? .45 + .84 * cavity : .71 + .48 * cavity;
+                color = lerp(color, float3(.55, .063, .018), saturate(_Hurt) * .18);
+                InputData input = (InputData)0;
+                input.positionWS = i.world;
+                input.positionCS = i.p;
+                input.normalWS = n;
+                input.viewDirectionWS = v;
+                input.shadowCoord = TransformWorldToShadowCoord(i.world);
+                input.bakedGI = SampleSH(n);
+                input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.p);
+                input.shadowMask = half4(1, 1, 1, 1);
+                input.vertexLighting = VertexLighting(i.world, n);
+                SurfaceData sd = (SurfaceData)0;
+                sd.albedo = color;
+                sd.metallic = layer == 1 ? .129 : .018;
+                sd.normalTS = half3(0, 0, 1);
+                sd.occlusion = .69 + .31 * cavity;
+                sd.smoothness = (wet ? .81 : layer == 3 ? .68 : layer == 1 ? .521 : .399) + .172 * (wear - .46);
+                sd.alpha = 1;
+                float pulse = 1 + .26 * sin(_Breath * 2.9 - i.local.x * 7);
+                sd.emission = i.c.rgb * i.c.a * pulse * (.85 + _Flare * 2.2);
+                half4 col = UniversalFragmentPBR(input, sd);
+                // Cool sky edge and a warm bounce under the jaw keep the eye socket readable at night.
+                half rim = pow(1 - saturate(dot(n, v)), 3);
+                half key = dot(n, normalize(v + float3(.56, .53, 0)));
+                col.rgb +=
+                    color * (.126 + .258 * saturate(key)) + rim * (.022 + .127 * color) * half3(.72, .84, 1);
+                col.rgb += rim * _Flare * half3(.155, .036, .011);
+                return col;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags
+            {
+                "LightMode" = "DepthOnly"
+            }
+            ColorMask 0
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            struct V
+            {
+                float4 p : SV_POSITION;
+                float3 local : TEXCOORD0;
+            };
+            V vert(A a)
+            {
+                pose(a);
+                V o;
+                o.p = TransformObjectToHClip(a.p);
+                o.local = a.p;
+                return o;
+            }
+            half4 frag(V i) : SV_Target
+            {
+                dissolve(i.local);
+                return 0;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags
+            {
+                "LightMode" = "ShadowCaster"
+            }
+            ZWrite On
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            struct V
+            {
+                float4 p : SV_POSITION;
+                float3 local : TEXCOORD0;
+            };
+            V vert(A a)
+            {
+                pose(a);
+                V o;
+                o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(
+                    TransformObjectToWorld(a.p), TransformObjectToWorldNormal(a.n), _LightDirection)));
+                o.local = a.p;
+                return o;
+            }
+            half4 frag(V i) : SV_Target
+            {
+                dissolve(i.local);
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+}

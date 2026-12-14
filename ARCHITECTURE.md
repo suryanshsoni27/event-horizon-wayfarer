@@ -1,5 +1,11 @@
 # Architecture
 
+## Wildlife and Dragon Realms
+
+[The sculpt pipeline](tools/predators/README.md) bakes original WFB2 meshes into Resources. PredatorSkin caches shared articulated parts, swaps detail using size, field of view and distance with hysteresis, and deforms the cheek lining and wings consistently for light, depth and shadow. No scene or prefab migration is required. The existing bootstrap builds these rigs.
+
+DragonAtlas determines which planetary roles fly. DragonFlight and NestSentries advance those actors in the surface step using planet-local coordinates and terrain clearance. A load preserves health and location, then resets the attack warning. The rig, flight phase and pending strike are transient. The challenge reuses Trial input and isolated world setup. Only the best cleared depth persists in PlayerPrefs.
+
 ## Planet hunts and the orbital front
 
 `RiftTrials` enters through the existing home menu and runs a temporary campaign using shared field arrivals, foot physics, player animation, ecosystem foes, fleet units and victory checks. `SaveCampaign` excludes the trial and the title action starts with saving disabled. Victory advances the run, loss permits a retry, and exiting discards the temporary world. `RiftArts` resolves the seven inputs. `RiftHazards` locks each hazard to announced positions and uses those positions again for impact.

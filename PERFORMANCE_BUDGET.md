@@ -1,5 +1,17 @@
 # Performance budget
 
+## Dragon Realms · Apple M4
+
+The [paired staged benchmark](docs/validation/dragon-realms.json) ran each Ultra view for 360 samples after 90 warmup frames at 1920 × 1080, render scale 1.0 and SMAA. Five older players stayed open. GPU timings were unavailable. The v0.23.0 run preceded the orbital HUD correction.
+
+| Creature view | v0.22 mean ms | v0.23 mean ms | v0.23 P95 ms | v0.23 P99 ms |
+|---|---:|---:|---:|---:|
+| Temperate | 41.71 | 45.37 | 116.09 | 132.54 |
+| Arid | 40.70 | 43.57 | 100.35 | 132.98 |
+| Frozen | 35.51 | 39.54 | 99.95 | 116.86 |
+
+All three views exceeded the 33.33 ms budget. Close-up cost rose by 2.87–4.03 ms in these runs. Recheck on an idle machine before attributing the difference. Dragon rigs range from 178,476 to 182,728 triangles near the camera and 66,708 to 67,828 at distance. The 24 fps video uses a fixed simulation step.
+
 ## Rift Trials · local v0.22.0
 
 The plasma renderer has 128 event slots, a 24,576-vertex ceiling and one dynamic mesh. Low quality reduces ring, spark and coil subdivisions. The recording pass logged a high of 17,900 vertices in that batch. These figures exclude the rest of the scene. Fixed-rate 1280 × 720 captures ran alongside other players and cannot establish live FPS. Profile the terrain warmup and simultaneous enemy pulses without a recorder.

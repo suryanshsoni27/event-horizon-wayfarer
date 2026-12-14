@@ -1,5 +1,11 @@
 # Known issues and scope
 
+## Dragon Realms
+
+The 30 nest worlds use three visual families. Fliers follow authored motion and terrain clearance. Wing tips can overlap other creatures or scenery, especially during recovery. Leaving the challenge ends the run. A campaign load restarts the approach of a saved dragon. Controller tests use synthetic input. Ultra missed its frame budget in the [loaded-machine comparison](PERFORMANCE_BUDGET.md#dragon-realms--apple-m4).
+
+The general Voyager checks reproduce the pre-existing flagship hit-area failure in both v0.22.0 and v0.23.0. The separate Rift controller run clears the orbital fight and checks that the target panel repaints without exceptions.
+
 ## Rift Trials
 
 The hunt basins are localized to the three arenas. The wider atlas still uses the established three biome families and repeats landmark forms. Its six-second stops are a survey of the named worlds. Giant animation uses procedural joints and planted limbs, with some possible contact overlap on steep terrain. Individual horns and vanes have no independent damage volumes. Petrel uses assisted target tracking. The arcade run has retries and no mid-run save. A real DualSense, console build and idle-machine frame pacing remain unverified.

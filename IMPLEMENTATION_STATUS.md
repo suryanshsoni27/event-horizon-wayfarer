@@ -1,5 +1,14 @@
 # Implementation status
 
+## Dragon Realms
+
+Local v0.23.0 adds three dragons and three gliding sentries to 30 existing worlds. The other nine animals have new heads, jaw linings, eyelids, teeth, layered shells and feet. [See the game captures](docs/media/realms/index.html).
+
+* **Endless hunt** starts from Dragon Realms on the main menu. Leave the marked area or interrupt the dive with a charged Aurora Ray. Capitalize on the grounded recovery and clear every guard. The first circuit visits 30 different locations, then rotates its starting point. Difficulty growth is capped. Retry the same stop after a loss.
+* **After a clear**, Cross or Enter starts the next fight with 69% flux. Triangle or T grants 23% extra direct damage instead. The choice lasts for that hunt and its retries. Circle or Backspace leaves the run. Only the best clear count carries over after quitting.
+* **Campaign** worlds marked [DRAGON] have gliders and a flying nest boss. Restore the relay, then approach the nest. Ordinary Rift Trials still has its three original ground bosses and the orbital finale.
+* **Validation** includes [the route sweep, controller clears, save reload, rendering and before/after performance](docs/validation/dragon-realms.json). The [34.5-second capture](tools/predators/README.md#player-verification) is local and uses the game’s own camera and effects.
+
 ## Rift Trials
 
 Local v0.22.0 on Apple Silicon adds two waves per hunt on [Brindle](docs/media/rift/thorns.jpg), [Cinder](docs/media/rift/cinder.jpg) and [Nivalis](docs/media/rift/nivalis.jpg), followed by [the Ark](docs/media/rift/ark.jpg) in orbit. Use **Rift Trials / Behemoths and fleets** on the title screen. Movement stays relative to the selected target. Build flux by landing hits. A timed guard turns incoming damage into a counter.

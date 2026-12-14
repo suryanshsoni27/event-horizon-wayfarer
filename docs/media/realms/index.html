@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayfarer · Field guide</title>
+<style>
+:root {color-scheme:dark;--ink:#eeeae1;--sea:#99dace;--gold:#f6b969;--line:#324246}
+*{box-sizing:border-box}
+body{background:#0b1317;color:var(--ink);margin:0 auto;padding:0 5vw 60px;max-width:1500px;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,.bar,nav,.name,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);padding:20px 0}
+small,header,button{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.085em;text-transform:uppercase}
+small,header span{color:var(--sea)}
+header b{letter-spacing:.14em}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;line-height:1.07}
+h1{font-size:clamp(36px,4.7vw,74px);margin:26px 0 20px}
+h2{font-size:clamp(30px,3.5vw,52px);margin:0 0 14px}
+p{color:#b9c9cb;margin:0 0 20px;max-width:70ch}
+button{background:transparent;color:inherit;cursor:pointer;border:1px solid var(--line);padding:12px 15px;border-radius:4px}
+button[aria-pressed="true"]{background:var(--gold);color:#17120c;border-color:var(--gold)}
+button:hover,button:focus-visible{border-color:var(--gold)}
+nav{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:15px}
+a{color:var(--sea);text-underline-offset:4px}
+figure{margin:0}
+#slider{aspect-ratio:16/9;position:relative;isolation:isolate;--cut:35%;background:#19272a;overflow:hidden;user-select:none;border-radius:5px}
+#slider img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#past{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#marker{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#fff2d9;box-shadow:0 0 9px #0008}
+#marker:after{content:'‹  ›';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:block;white-space:pre;font:700 18px/38px system-ui;text-align:center;width:38px;border-radius:50%;color:#17272b;background:#fff2d9}
+#slider input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;-webkit-appearance:none;appearance:none}
+#slider:focus-within{outline:2px solid var(--sea);outline-offset:4px}
+.bar{margin:12px 0 18px}
+.bar a{font-size:14px}
+.note{color:#a9babf;font-size:14px;max-width:90ch}
+section{margin-top:38px;padding-top:36px;border-top:1px solid var(--line)}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.gallery a{text-decoration:none;color:inherit}
+.gallery img{display:block;width:100%;border-radius:5px;margin-bottom:10px;aspect-ratio:16/9}
+.gallery a:hover img{outline:2px solid var(--gold)}
+.gallery strong{font-size:20px}
+@media(max-width:750px){main>.name{display:block;margin-bottom:16px}h1{margin-bottom:5px}.gallery{grid-template-columns:1fr}.name{flex-wrap:wrap;gap:3px}.bar{flex-wrap:wrap}.bar small{order:3;width:100%}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}button{font-size:10px;padding:10px 3px;height:100%}header,small{font-size:10px}header span{letter-spacing:0}}
+</style>
+<header><b>Wayfarer &nbsp; / &nbsp; Field guide</b><span>Pelagos survey &nbsp; 0.23.0</span></header>
+<main>
+<div class="name"><h1>Giants of the Rift</h1><small id="site"></small></div>
+<nav aria-label="Choose a creature">
+<button data-species="thorn" aria-pressed="true">Thorn Matriarch</button>
+<button data-species="sun" aria-pressed="false">Sunbreaker</button>
+<button data-species="ice" aria-pressed="false">Glacier Titan</button>
+</nav>
+<figure>
+<div id="slider">
+<img id="now" src="thorn-after.jpg" alt="Rebuilt Thorn Matriarch">
+<img id="past" src="thorn-before.jpg" alt="Previous Thorn Matriarch">
+<div id="marker"></div>
+<input type="range" min="0" max="100" value="35" id="split" aria-label="Percentage of the previous model visible">
+</div>
+<figcaption>
+<div class="bar"><a href="thorn-before.jpg" id="old">Before · 0.22.0</a><small>Drag to compare · Arrow keys also work</small><a href="thorn-after.jpg" id="fresh">After · 0.23.0</a></div>
+<p id="caption" aria-live="polite"></p>
+<p class="note">The Mac player ran the same scripted controller inputs at 1920 × 1080. Each pair shows the same chase camera and simulation step. Open either frame above to inspect it at full resolution.</p>
+</figcaption>
+</figure>
+<section><h2>Dragon Realms</h2>
+<p>Select <a href="menu.jpg">Dragon Realms</a> on the home screen. When the dragon commits to its dive, leave the ring or interrupt it with a charged Aurora Ray. After a clear, choose a boost for the next hunt.</p>
+<div class="gallery">
+<a href="briarwing.jpg"><img src="briarwing.jpg" loading="lazy" alt="Briarwing dives through a red warning ring"><div class="name"><strong>Briarwing</strong><small>Lanthe</small></div></a>
+<a href="caldera-rex.jpg"><img src="caldera-rex.jpg" loading="lazy" alt="Caldera Rex landing in a volcanic basin"><div class="name"><strong>Caldera Rex</strong><small>Tarnis</small></div></a>
+<a href="veilfrost.jpg"><img src="veilfrost.jpg" loading="lazy" alt="Veilfrost banks above a field of ice spires"><div class="name"><strong>Veilfrost</strong><small>Paleweft</small></div></a>
+</div>
+</section>
+<section><h2>Watch the flanks</h2><p>Gliding nest guards bank sideways and briefly hold still before striking. These close-ups use an inspection camera in live encounters.</p>
+<div class="gallery">
+<a href="sentry-7.jpg"><img src="sentry-7.jpg" loading="lazy" alt="Orchid Ray"><strong>Orchid Ray</strong></a>
+<a href="sentry-8.jpg"><img src="sentry-8.jpg" loading="lazy" alt="Ash Kite"><strong>Ash Kite</strong></a>
+<a href="sentry-9.jpg"><img src="sentry-9.jpg" loading="lazy" alt="Glass Manta"><strong>Glass Manta</strong></a>
+</div>
+</section>
+</main>
+<script>
+const entries={
+  thorn:['Brindle · 0291','The Matriarch has forked antlers, small secondary eyes and upward-curving tusks. Look beneath the cheek plates as the jaw opens.'],
+  sun:['Cinder · 0327','Sunbreaker wears a low crown of forward-hooked horns. Dark grooves separate its shin plates, and the new toes each end in a curved claw.'],
+  ice:['Nivalis · 0363','The Glacier Titan has a longer snout and paired sabres. Compare the inside of its mouth, the pleated throat and the ridges above its eyes.']
+};
+const get=id=>document.getElementById(id);
+function choose(button){
+ const key=button.dataset.species;
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ get('now').src=get('fresh').href=key+'-after.jpg';
+ get('past').src=get('old').href=key+'-before.jpg';
+ get('now').alt='Rebuilt '+button.textContent;
+ get('past').alt='Previous '+button.textContent;
+ get('site').textContent=entries[key][0];
+ get('caption').textContent=entries[key][1];
+}
+get('split').oninput=()=>get('slider').style.setProperty('--cut',get('split').value+'%');
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b));
+choose(document.querySelector('button'));
+</script>
+</html>

@@ -208,13 +208,19 @@ public sealed partial class DefenseGame
             foreach (var foe in surface.Current.foes)
             {
                 var filter = foe.view.torso.GetComponentInChildren<MeshFilter>();
-                continuous &= LargestConnectedSurface(filter.sharedMesh) > 3000;
+                continuous &=
+                    LargestConnectedSurface(filter.sharedMesh) > 3000
+                    && LargestConnectedSurface(
+                        foe.view.skull.GetComponentInChildren<MeshFilter>().sharedMesh
+                    ) > 3000;
                 foreach (var part in foe.view.root.GetComponentsInChildren<MeshFilter>())
                     valid &= ValidArtNormals(part.sharedMesh);
                 skin = filter.GetComponent<Renderer>().sharedMaterial;
                 bound &=
-                    skin.GetTexture("_AlbedoMap")
-                    == Resources.Load<Texture2D>("Surfaces/xeno_scutes_v1");
+                    skin.shader.name == "Orbit/PredatorSkin"
+                    && skin.GetTexture("_Relief") is Texture2D scales
+                    && scales.width == 1024
+                    && scales.mipmapCount == 11;
             }
             checks["creature_has_continuous_body_and_head_surface_" + suffix] = continuous;
             checks["uvs_and_normals_match_actual_mesh_winding_" + suffix] = valid;
@@ -250,8 +256,8 @@ public sealed partial class DefenseGame
             Time.timeScale = 0;
             yield return new WaitForEndOfFrame();
             var detailed = ScreenCapture.CaptureScreenshotAsTexture();
-            var original = skin.GetTexture("_AlbedoMap");
-            skin.SetTexture("_AlbedoMap", Texture2D.blackTexture);
+            var original = skin.GetTexture("_Relief");
+            skin.SetTexture("_Relief", Texture2D.blackTexture);
             yield return new WaitForEndOfFrame();
             var black = ScreenCapture.CaptureScreenshotAsTexture();
             float difference = 0;
@@ -277,7 +283,7 @@ public sealed partial class DefenseGame
                     + " vertices="
                     + scenery.Vertices
             );
-            skin.SetTexture("_AlbedoMap", original);
+            skin.SetTexture("_Relief", original);
             Destroy(detailed);
             Destroy(black);
             Time.timeScale = 1;

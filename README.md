@@ -1,5 +1,13 @@
 # Event Horizon / Wayfarer
 
+## Dragon Realms · local v0.23.0
+
+![Briarwing diving over Lanthe](docs/media/realms/briarwing.jpg)
+
+Choose **Dragon Realms** for an endless series of airborne hunts, or look for **[DRAGON]** on the chart and complete the expedition relay. Thirty nest worlds share three dragon families and three gliding sentries. The original nine animals also have new sculpts.
+
+[Open the comparison viewer](docs/media/realms/index.html) locally to drag between matching 1080p frames. On GitHub, open [the previous Thorn Matriarch](docs/media/realms/thorn-before.jpg) and [the rebuilt Matriarch](docs/media/realms/thorn-after.jpg). See the [controls](IMPLEMENTATION_STATUS.md#dragon-realms), [capture guide](tools/predators/README.md) and [test results](docs/validation/dragon-realms.json).
+
 ## Rift Trials · local v0.22.0
 
 ![Glacier Titan in the Nivalis basin](docs/media/rift/nivalis.jpg)
