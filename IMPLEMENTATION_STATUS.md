@@ -1,5 +1,9 @@
 # Implementation status
 
+## Stellar commissioning · v0.25.0
+
+[Gameplay and controls](docs/NEW_DAWN.md#dyson-project) · [Recorded checks](docs/validation/stellar.json). Run the packaged player with `--voyager-qa --stellar-check` and an isolated `BH_EVIDENCE` directory. Add `--stellar-film` to record all frames. The film uses this build for the alignment, scale views and final swarm. Other chapters use the v0.24 player and a capture build with edited captions.
+
 ## Learning to dodge
 
 Source v0.24.0 adds charge anticipation to Rift Trials and Dragon Realms, plus a skinned EVA suit for Orion. Strafe while holding R2 or the left mouse button, release after about a second and repeat in the same direction. A creature with room to move can sidestep a third matching attempt. Change your timing or strafe the other way to counter it.

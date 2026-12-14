@@ -350,7 +350,7 @@ public sealed partial class DefenseGame
                 "Sun / unlandable light source",
                 PrimitiveType.Sphere,
                 new Vector3(-20000, 10000, -75000),
-                Vector3.one * 3500,
+                Vector3.one * (DysonScale.Star * 2),
                 new Color(1, .74f, .38f),
                 root.transform
             );

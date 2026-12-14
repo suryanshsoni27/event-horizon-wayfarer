@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Stellar reference views
+
+Current comparisons reuse the crew, hull and rocket art. The globe is a diameter reference. A textured, georeferenced Earth and close-range maintenance interiors remain art work.
+
 ## Evasive movement
 
 Orion reuses the crew suit and an articulated floating pose. Sunbreaker needs a planted sidestep animation with body compression and foot contact. The current dodge moves the existing rig over terrain.

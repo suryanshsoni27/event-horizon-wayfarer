@@ -1368,7 +1368,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             return;
         if (FirstLightInteriorTick(delta))
             return;
-        if (CivilMenuInput())
+        if (CivilMenuInput(delta))
             return;
         ManualFlightTakeover();
         if (inTidal)

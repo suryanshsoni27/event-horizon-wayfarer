@@ -1,0 +1,177 @@
+00:00  Physics and world model training
+00:06  Orion compares 15 paths
+00:11  Sunbreaker learns the strafe
+00:20  First Light · Saltglass House
+00:32  Storm over Dawnport
+01:04  Down to Daybreak Quay
+01:30  Senn and the tide recorder
+01:37  Through Lantern Steps
+02:14  Line 03 with Daya
+02:38  The glassworks
+02:59  The return tram
+03:18  Back through the market
+04:22  Meridian 06 · Drive to the spaceport
+04:36  Boarding the survey cutter
+04:50  Ascent over Pelagos
+05:05  Spindle approach
+05:24  Spindle Relay
+05:30  Crossing to Umbra
+05:44  Nine Minutes of Light · Public warning
+05:51  Back to Senn
+06:24  The relief station
+06:55  Oran and the power cell
+07:46  Restoring the clinic
+08:14  The market reopens
+08:55  Alternate choice · The Last Ferry
+09:09  The private recording
+10:02  The wire reel
+10:51  Climb to the receivers
+11:21  Tuning the signal
+12:18  The listening district
+12:27  Senn’s answer
+13:11  Expedition to Cinder
+13:14  Umbra · Three exposures
+13:25  The stellar atlas
+13:32  Cruise to Cinder
+14:53  Atmospheric descent
+15:21  Touchdown and tire deployment
+15:28  North Kiln · A Shift Borrowed from Tomorrow
+15:53  Launching the survey capsule
+16:05  Recovery and decision
+16:26  Stormbreak · The distress call
+16:54  Matching the transport
+17:01  Escorting Lantern 07
+17:37  The final approach
+17:49  The Glass Coast
+18:20  The harbour districts
+18:39  Echo Point observatory
+19:04  Coast Cup · Starting grid
+19:29  From the cockpit
+19:50  The second lap
+20:28  Finish line
+20:37  Skyray · Flight suits
+20:48  Powered flight
+21:07  The Bell Line
+21:30  Sunward · The flight deck
+21:40  Petrel jet
+21:54  Aurora launch
+22:09  Pelagos from orbit
+22:13  Spindle Relay approach
+22:27  A clock in the void
+22:36  Umbra · Gravitational lensing
+22:51  Rift Trials · The thorn court
+23:14  Cinder · Sunbreaker
+23:36  Nivalis · Frost in the lungs
+23:59  Fleet battle · Break the Ark
+24:22  Dragon Realms · Briarwing over Lanthe
+24:43  Tarnis · Caldera Rex
+24:59  Paleweft · Veilfrost
+25:24  Twelve Horizons · Selected milestones
+25:34  Building cities
+25:44  Launching a survey rocket
+25:58  Ship design and contracts
+26:09  Colony supply and factions
+26:19  The flagship
+26:29  Dyson Project · The last meridian
+26:35  Real size comparisons
+26:48  Seven relays · Overload and recovery
+27:12  The completed swarm
+27:20  Light of Civilization
+27:25  Field atlas · 96 worlds
+27:28  01 · Pelagos / Lowwater Bell
+27:32  02 · Cinder / Ninth Kiln
+27:36  03 · Nivalis / Bellglass Array
+27:40  04 · Alderwake / Graft Landing
+27:44  05 · Vitrane / Amberworks
+27:48  06 · Eirfold / Lantern Cairn
+27:52  07 · Reedhaven / Sluice House
+27:56  08 · Saffra / Ochre Mile
+28:00  09 · Kestelune / White Gallery
+28:04  10 · Brindle / Copperleaf Pavilion
+28:08  11 · Ossaline / Blind Aqueduct
+28:12  12 · Iscarra / Singing Traverse
+28:16  13 · Velorum / Larch Slip
+28:20  14 · Tarnis / Meridian Yard
+28:24  15 · Oriel Frost / Thaw Cabinet
+28:28  16 · Mallowmere / Basket Pier
+28:32  17 · Kharda / Kiln Stair
+28:36  18 · Paleweft / Spindle Post
+28:40  19 · Lanthe / Elm Crossing
+28:44  20 · Red Marrow / Counterweight Cut
+28:48  21 · Veyglass / Northward Lens
+28:52  22 · Selvara / Cistern Steps
+28:56  23 · Tessivar / Chalk Toll
+29:00  24 · Isen Reach / Needle Depot
+29:04  25 · Serewood / Rollcall Grove
+29:08  26 · Ardesh / Southfire Wheel
+29:12  27 · Mirrake / Upside Camp
+29:16  28 · Tidelume / Fathom Stairs
+29:20  29 · Copper Veil / Return Flue
+29:24  30 · Selkyr / Folded Observatory
+29:28  31 · Celand / Claybank Steps
+29:32  32 · Drylark / Westward Rack
+29:36  33 · Hailmere / Rime Pier
+29:40  34 · Dapplewick / Pollen House
+29:44  35 · Orchre / Ember Platform
+29:48  36 · Oltine / Drift Loom
+29:52  37 · Tamarisk / Rootwheel Farm
+29:56  38 · Ravelin / Black Salt Scriptorium
+30:00  39 · Ilvath / Amber Pane
+30:04  40 · Aven Tor / Reed Counter
+30:08  41 · Yarrow Ash / Split Bell Quarry
+30:12  42 · Thessa / Spore Lantern
+30:16  43 · Laurentis / Moss Signal Walk
+30:20  44 · Ruskara / Tasting Bench
+30:24  45 · Ilyon / Quiet Track
+30:28  46 · Sallowtide / Seven Baskets
+30:32  47 · Damaris / Stretch Marker
+30:36  48 · Winterlace / Polar Turnstile
+30:40  49 · Kelmora / Fern Lock
+30:44  50 · Embera / Widow's Basin
+30:48  51 · Lethrim / Inverted Mast
+30:52  52 · Ulwen / Towpath Archive
+30:56  53 · Coriven / Crucible Row
+31:00  54 · Ambrice / White Switchback
+31:04  55 · Finchwater / Bowmaker's Weir
+31:08  56 · Orrusk / Clay Oven
+31:12  57 · Vael Snow / Anchor House
+31:16  58 · Maravel / Sedge Court
+31:20  59 · Basrel / Sunwheel Yard
+31:24  60 · Kirrith / Frost Tollhouse
+31:28  61 · Edevane / Timber Court
+31:32  62 · Sunshale / Mill Lantern
+31:36  63 · Vannic / Winter Berth
+31:40  64 · Bramble Key / Pilgrim Ford
+31:44  65 · Vespera Dune / Glaze Shelf
+31:48  66 · Nimru / North Loop
+31:52  67 · Merroway / Netmakers' Gate
+31:56  68 · Caldris / Obsidian Gantry
+32:00  69 · Esker Vale / Last Span
+32:04  70 · Aurel Fen / Lantern Lock
+32:08  71 · Veyra / Salt Exchange
+32:12  72 · Orsa Blue / Longnight Stove
+32:16  73 · Viridian Weir / Alder Bank
+32:20  74 · Rellun / Cooling Court
+32:24  75 · Frosthollow / Calendar Mast
+32:28  76 · Pellinor / Glowroot Nursery
+32:32  77 · Irith Sand / East Sieve
+32:36  78 · Quill Ice / Cold Stacks
+32:40  79 · Belesse / Keeper's Bench
+32:44  80 · Kesmar / Crescent Spout
+32:48  81 · Tova Rime / Release Steps
+32:52  82 · Briar Shoal / Tide Easel
+32:56  83 · Merdan / Dust Cobbler
+33:00  84 · Ysil / Wellwatch Dome
+33:04  85 · Elowen Sound / Cormorant Pier
+33:08  86 · Toravel / Cinder Dormitory
+33:12  87 · Nacre Fall / Pearl Cairn
+33:16  88 · Lunebank / Twin Willow Gate
+33:20  89 · Quorath / Mica Stair
+33:24  90 · Skeldra / Wool Beacon
+33:28  91 · Mira Vale / Night Cistern
+33:32  92 · Averoch / East Glass Arcade
+33:36  93 · Cold Meridian / Pole House
+33:40  94 · Estara / Lastlight Landing
+33:44  95 · Ash Vela / Ridge Tea House
+33:48  96 · Prynn / Last Cairn
+33:52  Wayfarer

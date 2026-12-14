@@ -1,5 +1,7 @@
 # Next session
 
+Start at `Build/Wayfarer 0.25.0/Event Horizon.app`. Check [stellar alignment](docs/validation/stellar.json) and the [gameplay chapter list](docs/media/wayfarer-v0.25-chapters.txt). Recovery point `checkpoint/pre-stellar-b4ac273`. The next test is a normal progression run through the last sector with a physical controller.
+
 Start with `Build/Wayfarer 0.24.0/Event Horizon.app` and the [capture procedure](IMPLEMENTATION_STATUS.md#learning-to-dodge). The recovery point is `checkpoint/pre-prediction-24b430b`. GitHub main includes the v0.24 source and refreshed demo. The packaged development build remains local. Verify ordinary attacks during repeated charges and test the sidestep beside obstacles. The local export and training scripts for the short film are in `evidence/flightcut/` and `evidence/minds/`.
 
 Previous milestone · `Build/Wayfarer 0.23.0/Event Horizon.app` and the [Dragon Realms results](docs/validation/dragon-realms.json). Recovery point `checkpoint/rift-v022-e2191e1` is the previous local release. The short film lives at `archive/Wayfarer-Dragon-Realms/Dragon-Realms.mp4`. Review the [before and after viewer](docs/media/realms/index.html) locally. Prioritize an idle M4 capture and a physical controller run on the seventh hunt. Check for wing overlaps and profile the larger packs. [Reproduction steps](tools/predators/README.md) cover meshes, player tests and movie export.

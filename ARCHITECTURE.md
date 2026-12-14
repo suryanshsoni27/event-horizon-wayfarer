@@ -1,5 +1,9 @@
 # Architecture
 
+## Stellar commissioning
+
+`DysonProject.cs` owns payment gates, stored links and the transient tracking simulation. Zero pending links preserves older paid construction. The console updates while the command screen pauses the economy. `StellarScaleView` uses the existing isolated preview camera. The orbital swarm reuses batched panel meshes across twelve longitudes.
+
 ## Prediction in flight and on foot
 
 The [native simulator](native/blackhole.cpp) produces the training data. [Free-flight regression](tools/train.py) supplies acceleration to the space planner outside atmospheres. The planner scores 15 constant-thrust trajectories over 32 steps of 75 ms. A [logistic danger estimate](tools/train_defense.py) updates after observed encounters. The playback comparison removes only that cost term from the second rollout. The controller, world, initial state and decision interval are shared.

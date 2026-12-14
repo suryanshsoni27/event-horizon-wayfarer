@@ -100,6 +100,7 @@ public sealed partial class DefenseGame
 
     void ChangeCivilTab(int tab)
     {
+        ResetStellarConsole();
         civilTab = tab;
         civilSelection = 0;
         civilizationScene.Preview(civilTab, civilSelection, civilPaint, civilization);
@@ -118,6 +119,8 @@ public sealed partial class DefenseGame
         if (civilization == null || !civilOpen)
             return false;
         CivilStyles();
+        if (civilTab == 5 && DrawStellarInstrument())
+            return true;
         CBox(new Rect(0, 0, 1600, 1000), new Color(.012f, .027f, .043f));
         CBox(new Rect(45, 42, 5, 66), civCyan);
         CText(new Rect(67, 37, 1050, 55), "WAYFARER  /  NEW DAWN", civHero);
@@ -549,65 +552,6 @@ public sealed partial class DefenseGame
             && CButton(new Rect(941, 838, 580, 39), "TRIANGLE / SEND ENVOY: 75 A / 35 E / 10 S")
         )
             CivilSecondary();
-    }
-
-    void DrawCivilDyson()
-    {
-        CText(new Rect(54, 297, 810, 110), "Build a civilization powered by a star.", civHero);
-        CText(
-            new Rect(58, 424, 795, 88),
-            "Autonomous collectors assemble into twelve stellar sectors. Each completed sector supplies power to every colony.",
-            civBody,
-            civMuted
-        );
-        CText(
-            new Rect(59, 548, 800, 50),
-            civilization.dysonBuilt
-                + " / 12 SECTORS   •   "
-                + civilization.dysonBuilt * 56
-                + " COLLECTORS",
-            civHeading
-        );
-        for (int i = 0; i < 12; i++)
-        {
-            float x = 61 + i * 66;
-            CBox(
-                new Rect(x, 619, 54, 85),
-                i < civilization.dysonBuilt ? new Color(.08f, .55f, .48f) : civPanel
-            );
-            if (i == civilization.dysonBuilt && civilization.dysonWorking)
-                CBar(new Rect(x, 619, 54, 85), civilization.dysonWork, civAmber);
-            CText(new Rect(x + 15, 648, 45, 30), (i + 1).ToString("D2"), civCaption);
-        }
-        CText(
-            new Rect(60, 752, 795, 97),
-            "STELLAR OUTPUT / +"
-                + civilization.dysonBuilt * 22
-                + " ENERGY PER SECOND\nRequires interplanetary civilization + orbital shipyard. Complete all sectors to reach Type II.",
-            civCaption
-        );
-        if (CButton(new Rect(56, 884, 810, 49), "TRIANGLE / SET COURSE TO STELLAR PROJECT"))
-            CivilNavigateStar();
-        CText(
-            new Rect(941, 725, 580, 48),
-            civilization.dysonBuilt == 12
-                ? "TYPE II / A NEW AGE"
-                : "DYSON / COLLECTOR SECTOR " + (civilization.dysonBuilt + 1),
-            civHeading
-        );
-        CText(
-            new Rect(943, 788, 575, 80),
-            civilization.dysonWorking
-                ? "Sector assembly "
-                    + (civilization.dysonWork * 100).ToString("F0")
-                    + "%. Resume the world to continue construction."
-                : "Next sector: "
-                    + (260 + civilization.dysonBuilt * 20)
-                    + " alloy / 160 energy / 75 science. Construction takes 24 seconds.",
-            civCaption
-        );
-        if (CButton(new Rect(941, 902, 580, 42), "CROSS / CONSTRUCT COLLECTOR SECTOR", true))
-            CivilPrimary();
     }
 
     void DrawCivilFilmHUD()

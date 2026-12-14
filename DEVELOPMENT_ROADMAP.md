@@ -1,5 +1,9 @@
 # Development roadmap
 
+## After the last meridian
+
+Measure completion rates on a physical controller, specifically when the last four sectors change the target path. Profile the full swarm on approach.
+
 ## After the timing test
 
 Check evasion along arena edges and on steep ground with a physical controller. Compare hit and dodge rates for each creature family in ordinary fights before extending the learner to other moves.

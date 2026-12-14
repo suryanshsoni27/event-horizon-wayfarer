@@ -1,5 +1,15 @@
 # Event Horizon / Wayfarer
 
+**[Download the combined gameplay and world model film](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.25.0/Wayfarer-v0.25-Gameplay-and-World-Models.mp4)** · 33:57 · 1080p · 1.35 GB · [177 chapters](docs/media/wayfarer-v0.25-chapters.txt)
+
+The first 20 seconds explain NPC prediction and evasion. First Light follows, including both Umbra choices, the Cinder expedition, Stormbreak, the coast, powered flight, Rift Trials and Dragon Realms. Jump to **26:29** for the Dyson mission or **27:25** for the 96-world field atlas. This film joins scripted Unity sessions from v0.24 and v0.25. The civilization segment shows selected milestones. The two endings use separate checkpoint branches.
+
+## The last meridian · v0.25.0
+
+[![The Dyson swarm seen from orbit](docs/media/stellar/shell.jpg)](docs/NEW_DAWN.md#dyson-project)
+
+Open **Civilization → Dyson Project**. Align a moving relay, cut power before solar flares and cool the array. A fault can cost a link. The last sector requires seven locks. Press **C** or **Square** for three size comparisons. See the [controls and costs](docs/NEW_DAWN.md#dyson-project) and [validation report](docs/validation/stellar.json).
+
 **[How NPCs learn to dodge](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)** · 20 seconds · 1080p · 9.65 MB
 
 [![Orion compares 15 flight paths above Pelagos](docs/media/wayfarer-world-model.jpg)](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)
@@ -213,7 +223,7 @@ The fourth settings page controls anti-aliasing, bloom, field of view and shadow
 - **Seven contract archetypes:** rescue, three-point survey, salvage, elite hunt, vulnerable orbital escort, intercolony courier and colony defense. The local adviser ranks jobs by your situation and explains its recommendation. Physical interactions and actual combat complete them.
 - **Build and supply worlds:** eight district types, native-physics civilian shuttles, construction, shared energy, science and alloy production. Food, morale, colony policies, supply routes and timed crises give settlements needs beyond their skyline.
 - **A contested frontier:** three rival civilizations develop industry, research and territory. Negotiate, fabricate reserve warships and join nearby native-physics fleet battles. Distant battles use a strategic approximation over the same health and outcome state.
-- **Reach the star:** launch survey rockets through the native solver, progress through six civilization tiers and build twelve Dyson collector sectors with 672 panels. The final chapter combines three worlds, the completed project and an alien flagship battle.
+- **Reach the star:** launch survey rockets through the native solver, progress through six civilization tiers and build twelve Dyson collector sectors with 672 fields of 32 rafts each. The final chapter combines three worlds, the completed project and an alien flagship battle.
 - **Keep your expedition:** three independent campaign slots, checksums, atomic saves and validated backups restore the ship, crew, rover, world catalogue, mission progress, routes and civilization. Continue an existing slot or import the earlier New Dawn civilization.
 - **Improve the feel:** remappable keyboard and digital controller actions, deadzone and sensitivity controls, aim assistance, toggle interaction, contrast and text-size options, three graphics presets, frame-rate targets, synthesized music and spatial sound, revised materials, stellar coronas, pooled impacts and ground dust.
 

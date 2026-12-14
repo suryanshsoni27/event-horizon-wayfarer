@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Local strategy simulation. No network calls, credentials or paid inference.
 [Serializable]
-public sealed class CivilizationModel
+public sealed partial class CivilizationModel
 {
     [Serializable]
     public sealed class District
@@ -474,40 +474,6 @@ public sealed class CivilizationModel
         return true;
     }
 
-    public bool BeginDyson(int system, out string why)
-    {
-        why = "";
-        if (system < 0 || system >= 32)
-        {
-            why = "Choose one of the 32 core stars for your first megastructure";
-            return false;
-        }
-        if (dysonBuilt >= 12)
-        {
-            why = "Stellar collector shell complete";
-            return false;
-        }
-        if (dysonWorking)
-        {
-            why = "A collector sector is already under construction";
-            return false;
-        }
-        if (Level < 3 || Count(6) == 0)
-        {
-            why = "Need an interplanetary civilization and an orbital shipyard";
-            return false;
-        }
-        if (!Pay(260 + dysonBuilt * 20, 160, 75))
-        {
-            why = "Need " + (260 + dysonBuilt * 20) + " alloy / 160 energy / 75 science";
-            return false;
-        }
-        dysonSystem = system;
-        dysonWorking = true;
-        dysonWork = 0;
-        return true;
-    }
-
     public bool Diplomacy(int enemy, out string why)
     {
         why = "";
@@ -685,7 +651,7 @@ public sealed class CivilizationModel
                 }
             }
         }
-        if (dysonWorking)
+        if (dysonWorking && !Tuning)
         {
             dysonWork += dt / 24;
             if (dysonWork >= 1)
@@ -808,7 +774,7 @@ public sealed class CivilizationModel
             list,
             "dyson",
             "Catch the light of a star",
-            "Construct collector sectors around a star. Each sector supplies civilization-wide power.",
+            "Fund a sector, track its relays and vent through flares. Each sector powers every colony.",
             8,
             dysonBuilt / 12f,
             Level >= 3 ? 100 : 3,
@@ -910,6 +876,13 @@ public sealed class CivilizationModel
             || paint > 3
             || dysonBuilt < 0
             || dysonBuilt > 12
+            || dysonPending < 0
+            || dysonPending > LockCount
+            || (dysonPending > 0 && (!dysonWorking || dysonWork > 0))
+            || (dysonWorking && dysonBuilt >= 12)
+            || dysonWork > 1
+            || dysonTrips < 0
+            || dysonTrips > 1000000
             || dysonSystem < 0
             || dysonSystem > 31
             || fleet < 0

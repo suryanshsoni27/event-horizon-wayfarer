@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 // Rendered settlements, original ship silhouettes, preview dioramas and real stellar collectors.
-public sealed class CivilizationScene : MonoBehaviour
+public sealed partial class CivilizationScene : MonoBehaviour
 {
     sealed class DistrictView
     {
@@ -396,7 +396,7 @@ public sealed class CivilizationScene : MonoBehaviour
 
     void SyncDyson(CivilizationModel model)
     {
-        int count = model.dysonBuilt + (model.dysonWorking ? 1 : 0);
+        int count = model.dysonBuilt + (model.dysonWorking && !model.Tuning ? 1 : 0);
         if (count == 0)
         {
             if (dysonRoot != null)
@@ -413,9 +413,9 @@ public sealed class CivilizationScene : MonoBehaviour
             dysonSystem = model.dysonSystem;
             for (int row = -2; row <= 2; row++)
             {
-                float latitude = row * .36f;
-                float y = Mathf.Sin(latitude) * 4200,
-                    r = Mathf.Cos(latitude) * 4200;
+                float latitude = row * .248f;
+                float y = Mathf.Sin(latitude) * DysonScale.Radius,
+                    r = Mathf.Cos(latitude) * DysonScale.Radius;
                 var rail = new GameObject(
                     "Orbital collector truss / ring " + row
                 ).AddComponent<LineRenderer>();
@@ -423,7 +423,7 @@ public sealed class CivilizationScene : MonoBehaviour
                 rail.useWorldSpace = false;
                 rail.loop = true;
                 rail.positionCount = 192;
-                rail.widthMultiplier = 5;
+                rail.widthMultiplier = DysonScale.Radius * .00034f;
                 rail.sharedMaterial = art.beamOrange;
                 for (int j = 0; j < 192; j++)
                 {
@@ -437,13 +437,15 @@ public sealed class CivilizationScene : MonoBehaviour
         if (dysonCount != count)
         {
             for (int i = collectors.Count; i < count; i++)
-                collectors.Add(art.Collector(dysonRoot, i, 12, 4200));
+                collectors.Add(art.Collector(dysonRoot, i, 12, DysonScale.Radius));
+            for (int i = 0; i < collectors.Count; i++)
+                collectors[i].gameObject.SetActive(i < count);
             dysonCount = count;
         }
         for (int i = 0; i < collectors.Count; i++)
         {
-            float scale = i < model.dysonBuilt ? 1 : Mathf.Lerp(.1f, 1, model.dysonWork);
-            collectors[i].localScale = Vector3.one * scale;
+            float deployment = i < model.dysonBuilt ? 1 : Mathf.Lerp(.05f, 1, model.dysonWork);
+            collectors[i].localScale = new Vector3(1, deployment, 1);
         }
     }
 
@@ -460,7 +462,7 @@ public sealed class CivilizationScene : MonoBehaviour
         foreach (var lamp in cityLights)
             if (lamp != null)
                 lamp.enabled = Vector3.Distance(focus, lamp.transform.position) < 350;
-        if (previewModel != null && previewCamera.enabled)
+        if (previewModel != null && previewCamera.enabled && !previewCamera.orthographic)
             previewModel.Rotate(0, Time.unscaledDeltaTime * 9, 0, Space.Self);
         if (dysonRoot != null && active)
             dysonRoot.Rotate(0, dt * .12f, 0, Space.Self);
@@ -523,11 +525,17 @@ public sealed class CivilizationScene : MonoBehaviour
         if (previewPaint != null)
             Destroy(previewPaint);
         previewCamera.enabled = true;
+        previewCamera.orthographic = false;
         previewPaint = art.Coating(paint);
         previewModel = new GameObject("Interactive 3D design").transform;
         previewModel.SetParent(previewRoot, false);
         float size = 9,
             height = .2f;
+        if (tab == 5 && selection > 0)
+        {
+            ReferencePreview(selection);
+            return;
+        }
         if (tab == 2)
         {
             art.District(previewModel, selection, 28);
@@ -540,11 +548,15 @@ public sealed class CivilizationScene : MonoBehaviour
             Destroy(sun.GetComponent<Collider>());
             sun.layer = 28;
             sun.transform.SetParent(previewModel, false);
-            sun.transform.localScale = Vector3.one * 24;
+            sun.transform.localScale = Vector3.one * (58 * DysonScale.Star / DysonScale.Radius);
             sun.GetComponent<Renderer>().sharedMaterial = art.star;
-            for (int i = 0; i < Mathf.Max(1, model.dysonBuilt + (model.dysonWorking ? 1 : 0)); i++)
+            for (
+                int i = 0;
+                i < Mathf.Max(1, model.dysonBuilt + (model.dysonWorking && !model.Tuning ? 1 : 0));
+                i++
+            )
                 art.Collector(previewModel, i, 12, 29, 28);
-            size = 110;
+            size = 103;
             height = 0;
         }
         else
@@ -593,7 +605,7 @@ public sealed class CivilizationScene : MonoBehaviour
 
     public void AnimatePreview(float dt, Vector2 stick)
     {
-        if (previewModel != null && previewCamera.enabled)
+        if (previewModel != null && previewCamera.enabled && !previewCamera.orthographic)
             previewModel.Rotate(stick.y * dt * 25, (9 + stick.x * 75) * dt, 0, Space.Self);
     }
 

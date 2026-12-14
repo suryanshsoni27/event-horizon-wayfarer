@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Stellar project
+
+The scale plates and stellar shell preserve specific ratios. Travel remains compressed. The capture uses virtual controls and a staged final-sector economy. A full manual campaign and hardware DualSense balance test are outstanding. The command desk silences game audio during the alignment.
+
 ## Scope of adaptation
 
 The creature estimate lasts one encounter and covers charged Aurora Ray attempts in trials and realms. Sunbreaker's five scripted attempts and Orion's one approach establish specific behaviors. They do not estimate dodge rates across levels. The [risk test](docs/validation/defense-learning-checks.json) shows a small increase in error on shifted data after online updates. Live updates can help or hurt.

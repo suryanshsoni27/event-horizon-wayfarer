@@ -1,0 +1,46 @@
+{
+  "build": "0.25.0",
+  "stellar": {
+    "old_inflight_needs_no_payment": true,
+    "twelve_paid_sectors_difficulty_0": true,
+    "twelve_paid_sectors_difficulty_1": true,
+    "twelve_paid_sectors_difficulty_2": true,
+    "infrastructure_gate": true,
+    "no_debt": true,
+    "overheat_drops_one_link": true,
+    "deadline": true,
+    "flare_rejects_live_link": true,
+    "bad_progress_rejected": true,
+    "radius_ratio": true,
+    "scale_view_1": true,
+    "scale_view_2": true,
+    "scale_view_3": true,
+    "pad_funds_final": true,
+    "paid_progress_restored": true,
+    "pad_fault_recovery": true,
+    "pad_aligned_all": true,
+    "resume_flight": true,
+    "power_online": true
+  },
+  "civilization_checks": 64,
+  "npc_checks": 12,
+  "unity_tests": {
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "scope": "The alignment model was exercised on all 12 sectors at 3 difficulty settings. A virtual gamepad funded sector 12, lost one link and recovered, using a staged economy. A saved checkpoint was read during the test.",
+  "film": {
+    "file": "Wayfarer-v0.25-Gameplay-and-World-Models.mp4",
+    "sha256": "f0bf060395cccd80b0c7cba61858fa1268adec67009578ba7513cffd8e3bfb30",
+    "bytes": 1351599967,
+    "frames": 48896,
+    "fps": 24,
+    "chapters": 177,
+    "planet_sites_verified": 96,
+    "players": [
+      "0.24.0",
+      "0.25.0"
+    ],
+    "recording": "Edited gameplay from isolated profiles. Virtual gamepad runs, instrumentation and staged scenarios. Selected civilization milestones and three Dragon Realms hunts."
+  }
+}

@@ -219,6 +219,7 @@ public sealed partial class DefenseGame
     {
         if (civilization == null || inTidal || outcome != "" || HelmetPhotoUI.BlocksControls)
             return;
+        ResetStellarConsole();
         civilTab = Mathf.Clamp(tab, 0, 5);
         civilSelection = 0;
         civilOpen = true;
@@ -241,6 +242,7 @@ public sealed partial class DefenseGame
     void CloseCivilization()
     {
         civilOpen = false;
+        ResetStellarConsole();
         civilizationScene.HidePreview();
         releaseFire = true;
         SaveCivilization();
@@ -260,7 +262,7 @@ public sealed partial class DefenseGame
         return 1;
     }
 
-    bool CivilMenuInput()
+    bool CivilMenuInput(float dt)
     {
         if (civilization == null)
             return false;
@@ -283,6 +285,8 @@ public sealed partial class DefenseGame
         }
         if (civilOpen)
         {
+            if (civilTab == 5 && DysonInput(dt))
+                return true;
             civilizationScene.AnimatePreview(Mathf.Min(Time.unscaledDeltaTime, .1f), Controls.Look);
             int oldTab = civilTab,
                 oldSelection = civilSelection,
@@ -330,6 +334,8 @@ public sealed partial class DefenseGame
                     CivilNavigateFaction(civilSelection);
                 return true;
             }
+            if (oldTab != civilTab)
+                ResetStellarConsole();
             if (oldTab != civilTab || oldSelection != civilSelection || oldPaint != civilPaint)
                 civilizationScene.Preview(civilTab, civilSelection, civilPaint, civilization);
             if (GameKeyDown(KeyCode.Return) || PadDown(PilotInput.Button.Cross))
@@ -493,18 +499,7 @@ public sealed partial class DefenseGame
             return;
         }
         if (civilTab == 5)
-        {
-            if (
-                civilization.BeginDyson(
-                    civilization.dysonBuilt > 0 ? civilization.dysonSystem : chartSystem,
-                    out why
-                )
-            )
-                Notice("DYSON PROJECT / collector sector construction started");
-            else
-                Notice(why);
-            SaveCivilization();
-        }
+            BeginStellarLink();
     }
 
     void CivilSecondary()
@@ -727,9 +722,19 @@ public sealed partial class DefenseGame
                 if (!front.resolved && !front.routed)
                     InitializeCivilWarRoute(front);
             int previousLevel = civilization.Level;
+            int previousSectors = civilization.dysonBuilt;
             string previousGoal = civilization.activeGoal;
             civilization.Tick(dt, CivilBattleLoaded);
-            if (civilization.Level > previousLevel)
+            if (civilization.dysonBuilt > previousSectors)
+            {
+                Notice(
+                    civilization.dysonBuilt == 12
+                        ? "CROWN OF LIGHT  /  TYPE II ACHIEVED"
+                        : $"SECTOR {civilization.dysonBuilt:00} ONLINE  /  +22 ENERGY PER SECOND"
+                );
+                SaveCivilization();
+            }
+            else if (civilization.Level > previousLevel)
             {
                 Notice("A NEW AGE / " + civilization.LevelName + " civilization");
                 SaveCivilization();
@@ -1049,7 +1054,10 @@ public sealed partial class DefenseGame
                 ? civilization.dysonSystem
                 : chartSystem;
         var target = catalog[system].location + new Vector3(-20000, 10000, -75000);
-        CivilRoute(target + new Vector3(0, 0, 6800), catalog[system].name + " / DYSON PROJECT");
+        CivilRoute(
+            target + new Vector3(.8f, .25f, -.55f).normalized * DysonScale.View,
+            catalog[system].name + " / DYSON PROJECT"
+        );
     }
 
     void CivilNavigateWar()

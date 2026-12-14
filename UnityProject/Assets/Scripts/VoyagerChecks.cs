@@ -921,7 +921,7 @@ public sealed partial class DefenseGame
         civilization.dysonSystem = 0;
         civilizationScene.Sync(civilization, Pos(player));
         Vector3 sun = CivilStarPosition(0);
-        player = Make(sun + new Vector3(900, 700, 11000), Vector3.zero);
+        player = Make(sun + new Vector3(900, 700, DysonScale.View), Vector3.zero);
         shipRotation = desiredRotation = Quaternion.LookRotation(sun - Pos(player));
         FloatingOrigin();
         Stream(true);

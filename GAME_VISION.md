@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+The final Dyson sector tests whether the pilot can read a changing orbit, manage heat and recover from a failed link. The scale views connect the pilot on the apron to the work of enclosing a star.
+
 A player who repeats a move can teach a creature to anticipate it. Let them see the sidestep and beat it by changing sides or waiting a little longer.
 
 A dragon’s silhouette should teach the player how to survive. Raised wings announce a dive, a marked patch of ground gives the pilot a chance to move and folded wings signal an opening. The same nests exist in expedition play and in the separate Dragon Realms challenge.

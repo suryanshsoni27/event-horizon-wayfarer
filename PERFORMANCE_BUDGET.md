@@ -1,5 +1,9 @@
 # Performance budget
 
+## v0.25 stellar shell
+
+The 21,504 rafts share three procedural meshes per display radius. The recording clock is fixed. No new real-time FPS figures are claimed.
+
 ## Prediction capture
 
 The local v0.24.0 recording uses a fixed 24 fps clock for export and a slowed physics replay. It gives no measure of real-time frame rate. Candidate logs, comparison rollouts and frame readback run only during the diagnostic capture.

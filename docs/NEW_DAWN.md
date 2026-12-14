@@ -78,9 +78,33 @@ Use **Set course to orbital front** to join an active battle, or visit a rival's
 
 ## Dyson project
 
-The stellar project consists of twelve sectors with 56 rendered collector panels per sector, illuminated orbital trusses and a rotating collector shell around the chosen core star. Each completed sector generates 22 energy per gameplay second for all colonies. Construction costs rise with each sector and consume alloy, energy and science. Each sector takes 24 unpaused seconds to assemble.
+Choose a core system on the chart, open Civilization with B or L3 in flight, then select **Dyson Project**. The first payment fixes the project to that star. G or Triangle plots a course. Pay for a sector once with Enter or Cross. The desk shows the materials and infrastructure still needed.
 
-The structure is a game-scale collector-swarm visualization. Collector orbits, stellar heat, relativistic effects and material engineering are not physically simulated.
+| Sectors | Worlds | Shipyards | Observatories | Survey launches | Links per sector |
+|---|---:|---:|---:|---:|---:|
+| 1–3 | 2 | 1 | 1 | 1 | 2 |
+| 4 | 2 | 1 | 1 | 2 | 3 |
+| 5–6 | 2 | 1 | 2 | 2 | 3 |
+| 7–8 | 2 | 1 | 2 | 3 | 4 |
+| 9 | 3 | 2 | 3 | 3 | 4 |
+| 10–11 | 3 | 2 | 3 | 4 | 5 |
+| 12 | 3 | 2 | 3 | 4 | 7 |
+
+Every sector also needs a working solar farm and foundry. Costs rise from 260 alloy, 160 energy and 75 science to 681 alloy, 380 energy and 174 science.
+
+![Relay alignment](media/stellar/alignment.jpg)
+
+1. Move the cyan reticle inside the amber ring using WASD or the left stick. The dotted trail shows where the target is going.
+2. Hold Space or R2 to link. Mouse users can drag to track and charge. Off-target charging raises heat much faster.
+3. Release during each flare. Shift, L2 or right click vents heat and interrupts charging. The deadline keeps running.
+4. An overload, missed deadline or live link during a flare costs one secured link in this sector. Completed sectors are safe. Escape or Circle leaves the instrument. Resume from the command desk without a second payment.
+5. After the last lock, resume flight for 24 seconds of assembly. Each sector generates 22 energy per second. Chapter 12 still requires three worlds and victory over the flagship.
+
+**C or Square** cycles reference views. The [NASA Sun comparison](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html) gives mean radii of 695,700 km and 6,371 km for the Sun and Earth. The fictional swarm has a mean orbital radius of 0.10 AU, about 21.5 stellar radii. The 672 fields each group 32 rafts. The second view compares Earth to a nominal 1/32 subdivision of an equatorial raft. The third shows design dimensions for Aurora, the survey ship and a suited pilot.
+
+![Launch apron comparison](media/stellar/scale.jpg)
+
+The orbital shell uses the star-to-shell ratio in flight. Local travel, planet spacing and contact physics retain the compressed map. Heat, flares and assembly are gameplay approximations.
 
 ## New controls
 

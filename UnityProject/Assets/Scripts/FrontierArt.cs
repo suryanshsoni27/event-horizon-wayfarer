@@ -615,35 +615,132 @@ public sealed class FrontierArt : IDisposable
     public Transform Rocket(Transform parent, int layer = 0) =>
         AuroraLaunchArt.Create(parent, layer);
 
+    // One mesh set per scale, instanced at twelve longitudes. Each visible
+    // field aggregates 32 independently angled rafts. No per-tile transforms.
     public Transform Collector(Transform parent, int sector, int count, float radius, int layer = 0)
     {
-        var root = new GameObject("Dyson collector sector " + sector).transform;
-        root.SetParent(parent, false);
-        var b = new Batch();
-        for (int row = 0; row < 7; row++)
-        for (int col = 0; col < 8; col++)
+        string key =
+            "swarm/"
+            + count
+            + "/"
+            + radius.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        if (!cached.TryGetValue(key, out var meshes))
         {
-            float latitude = Mathf.Lerp(-1.10f, 1.10f, (row + .5f) / 7),
-                angle = (sector + (col + .5f) / 8f) * Mathf.PI * 2 / 12;
-            Vector3 normal = new Vector3(
-                Mathf.Cos(latitude) * Mathf.Cos(angle),
-                Mathf.Sin(latitude),
-                Mathf.Cos(latitude) * Mathf.Sin(angle)
-            );
-            Quaternion q = Quaternion.LookRotation(normal, Vector3.up);
-            Vector3 p = normal * radius;
-            float w = radius * .040f,
-                h = radius * .10f;
-            b.Box(p, new Vector3(w, h, radius * .0018f), 7, q);
-            b.Box(
-                p + normal * radius * .002f,
-                new Vector3(w * .92f, h * .90f, radius * .001f),
-                4,
-                q
-            );
+            meshes = new Mesh[8];
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            for (int pass = 0; pass < 3; pass++)
+            {
+                verts.Clear();
+                norms.Clear();
+                uv.Clear();
+                tris.Clear();
+                void Face(Vector3 p, Vector3 h, Vector3 v)
+                {
+                    var n = Vector3.Cross(h, v).normalized;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        int first = verts.Count;
+                        Vector3 r = side == 0 ? h : -h;
+                        verts.Add(p - r - v);
+                        verts.Add(p + r - v);
+                        verts.Add(p + r + v);
+                        verts.Add(p - r + v);
+                        for (int i = 0; i < 4; i++)
+                            norms.Add(side == 0 ? n : -n);
+                        uv.Add(Vector2.zero);
+                        uv.Add(Vector2.right);
+                        uv.Add(Vector2.one);
+                        uv.Add(Vector2.up);
+                        tris.Add(first);
+                        tris.Add(first + 1);
+                        tris.Add(first + 2);
+                        tris.Add(first);
+                        tris.Add(first + 2);
+                        tris.Add(first + 3);
+                    }
+                }
+                for (int row = 0; row < 7; row++)
+                for (int col = 0; col < 8; col++)
+                {
+                    float lat = (row - 3) * .248f;
+                    float lng = (col + .25f + (row % 2) * .5f) * 2 * Mathf.PI / (8 * count);
+                    Vector3 axis = new Vector3(
+                        Mathf.Cos(lat) * Mathf.Cos(lng),
+                        Mathf.Sin(lat),
+                        Mathf.Cos(lat) * Mathf.Sin(lng)
+                    );
+                    Vector3 r = Vector3.Cross(Vector3.up, axis).normalized;
+                    Vector3 up = Vector3.Cross(axis, r);
+                    float d = radius * (1 + (row - 3) * .009f + (col % 2) * .002f);
+                    Vector3 p = axis * d;
+                    float width = .026f * Mathf.Cos(lat) * radius;
+                    float height = (.076f + .024f * Mathf.Sin(row * 3 + col * 5)) * radius;
+                    if (pass == 0)
+                    {
+                        for (int y = 0; y < 8; y++)
+                        for (int x = 0; x < 4; x++)
+                        {
+                            float u = (x - 1.5f) / 2,
+                                v = (y - 3.5f) / 4;
+                            var at = p + r * (u * width) + up * (v * height);
+                            var tangent = (up - axis * v * height / d).normalized;
+                            Face(
+                                at.normalized * d,
+                                r * (width * .218f),
+                                tangent * (height * .112f)
+                            );
+                        }
+                    }
+                    else if (pass == 1)
+                    {
+                        Face(
+                            p + axis * radius * .0006f,
+                            r * (width * .055f),
+                            up * (height * 1.07f)
+                        );
+                        Face(
+                            p - axis * radius * .0006f,
+                            r * (width * 1.05f),
+                            up * (radius * .0012f)
+                        );
+                        for (int k = -1; k <= 1; k += 2)
+                            Face(p + r * (width * k), r * (width * .02f), up * height);
+                    }
+                    else
+                    {
+                        Face(
+                            p + axis * radius * .0013f,
+                            r * (radius * .0017f),
+                            up * (radius * .002f)
+                        );
+                        Face(
+                            p + up * height * 1.07f,
+                            r * (radius * .0013f),
+                            up * (radius * .0013f)
+                        );
+                    }
+                }
+                var mesh = Own(new Mesh { name = "Heliostat / " + pass });
+                mesh.SetVertices(verts);
+                mesh.SetNormals(norms);
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(tris, 0);
+                mesh.RecalculateTangents();
+                mesh.UploadMeshData(true);
+                meshes[
+                    pass == 0 ? 7
+                    : pass == 1 ? 5
+                    : 4
+                ] = mesh;
+            }
+            cached.Add(key, meshes);
         }
-        string key = "collector" + sector + "r" + radius;
-        return Render(root, Compile(b, key), "56 autonomous stellar collectors", layer);
+        var root = Render(parent, meshes, "Collector longitude " + (sector + 1), layer);
+        root.localRotation = Quaternion.Euler(0, -360f * sector / count, 0);
+        return root;
     }
 
     public Transform AlienCity(Transform parent, int race)

@@ -255,11 +255,14 @@ public sealed partial class DefenseGame
         civilization.Resolve(raid);
         checks["defending_fleet_can_win_a_raid"] = raid.resolved && raid.won;
         civilianForTests();
+        StellarSupplyFixture(civilization);
         for (int i = 0; i < 12; i++)
         {
             bool queued = civilization.BeginDyson(0, out why);
             if (!queued)
                 throw new Exception(why);
+            if (!SolveForTest(civilization))
+                throw new Exception("Stellar alignment failed");
             AdvanceCivil(civilization, 24.2f);
         }
         civilizationScene.Sync(civilization, Pos(player));
@@ -551,14 +554,17 @@ public sealed partial class DefenseGame
         for (int i = 0; i < war.hostile.Length; i++)
             war.hostile[i] = 0;
         civilization.Resolve(war);
+        StellarSupplyFixture(civilization);
         for (int i = 0; i < 12; i++)
         {
             civilization.BeginDyson(0, out reason);
+            if (!SolveForTest(civilization))
+                throw new Exception("Stellar alignment failed");
             AdvanceCivil(civilization, 24.2f);
         }
         civilizationScene.Sync(civilization, Pos(player));
         Vector3 sun = CivilStarPosition(0);
-        player = Make(sun + new Vector3(800, 600, 7600), Vector3.zero);
+        player = Make(sun + new Vector3(800, 600, DysonScale.View), Vector3.zero);
         shipRotation = desiredRotation = Quaternion.LookRotation(sun - Pos(player));
         FloatingOrigin();
         Stream(true);
