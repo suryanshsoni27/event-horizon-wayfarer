@@ -1,5 +1,13 @@
 # Event Horizon / Wayfarer
 
+**[Watch Wayfarer in 20 seconds](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-in-20s.mp4)** · 1080p · 9.6 MB
+
+[![Wayfarer gameplay trailer with the survey craft approaching Umbra](docs/media/wayfarer-in-20s.jpg)](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-in-20s.mp4)
+
+Race across Dawnport, fly through Sound Bridge and ride Aurora into orbit. The reel also visits Spindle Relay, Cinder and the Dragon Realms before the fleet battle and the approach to Umbra.
+
+Captured in the Unity Mac player across versions 0.18–0.23 using scripted controller input. Some scenes preview features from local development builds.
+
 ## Dragon Realms · local v0.23.0
 
 ![Briarwing diving over Lanthe](docs/media/realms/briarwing.jpg)
