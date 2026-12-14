@@ -1,5 +1,4 @@
 using UnityEngine;
-using Shape = RiftEffects.Shape;
 
 // Every third star system has a wild temperate planet. The intervening systems
 // host a desert or ice nest away from their inhabited first planets.
@@ -87,7 +86,7 @@ public sealed partial class SurfaceOperations
         var scale = HuntSize(f);
         var heading = PlanetExpedition.SurfaceTangent(up, target - p);
         var side = Vector3.Cross(up, heading) * d.turn;
-        var color = Strain(species);
+
         bool frost = species.biome == SurfaceEcology.Biome.Frozen;
         bool sand = species.biome == SurfaceEcology.Biome.Arid;
         float orbit = game.RealmBattle ? 17f : 13f;
@@ -99,10 +98,6 @@ public sealed partial class SurfaceOperations
                 : 2.31f
             );
         float altitude = Vector3.Dot(p - GroundPoint(p, 1.15f), up);
-        float radius =
-            species.biome == SurfaceEcology.Biome.Frozen ? 3.8f
-            : species.biome == SurfaceEcology.Biome.Arid ? 3.45f
-            : 3.12f;
         d.clock += dt;
         Vector3 next = p;
         float roll = 0;
@@ -149,8 +144,7 @@ public sealed partial class SurfaceOperations
                 if (!rising && d.clock > 1.83f && f.stun <= 0 && offset.magnitude < 23)
                 {
                     d.state = Dragon.Motion.Dive;
-                    f.omen = 1.48f;
-                    f.mark = GroundPoint(target, .13f) - Planet.body.P;
+                    CommitHunt(f, target, target - next, up);
                     d.launch = next - Planet.body.P;
                     d.approach = PlanetExpedition.SurfaceTangent(up, target - next);
                     d.clock = 0;
@@ -159,7 +153,8 @@ public sealed partial class SurfaceOperations
                 break;
             case Dragon.Motion.Dive:
                 f.omen = Mathf.Max(0, f.omen - dt);
-                float a = 1 - f.omen / 1.48f;
+                f.cast.age += dt;
+                float a = f.cast.Windup;
                 Vector3 aim = f.mark + Planet.body.P;
                 // Measure from the thorax to each transformed lower bill so the
                 // brow cannot pass through a pilot who guards instead of moving.
@@ -167,48 +162,50 @@ public sealed partial class SurfaceOperations
                 next = Vector3.Lerp(
                     d.launch + Planet.body.P,
                     finish,
-                    Mathf.SmoothStep(0, 1, a * a)
+                    Mathf.SmoothStep(
+                        0,
+                        1,
+                        frost ? a * a * a
+                            : sand ? Mathf.Sqrt(a)
+                            : a * a
+                    )
                 );
                 float arc = Mathf.Sin(a * Mathf.PI);
                 var cross = Vector3.Cross(up, d.approach) * d.turn;
                 float sweep =
-                    sand ? -3.9f
-                    : frost ? .31f
-                    : 2.87f;
-                next += (cross * sweep + up * (frost ? 2.18f : .68f)) * (arc * arc);
+                    sand ? -2.61f
+                    : frost ? .24f
+                    : 5.28f;
+                next +=
+                    (
+                        cross * sweep
+                        + up
+                            * (
+                                frost ? 1.36f
+                                : sand ? -.45f
+                                : .48f
+                            )
+                    )
+                    * arc
+                    * arc;
+                if (sand)
+                    next += d.approach * (Mathf.Sin(2 * Mathf.PI * a) * 2.35f * arc);
+                if (!frost && !sand)
+                    next += cross * (1.3f * Mathf.Sin(2 * Mathf.PI * a) * arc);
                 heading = (d.approach - cross * (sweep * .137f * arc)).normalized;
                 roll = -sweep * 5.8f * d.turn * arc;
-                if ((int)(d.clock * 12) != (int)((d.clock - dt) * 12))
+                if (f.omen > 0)
+                    WarnHunt(f, up, dt);
+                else
                 {
-                    game.Plasma.Emit(Shape.Ring, aim, aim, up, color, radius, .24f);
-                    game.Plasma.Emit(
-                        Shape.Corona,
-                        f.view.Mouth,
-                        aim,
-                        up,
-                        color,
-                        .37f + .89f * a,
-                        .22f
-                    );
-                }
-                if (f.omen <= 0)
-                {
-                    f.view.Strike();
-                    BeginEcho(f, aim, d.approach, up);
-                    game.Plasma.Emit(Shape.Conduit, f.view.Mouth, aim, up, color, 1.22f, .39f);
-                    game.Plasma.Emit(Shape.Break, aim + up * .48f, aim, up, color, radius, .72f);
-                    if (
-                        Vector3.ProjectOnPlane(target - aim, up).magnitude < radius
-                        && Vector3.Distance(target, aim) < radius + 1.7f
-                    )
-                        game.GroundDamage(species.damage * .83f);
+                    ReleaseHunt(f, up);
                     d.state = Dragon.Motion.Rest;
                     d.clock = 0;
                 }
                 break;
             case Dragon.Motion.Rest:
                 next -= up * Mathf.Min(altitude, dt * 13);
-                if (d.clock > 2.08f && f.stun <= 0)
+                if (d.clock > f.cast.recovery && f.stun <= 0)
                 {
                     d.state = Dragon.Motion.Climb;
                     d.turn *= -1;
@@ -220,6 +217,16 @@ public sealed partial class SurfaceOperations
         var floor = GroundPoint(next, 1.15f);
         bool touchdown = d.height > .04f && Vector3.Dot(next - floor, up) <= .04f;
         d.height = Mathf.Max(0, Vector3.Dot(next - floor, up));
+        if (d.state == Dragon.Motion.Dive)
+        {
+            // Interpolating two positions can take a wingtip through a ridge.
+            // Maintain a terrain-relative envelope which reaches zero at release.
+            float minimum =
+                Mathf.SmoothStep(1, 0, Mathf.InverseLerp(0.30f, 1, f.cast.Windup))
+                * scale
+                * (sand ? 0.95f : 1.14f);
+            d.height = Mathf.Max(d.height, minimum);
+        }
         next = floor + up * d.height;
         f.local = next - Planet.body.P;
         f.velocity = (next - p) / Mathf.Max(.001f, dt);
@@ -234,7 +241,7 @@ public sealed partial class SurfaceOperations
         f.view.bank = d.bank;
         if (touchdown)
             f.view.landTime = Current.age;
-        f.view.Animate(Current.age, 0, f.omen > 0 ? 1 - f.omen / 1.48f : 0, f.hurt, false);
+        f.view.Animate(Current.age, 0, f.cast.Windup, f.hurt, false);
         if (touchdown)
             Footfall(f, true);
     }

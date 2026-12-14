@@ -1,5 +1,11 @@
 # Implementation status
 
+## Aftershock · v0.28.0
+
+[Six playable attacks and counters](docs/AFTERSHOCK.md) are live in Rift Trials and Dragon Realms. This pass changes movement, posing, damage footprints, recovery, sounds and the environment. Smaller stalkers, ranged wildlife and nest escorts also vary their behavior by habitat. The rig uses procedural deformation on existing jointed meshes. Arena scarring and fractured props are local to one encounter.
+
+[203 packaged checks and 15 Unity tests passed](docs/validation/aftershock.json) · [Frame timing conditions](PERFORMANCE_BUDGET.md) · [Remaining limitations](KNOWN_ISSUES.md)
+
 ## Six Hunts · v0.27.0
 
 The three dragons have their own upper bodies and mouths. All six bosses have revised silhouettes and postures. Enter **Rift Trials** or **Dragon Realms** from the home menu. The new ridges, thickets, mesas, ice shelves and terrain eruptions are specific to these hunt arenas. The new body meshes also appear during expeditions. [Gameplay comparisons](docs/SIX_HUNTS.md) · [Checks](docs/validation/six-hunts.json) · [Capture steps](tools/predators/README.md#six-hunts).

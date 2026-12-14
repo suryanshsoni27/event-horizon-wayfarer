@@ -68,6 +68,16 @@ public sealed partial class SurfaceOperations
             _ => Fx.Red,
         };
 
+    static float WarningSpan(Foe f, SurfaceEcology.Species s) =>
+        f.kind == 2
+            ? 1.48f
+            : s.biome switch
+            {
+                SurfaceEcology.Biome.Arid => .86f,
+                SurfaceEcology.Biome.Frozen => 1.33f,
+                _ => 1.03f,
+            };
+
     // Lock the position at the start of the warning. A sidestep stays useful
     // through the entire buildup, and an interrupt cancels the attack.
     bool PredatorStep(
@@ -85,11 +95,27 @@ public sealed partial class SurfaceOperations
             f.omen = 0;
             return false;
         }
+        if (f.cast != null && f.view != null)
+            return HeavyHunt(f, p, up, range, dt, ref motion);
+        bool ice = s.biome == SurfaceEcology.Biome.Frozen,
+            sand = s.biome == SurfaceEcology.Biome.Arid;
+        float span = WarningSpan(f, s);
         if (f.surge > 0)
         {
             f.surge -= dt;
             var d = Vector3.ProjectOnPlane(f.mark + Planet.body.P - p, up);
-            motion = Vector3.ClampMagnitude(d * 6, 12);
+            // The stinger accelerates straight through. Ice stops slowly, while
+            // the stalker hooks back towards the opening after its shoulder feint.
+            motion = Vector3.ClampMagnitude(
+                d * (ice ? 3.1f : 6),
+                sand ? 17
+                    : ice ? 9
+                    : 13
+            );
+            if (!sand && !ice)
+                motion +=
+                    Vector3.Cross(up, motion)
+                    * (.88f * f.surge * (f.view?.instinct > .5f ? 1 : -1));
             return true;
         }
         if (f.omen <= 0)
@@ -102,16 +128,28 @@ public sealed partial class SurfaceOperations
                 || range < (f.kind == 2 ? 5.4f : 4.8f)
             )
                 return false;
-            f.omen = f.kind == 2 ? 1.48f : 1.03f;
+            f.omen = span;
             f.mark = ground.Focus - Planet.body.P;
         }
-        float duration = f.kind == 2 ? 1.48f : 1.03f;
-        float t = Mathf.Clamp01(1 - f.omen / duration);
+        float t = Mathf.Clamp01(1 - f.omen / span);
         var point = GroundPoint(f.mark + Planet.body.P, 0.19f);
-        bool ice = s.biome == SurfaceEcology.Biome.Frozen,
-            sand = s.biome == SurfaceEcology.Biome.Arid;
+        if (f.kind == 0)
+        {
+            var face = PlanetExpedition.SurfaceTangent(up, point - p);
+            float weight = Mathf.Sin(Mathf.PI * t);
+            float hand = f.view?.instinct > .5f ? 1 : -1;
+            motion =
+                sand ? face * (-weight * 2.8f)
+                : ice ? face * (1.5f * weight)
+                : Vector3.Cross(up, face) * (hand * 4.1f * weight);
+        }
         float radius =
-            f.kind == 0 ? 2.35f
+            f.kind == 0
+                ? (
+                    sand ? 1.91f
+                    : ice ? 2.76f
+                    : 2.35f
+                )
             : ice ? 4.5f
             : sand ? 3.5f
             : 3.95f;
@@ -139,8 +177,16 @@ public sealed partial class SurfaceOperations
         if (f.kind == 0)
         {
             var lunge = Vector3.ProjectOnPlane(point - p, up);
-            f.velocity += Vector3.ClampMagnitude(lunge * 2.8f, 14);
-            f.surge = 0.45f;
+            f.velocity += Vector3.ClampMagnitude(
+                lunge * 2.8f,
+                sand ? 17
+                    : ice ? 8
+                    : 13
+            );
+            f.surge =
+                sand ? .54f
+                : ice ? .66f
+                : .45f;
         }
         game.Plasma.Emit(
             ice ? Kind.Spiral

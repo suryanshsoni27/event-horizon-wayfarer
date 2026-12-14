@@ -46,7 +46,12 @@ public sealed partial class DefenseGame
             guards &= surface.LiveCount == expected;
             for (int j = 0; j < 90; j++)
                 PadFeed(pad, default, 1f / AtlasRate);
-            air &= foe.dragon != null && foe.dragon.height > 3 && foe.omen > 0 && !foe.dead;
+            bool inAir = foe.dragon != null && foe.dragon.height > 3 && foe.omen > 0 && !foe.dead;
+            air &= inAir;
+            if (!inAir)
+                Debug.Log(
+                    $"BAD_APPROACH {i} height={foe.dragon?.height} windup={foe.omen} state={foe.dragon?.state}"
+                );
             if (i > 4)
             {
                 var ray = surface.Current.foes.Find(f => f.glider);
@@ -65,7 +70,9 @@ public sealed partial class DefenseGame
                 foe.omen == 0
                 && foe.dragon.state == SurfaceOperations.Dragon.Motion.Rest
                 && foe.dragon.height < .6f
-                && foe.echo == null;
+                && foe.echo == null
+                && !foe.cast.armed
+                && foe.cast.releases == 0;
             Debug.Log(
                 $"REALM_SWEEP {i} {surface.Planet.key} guards={surface.LiveCount} flight={air} floor={floor} interrupt={interrupt}"
             );
@@ -120,6 +127,71 @@ public sealed partial class DefenseGame
         InputSystem.RemoveDevice(pad);
         SaveChecks("roosts.json", checks);
         Application.Quit(checks.ContainsValue(false) ? 1 : 0);
+    }
+
+    // End-of-frame wall times from the live Metal player. Avoid fixed steps,
+    // screenshots and file IO in the sampling loop. Each boss gets a fresh run.
+    IEnumerator HuntProfile()
+    {
+        yield return new WaitForSecondsRealtime(.5f);
+        var pad = InputSystem.AddDevice<Gamepad>();
+        Controls.TestDevice = pad;
+        Time.captureDeltaTime = 0;
+        preferences.quality = 2;
+        preferences.music = 0;
+        ApplyPreferences();
+        var eof = new WaitForEndOfFrame();
+        var samples = new double[8192];
+        var clock = new float[8192];
+        var impulses = new int[8192];
+        var text = new System.Text.StringBuilder("realm,seconds,wall_ms,impacts\n");
+        bool valid = true;
+        for (int j = 1; j <= 3; j++)
+        {
+            StartTrial(realm: j);
+            Application.targetFrameRate = -1;
+            if (!RealmBattle || basin == null)
+            {
+                valid = false;
+                break;
+            }
+            var boss = rift.mark;
+            int n = 0;
+            yield return eof;
+            double prev = Time.realtimeSinceStartupAsDouble,
+                startTime = prev;
+            while (rift.age < 8.6f && n < samples.Length && !rift.finished)
+            {
+                GamepadState input = default;
+                if (rift.age > 5.3f)
+                    input.leftStick = new Vector2(.63f, -.36f);
+                InputSystem.QueueStateEvent(pad, input);
+                yield return null;
+                yield return eof;
+                double now = Time.realtimeSinceStartupAsDouble;
+                samples[n] = 1000 * (now - prev);
+                clock[n] = rift.age;
+                impulses[n++] = basin.Impacts;
+                prev = now;
+                if (now - startTime > 45)
+                {
+                    valid = false;
+                    break;
+                }
+            }
+            Debug.Log(
+                $"HUNT_PROFILE realm={j} width={Screen.width} height={Screen.height} scale={preferences.PresentationScale} preset={preferences.DisplayPreset} seconds={rift.age} samples={n} released={boss.cast.releases} broken={basin.Broken} impacts={basin.Impacts}"
+            );
+            valid &= n > 10 && boss.cast.releases > 0 && basin.Impacts > 0;
+            for (int i = 0; i < n; i++)
+                text.AppendLine(
+                    FormattableString.Invariant($"{j},{clock[i]:F4},{samples[i]:F4},{impulses[i]}")
+                );
+        }
+        Controls.TestDevice = null;
+        InputSystem.RemoveDevice(pad);
+        File.WriteAllText(Path.Combine(EvidenceDir(), "hunt-profile.csv"), text.ToString());
+        Application.Quit(valid ? 0 : 1);
     }
 
     IEnumerator DragonChecks()
@@ -194,6 +266,8 @@ public sealed partial class DefenseGame
             bool footprint = true;
             bool completed = false;
             float maxSpan = 0;
+            float load = 0;
+            int flinch = 0;
             bool separate =
                 dragon
                     .view.skull.GetChild(0)
@@ -210,12 +284,16 @@ public sealed partial class DefenseGame
             checks["air_anatomy_" + level] = separate;
             Vector3[] first = null;
             var start = dragon.view.wings[0].localRotation;
+            bool bound = false;
             Debug.Log($"REALM_START {level} {t.name} frame={atlasFrame}");
             for (int i = 0; i < 1800 && !t.finished; i++)
             {
                 // Let the first echo finish before the charged stagger. The roost
                 // sweep exercises the complementary interrupted dive on every world.
-                int engage = level == 1 ? 128 : 116;
+                int engage =
+                    level == 1 ? 128
+                    : level == 3 ? 130
+                    : 119;
                 GamepadState state = i < engage ? default : DemoCommand(t, i - engage);
                 bool record = film && i < 276;
                 if (film)
@@ -234,6 +312,10 @@ public sealed partial class DefenseGame
                 }
                 if (dragon.view != null && !dragon.dead)
                 {
+                    load = Mathf.Max(load, dragon.view.MaxFlex);
+                    if (!bound && load > .29f)
+                        bound = dragon.view.CheckBindings();
+                    flinch = Mathf.Max(flinch, dragon.view.Responses);
                     var wing = dragon.view.wings;
                     // Same homologous wrist landmark on all three sails, in world units.
                     var wrist = new Vector3(1.585f, .32f, .96f);
@@ -272,6 +354,17 @@ public sealed partial class DefenseGame
             }
             Debug.Log(
                 $"REALM_END {level} {t.name} peak={peak} stroke={spread} dives={dragon.dragon.dives} landed={landed} hp={health} clear={t.victory}"
+            );
+            checks["air_muscles_" + level] = bound;
+            checks["air_load_" + level] = load > .29f && flinch > 0;
+            checks["air_fracture_" + level] =
+                basin.Broken > 0 && basin.Bounced > 0 && basin.ScarArea > 100;
+            checks["air_move_" + level] =
+                (int)dragon.cast.move == level + 2
+                && dragon.cast.releases > 0
+                && dragon.cast.ValidArea(t.up);
+            Debug.Log(
+                $"AIR_PROOF {level} move={dragon.cast.move} peak={load} recoil={flinch} broken={basin.Broken} bounce={basin.Bounced} scar={basin.ScarArea}"
             );
             checks["regional_impacts_" + level] =
                 basin != null && basin.Impacts >= (level == 3 ? 8 : 5);

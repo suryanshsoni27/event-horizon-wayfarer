@@ -19,6 +19,7 @@ public sealed partial class DefenseGame
             combo,
             total,
             perfect;
+        public float approachLens;
         public float age,
             charge,
             guard,
@@ -237,6 +238,7 @@ public sealed partial class DefenseGame
         }
         else
         {
+            t.nextHazard = 4.25f;
             Spawn(2, 0, 10);
             if (t.round == 2)
                 Spawn(1, -7, 5);
@@ -541,6 +543,14 @@ public sealed partial class DefenseGame
             b = t.Locked ? TrackingPoint : a + t.look * (t.Orbit ? 175 : 8);
         var sight = (b - a).normalized;
         bool lively = preferences == null || preferences.motion;
+        var attack = !t.Orbit && t.Locked ? t.mark.cast : null;
+        float focus = attack != null && lively ? attack.Emphasis : 0;
+        t.approachLens = Mathf.Lerp(t.approachLens, focus, cut ? 1 : 1 - Mathf.Exp(-7 * dt));
+        float beat = t.approachLens;
+        float impact =
+            !lively || attack == null
+                ? 0
+                : Mathf.Sin(attack.releaseAge * 24) * Mathf.Exp(-attack.releaseAge * 9);
         float kick = lively ? Mathf.Clamp01(t.hitPose / .32f) : 0;
         var target = t.Orbit ? Vector3.Lerp(a, b, .79f) : Vector3.Lerp(a, b, .48f) + up * .48f;
         float gap = Vector3.Distance(a, b);
@@ -574,6 +584,14 @@ public sealed partial class DefenseGame
                 + side * (size * .53f + 1.17f)
                 + up * (1.66f + lift * .58f);
             target += up * (size * .135f - 2.03f * lift);
+            // An unbroken over-shoulder shot. The attack drives the framing
+            // without touching the player's heading, world clock or controls.
+            float sign = attack?.hand ?? 0;
+            eye +=
+                side * (sign * beat * 1.11f)
+                + up * (impact * .28f - beat * .36f)
+                - t.look * (impact * .53f);
+            target = Vector3.Lerp(target, t.mark.view.Mouth, beat * .13f);
         }
         if (!t.Orbit && t.wave == 2 && t.clear > 0)
         {
@@ -586,6 +604,35 @@ public sealed partial class DefenseGame
             float h = expedition.Alt(eye);
             if (h < .82f)
                 eye += up * (.82f - h);
+            // Raise the boom over a third creature in the camera corridor.
+            // Keep its feet, model, targeting and collision in the same place.
+            var corridor = Vector3.ProjectOnPlane(eye - a, up);
+            float clearance = 0;
+            foreach (var other in surface.Current.foes)
+            {
+                if (other == t.mark || other.view == null || other.deadAge > 4.4f)
+                    continue;
+                var toBody = surface.Thorax(other) - a;
+                float u = Vector3.Dot(toBody, corridor) / Mathf.Max(.01f, corridor.sqrMagnitude);
+                if (u <= 0 || u > 1.46f)
+                    continue;
+                float width = surface.HuntSize(other);
+                float corridorGap =
+                    Vector3.ProjectOnPlane(toBody - corridor * u, up).magnitude / width;
+                float weight =
+                    1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.66f, 1.8f, corridorGap));
+                weight *= Mathf.SmoothStep(0, 1, Mathf.Clamp01(u * 4));
+                weight *= 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.95f, 1.46f, u));
+                float above =
+                    Vector3.Dot(toBody - (eye - a) * u, up) + width * (other.dead ? .73f : 1.32f);
+                clearance = Mathf.Max(
+                    clearance,
+                    weight * Mathf.Clamp(above / Mathf.Max(u, .42f), 0, 5.9f)
+                );
+            }
+            eye += up * clearance;
+            if (basin != null)
+                eye = basin.ClearBoom(a, eye);
             var ground = surface.GroundPoint(eye, .92f);
             if (Vector3.Dot(ground - eye, up) > 0)
                 eye = ground;
@@ -627,6 +674,8 @@ public sealed partial class DefenseGame
                 : 58
             )
                 + kick * 2
+                - beat * 3.2f
+                + impact * 2.4f
                 - (lively ? Mathf.Min(t.charge, 1) * 4 : 0)
         );
         if (giant && t.clear <= 0)

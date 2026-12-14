@@ -1,5 +1,19 @@
 # Performance budget
 
+## Aftershock · v0.28
+
+A separate run on the Apple M4 used the windowed 1920 × 1080 Metal player at Ultra, full render scale, with the frame cap and capture disabled. Five older game instances were still open. Each timed sequence covers the opening flight, strike and recovery with movement after 5.3 simulated seconds. Sampling skips the first 1.5 simulated seconds.
+
+| Dragon | Samples | Median ms | P95 ms | P99 ms | 1% low FPS | Over 33.33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Briarwing | 198 | 2.71 | 241.5 | 285.07 | 3.49 | 80 |
+| Caldera Rex | 199 | 3.53 | 252.93 | 291.27 | 3.37 | 79 |
+| Veilfrost | 226 | 3.28 | 175.41 | 218.47 | 4.35 | 78 |
+
+Frame pacing failed the 30 FPS budget on this loaded machine. The [raw intervals](docs/validation/aftershock-frames.csv) alternate between very short frames and long stalls. These end-of-frame timestamps cannot establish GPU duration, display cadence or an idle-machine baseline. The 24 Hz recording is separate. The older benchmark used different scenes and cannot support a before/after speed comparison.
+
+The fracture simulation caps lifetime at 3.2 seconds for moving pieces, with 80 structural sections and 96 pooled chips. Sleeping pieces stay in the mesh. One 384 × 384 R8 map tracks damage. Up to 96 sediment patches share one mesh. Profile mesh updates, height queries and overdraw during impacts in an isolated player before increasing those budgets.
+
 ## Six Hunts · v0.27
 
 Near ground giants have 153,340–186,808 triangles. Near dragons have 183,944–191,188. Distant equivalents have 60,784–69,968. The three packs total about 27 MB on disk. A species load currently prepares both forms and both detail levels. Measure memory and first-encounter hitches before expanding the pack layout. Capture runs use a fixed 24 Hz clock and provide no real-time FPS comparison.

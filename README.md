@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Watch Aftershock in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.28.0/Wayfarer-v0.28-Aftershock.mp4)** · [720p download](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.28.0/Wayfarer-v0.28-Aftershock-Mobile.mp4) · [How to fight all six](docs/AFTERSHOCK.md)
+
+[![The Glacier Titan rearing over the pilot before Twin Fall](docs/media/aftershock/glacier.jpg)](docs/AFTERSHOCK.md)
+
+**v0.28** brings six distinct signature attacks, load-driven muscle motion and breakable arenas. Choose **Rift Trials** to fight on foot or **Dragon Realms** for the first dive. Dodge the opening strike, watch where the ground breaks and counter during recovery.
+
 **[Watch Six Hunts](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.27.0/Wayfarer-v0.27-Six-Hunts.mp4)** · 36 seconds · 1080p · [Compare the previous and current creatures](docs/SIX_HUNTS.md)
 
 [![Briarwing over the forest on Lanthe](docs/media/hunts/briarwing.jpg)](docs/SIX_HUNTS.md)

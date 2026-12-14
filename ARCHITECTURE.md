@@ -1,5 +1,11 @@
 # Architecture
 
+## Aftershock · v0.28
+
+`HuntStrike` snapshots a planet-local area when a predator commits. Warnings, posing, the camera and damage sample its clock. A resolved strike deals at most one primary hit. `TitanPowers` owns the delayed wave and its own hit limit. A stagger cancels a pending cast. Reload recreates the visual rig and starts with no pending cast. The existing native integrator still moves ground predators.
+
+`HuntMotion` maps each renderer to the joint it follows. The shared skin shader uses the same deformation in color, depth and shadow passes. `HuntSound` caches generated noise effects for each species and cue. `RiftBasin` owns a dynamic fracture mesh, a local scar mask, a camera clearance query and one pooled sediment draw. All are discarded on departure. No scene replacement or save schema change.
+
 ## Six hunts
 
 Giants keep their species ID, save data and joint hierarchy. In each giant mesh pack, parts 0/8/4 belong to the ground torso, skull and jaw. Parts 13/14/15 hold the airborne equivalents. Adding 16 selects distant geometry. `lineages.py` warps both halves of the mouth around the same pivot. `BillReach` feeds the dive endpoint, arena clearance and close-range allowance.

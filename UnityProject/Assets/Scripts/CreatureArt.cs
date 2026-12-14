@@ -146,6 +146,7 @@ public sealed partial class SurfaceArt
             AddHinges(view);
         view.DetailCache(distant);
         view.renderers.AddRange(view.root.GetComponentsInChildren<Renderer>());
+        view.BindTissues();
         return view;
     }
 }

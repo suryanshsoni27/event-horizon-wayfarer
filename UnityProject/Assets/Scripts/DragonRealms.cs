@@ -44,7 +44,8 @@ public sealed partial class DefenseGame
         t.mark = foe;
         foe.view.root.rotation = Quaternion.LookRotation(-t.forward, t.up);
         foe.hp = foe.maxHp *= 1.33f + Mathf.Min(1.38f, (t.realm - 1) * .066f);
-        t.nextHazard = 2.8f;
+        // Give the dive and its delayed footprint a clear first reading.
+        t.nextHazard = 6.55f;
         if (t.realm > 1)
             Escort(t, 0, -1);
         if (t.realm > 4)

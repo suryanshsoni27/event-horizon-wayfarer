@@ -2,6 +2,7 @@ Shader "Orbit/RiftMineral"
 {
     Properties
     {
+        _Scars ("Surface damage", 2D) = "black" {}
         _Ground ("Regional surface", 2D) = "white" {}
         _Rock ("Strata", 2D) = "white" {}
         _Breakup ("Basalt", 2D) = "white" {}
@@ -33,6 +34,8 @@ Shader "Orbit/RiftMineral"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Scars);
+            SAMPLER(sampler_Scars);
             TEXTURE2D(_Ground);
             SAMPLER(sampler_Ground);
             TEXTURE2D(_Rock);
@@ -108,6 +111,24 @@ Shader "Orbit/RiftMineral"
                 float mist = saturate((.63 + .37 * lattice(p.xz * .092 + _Time.y * .018))
                     * exp(-max(0.,p.y) * .12));
                 float fog = 1. - exp(-max(range-14.,0.) * (.0086 + .009 * mist));
+                // Chips and broken sections can be thrown directly into the lens.
+                // Cull just the near fragments, leaving the floor and sky untouched.
+                if(i.uv.x>7.5)
+                    clip(range-1.25);
+                if(i.uv.x>9.5)
+                {
+                    float3 n = TransformObjectToWorldNormal(i.n);
+                    Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
+                    half wrap=.57+.46*dot(n,sun.direction);
+                    half grain=SAMPLE_TEXTURE2D(_Rock,sampler_Rock,(p.xy+p.z*.56)*1.83).r;
+                    half mining=i.uv.x>10.5 ? 1 : 0;
+                    half3 rind=_Field<.5 ? half3(.22,.133,.056) : _Field<1.5 ?
+                        half3(.52,.175,.057) : half3(.23,.54,.68);
+                    half3 core=_Field<.5 ? half3(.67,.46,.17) : _Field<1.5 ?
+                        half3(.94,.38,.13) : half3(.72,.94,1.05);
+                    half rim=pow(1-saturate(abs(dot(n,v))),3);
+                    return half4(lerp(rind,core,mining)*(.42+grain*2.33)*wrap*i.uv.y+rim*.084,1);
+                }
                 if (i.uv.x > 7.5)
                 {
                     float3 n = TransformObjectToWorldNormal(i.n);
@@ -128,6 +149,8 @@ Shader "Orbit/RiftMineral"
                 }
                 if (i.uv.x > 4.5)
                 {
+                    if(i.uv.x>6.5)
+                        clip(.37-SAMPLE_TEXTURE2D(_Scars,sampler_Scars,p.xz/80+.5).r);
                     if (i.uv.x>6.5)
                         clip(range-lerp(2.68,1.37,hash(floor(p.xz*16.))));
                     float grain = lattice(p.xz*2.7 + p.y*.54);
@@ -202,6 +225,13 @@ Shader "Orbit/RiftMineral"
                         float3 delta=(p-_Pads[foot].xyz)*_Pads[foot].w;
                         occlusion=max(occlusion,saturate(1.-dot(delta,delta)*4.9));
                     }
+                    float damage = SAMPLE_TEXTURE2D(_Scars,sampler_Scars,p.xz/80+.5).r;
+                    float seam = (1-smoothstep(.025,.122,abs(damage-.63))) * saturate(fine.r*4);
+                    float3 crust = _Field<.5 ? float3(.072,.036,.014)
+                        : _Field<1.5 ? float3(.081,.026,.019) : float3(.025,.108,.18);
+                    float3 fracture = _Field<.5 ? float3(.33,.155,.032)
+                        : _Field<1.5 ? float3(1.18,.125,.016) : float3(.201,.418,.63);
+                    col=lerp(col,crust*(.44+grain*2.21+fine),damage*.89)+seam*fracture;
                     col*=1.-.61*occlusion*occlusion;
                 }
                 if (i.uv.x > 1.5)

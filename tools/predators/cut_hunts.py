@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from statistics import fmean, pstdev
 import tempfile
 import wave
 
@@ -40,14 +41,48 @@ def check_source(folder, expected, checks):
         return images, f.getparams()[:3]
 
 
+def verify_visibility(movie):
+    """Reject sustained dark occlusion in the six daylight shots, excluding HUD margins."""
+    raw = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-threads",
+            "3",
+            "-i",
+            str(movie),
+            "-vf",
+            "scale=64:36:flags=area,format=gray,crop=46:23:9:6",
+            "-f",
+            "rawvideo",
+            "-",
+        ]
+    )
+    pixels = 46 * 23
+    if len(raw) != pixels * SHOT * len(NAMES):
+        raise ValueError("Missing decoded video data")
+    consecutive = 0
+    for index in range(len(raw) // pixels):
+        section = raw[index * pixels : (index + 1) * pixels]
+        if fmean(section) < 45 and pstdev(section) < 24:
+            consecutive += 1
+        else:
+            consecutive = 0
+        if consecutive == 4:
+            raise ValueError(f"Inspect {NAMES[index // SHOT]} for obstruction at frame {index - 3}")
+
+
 def assemble(source, dest, scratch):
-    # Earth is a six-second capture starting at frame 207 of each round.
+    # Ground clips start when a targeted giant first commits a signature move.
     # Skip the first twelve frames of each flight to include the whole dive.
     earth, fmt = check_source(source / "earth", 432, "rift-checks.json")
     air, air_fmt = check_source(source / "air", 828, "realm-checks.json")
     if air_fmt != fmt:
         raise ValueError("Different audio formats")
-    timing = [";FFMETADATA1", "title=Wayfarer / Six hunts"]
+    timing = [";FFMETADATA1", "title=Wayfarer / Aftershock"]
     samples = fmt[2] * SHOT // FPS
     with wave.open(str(scratch / "fx.wav"), "wb") as mix:
         mix.setparams((*fmt, 0, "NONE", "not compressed"))
@@ -132,6 +167,7 @@ def assemble(source, dest, scratch):
     if [c["tags"]["title"] for c in data["chapters"]] != NAMES:
         raise ValueError("Unexpected chapter order")
     subprocess.run(common + ["-i", str(target), "-f", "null", "-"], check=True)
+    verify_visibility(target)
     target.replace(dest)
 
 

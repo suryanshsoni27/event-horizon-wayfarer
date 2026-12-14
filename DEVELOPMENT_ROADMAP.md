@@ -1,5 +1,11 @@
 # Development roadmap
 
+## Next combat milestone
+
+1. Replace the segmented shoulder and wrist transitions on Glacier Titan with a continuous skinned forequarter and two corrective poses. Recheck Twin Fall from front, flank and below.
+2. Keep a physical DualSense run through the full ice encounter and a grounded dragon interrupt. Measure frame pacing on an idle M4 during both.
+3. Extend breakable habitat assets into selected expedition sites after defining how damage should persist between landings.
+
 ## After Six Hunts
 
 Record the seventh hunt on an idle machine with a physical controller. Inspect contact through a turn, cross-target camera recovery and the upstroke near a cliff. Prioritize gait-specific forelimb rigs, acoustic signatures and individual hit reactions before adding more regional variants.

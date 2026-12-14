@@ -253,6 +253,8 @@ public sealed partial class DefenseGame
             Plasma.Emit(Kind.Spiral, palm, b, t.up, Fx.Violet, 1.53f * size, .98f);
             Plasma.Emit(Kind.Break, b, b, t.up, Fx.Amber, 8 * size, 1.29f);
             Plasma.Emit(Kind.Rift, b, b, t.up, Fx.Violet, 13 * size, 1.48f);
+            if (!t.Orbit)
+                basin?.Fracture(b, 5.4f);
             ScatterWave(b, 133, 17 * size);
             StrikeMark(t.Orbit ? 420 : 247, 1.15f);
             TrialCaption("ECLIPSE  /  LIMIT RELEASE", 32);
@@ -274,6 +276,8 @@ public sealed partial class DefenseGame
             t.lockout = 1.47f;
             Plasma.Emit(Kind.Conduit, b + t.up * 12 * size, b, t.up, Fx.Violet, 1.28f * size, .69f);
             Plasma.Emit(Kind.Ring, b - t.up * .85f * size, b, t.up, Fx.Violet, 5.8f * size, .65f);
+            if (!t.Orbit)
+                basin?.Fracture(b, 3.77f);
             ScatterWave(b, 36, t.Orbit ? 84 : 7.8f);
             StrikeMark(61, .75f);
             AddMomentum(16);

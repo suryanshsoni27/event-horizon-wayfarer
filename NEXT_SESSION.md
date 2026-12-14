@@ -1,5 +1,7 @@
 # Next session
 
+Open `Build/Wayfarer 0.28.0/Event Horizon.app`. Start at [Aftershock](docs/AFTERSHOCK.md), [the test report](docs/validation/aftershock.json) and [remaining issues](KNOWN_ISSUES.md). Local rollback point `checkpoint/wilds-4720e9e` preserves v0.27. Revisit Caldera Rex around air capture frames 358–377 after any camera change. Record the Glacier Titan's forelimbs through compression and push-off before replacing the forequarter rig. Check membrane crossing in Cinder Fan. Profile a single foreground player on an idle machine.
+
 Start from `Build/Wayfarer 0.27.0/Event Horizon.app` and [Six Hunts](docs/SIX_HUNTS.md). The local recovery branch is `checkpoint/titans-4d52950`. Review [the recorded checks](docs/validation/six-hunts.json) and test the seventh hunt on a physical pad. Focus on foot sliding under load, foreground occlusion and dense-pack timing.
 
 Open `Build/Wayfarer 0.26.0 Titans/Event Horizon.app`. Review [the six encounters](docs/TITANS.md) and [test results](docs/validation/titans.json). The local recovery branch is `checkpoint/pre-titans-5395f54`. The next priority is a crowded hunt on a physical controller with an idle-machine profile.

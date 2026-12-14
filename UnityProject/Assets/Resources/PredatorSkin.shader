@@ -12,13 +12,14 @@ Shader "Orbit/PredatorSkin"
         _Camber ("Wing flex", Float) = 0
         _Pupil ("Pupil tracking and lid", Vector) = (0, 0, 0, 0)
         _Habitat ("Local key and climate", Vector) = (0,0,0,0)
+        _Flex ("Tissue, effort, span, bias",Vector) = (0,0,0,0)
         _Morph ("Strain", Vector) = (1, 1, 1, 0)
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
         float _Brood, _Hurt, _Dissolve, _Flare, _Breath, _Gape;
-        float4 _Pupil, _Morph, _Habitat;
+        float4 _Pupil, _Morph, _Habitat, _Flex;
         float _Camber;
     CBUFFER_END
     struct A
@@ -32,6 +33,44 @@ Shader "Orbit/PredatorSkin"
     // mesh and follows both the jaw hinge and the skull without a per-frame mesh upload.
     void pose(inout A a)
     {
+        // Analytical muscle bellies. Zero displacement at both ends of each
+        // joint. Apply the inverse-transpose of the warp to the rest normals.
+        if (_Flex.x == 1)
+        {
+            float u = saturate(-a.p.y / _Flex.z);
+            float belly = 16 * u*u * (1-u)*(1-u);
+            float gradient = -32*u*(1-u)*(1-2*u)/_Flex.z;
+            float effort = _Flex.y * (_Flex.w>0 ? .18 : .117);
+            float sx=1+effort*belly;
+            float sz=1+.83*effort*belly;
+            float2 derivative = gradient*effort*float2(a.p.x,.83*a.p.z+.076*_Flex.w);
+            a.p.xz = a.p.xz*float2(sx,sz)+float2(0,.076*_Flex.w*belly*effort);
+            a.n.xz /= float2(sx,sz);
+            a.n.y -= dot(a.n.xz,derivative);
+            a.n = normalize(a.n);
+        }
+        else if (_Flex.x == 2)
+        {
+            float z = a.p.z-.14;
+            float band = exp(-3.85*z*z);
+            float2 k = float2(.046*_Flex.z+.063*_Flex.y,.071*_Flex.z+.038*_Flex.y);
+            float2 scale = 1+k*band;
+            float2 grad = -7.7*z*band*a.p.xy*k;
+            a.p.xy *= scale;
+            a.n.xy /= scale;
+            a.n.z -= dot(a.n.xy,grad);
+            a.n=normalize(a.n);
+        }
+        else if (_Flex.x == 3 && a.uv.z < 2)
+        {
+            float2 d = a.p.yz-float2(.015,1.053);
+            float puff = .084*_Flex.y*exp(-16*dot(d,d));
+            float x=a.p.x;
+            a.p.x*=1+puff;
+            a.n.x/=1+puff;
+            a.n.yz+=a.n.x*x*32*puff*d;
+            a.n=normalize(a.n);
+        }
         if (a.uv.z > 9)
         {
             a.uv.z -= 10;

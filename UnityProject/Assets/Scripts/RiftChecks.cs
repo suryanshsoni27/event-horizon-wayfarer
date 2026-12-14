@@ -122,16 +122,26 @@ public sealed partial class DefenseGame
             int total = 0;
             int highest = 0;
             float maxMonster = 0;
+            SurfaceOperations.Foe giant = null;
+            float load = 0,
+                raised = 0;
+            int flinch = 0;
+            int first = -1;
+            bool bound = false;
             for (int i = 0; i < 1950; i++)
             {
-                var command = t.finished ? default : DemoCommand(t, i);
-                // Six seconds from each planetary boss. Continue to the orbital
-                // clear to validate the entire mode even for the short cut.
-                bool record = film && (!beasts || (stage < 3 && i >= 207 && i < 351));
+                // Let the first terrestrial signature move resolve. Subsequent moves
+                // get the usual guard, interrupt and counter inputs. No changes to AI.
+                if (first < 0 && !t.Orbit && t.Locked && t.mark.cast?.armed == true)
+                    first = i;
+                int takeTick = i - first;
+                bool opening = first >= 0 && takeTick < 53;
+                var command = t.finished || opening ? default : DemoCommand(t, i);
+                bool record = film && (!beasts || (stage < 3 && first >= 0 && takeTick < 144));
                 if (beasts)
                 {
                     atlasCard = false;
-                    t.clean = record && i < 295;
+                    t.clean = record && takeTick < 88;
                 }
                 if (!record && i % 4 != 3 && !t.finished)
                 {
@@ -139,7 +149,15 @@ public sealed partial class DefenseGame
                     continue;
                 }
                 if (t.Locked && !t.Orbit && t.mark.kind == 2)
-                    maxMonster = Mathf.Max(maxMonster, t.mark.view.root.lossyScale.y);
+                {
+                    giant = t.mark;
+                    if (!bound && giant.view.MaxFlex > .29f)
+                        bound = giant.view.CheckBindings();
+                    maxMonster = Mathf.Max(maxMonster, giant.view.root.lossyScale.y);
+                    load = Mathf.Max(load, giant.view.MaxFlex);
+                    raised = Mathf.Max(raised, giant.view.MaxForelift);
+                    flinch = Mathf.Max(flinch, giant.view.Responses);
+                }
                 InputSystem.QueueStateEvent(pad, command);
                 atlasNote = t.Orbit
                     ? "The Ark    /    Fleet front"
@@ -184,6 +202,22 @@ public sealed partial class DefenseGame
                     if (total >= (film ? 18 : 1))
                         break;
                 }
+            }
+            if (stage < 3)
+            {
+                checks["ground_muscles_" + stage] = bound;
+                checks["ground_load_" + stage] = load > .29f && flinch > 0;
+                checks["ground_move_" + stage] =
+                    giant?.cast != null
+                    && (int)giant.cast.move == stage
+                    && giant.cast.releases > 0
+                    && first >= 0
+                    && giant.cast.ValidArea(t.up);
+                checks["ground_fracture_" + stage] =
+                    basin.Broken > 0 && basin.Bounced > 0 && basin.ScarArea > 100;
+                Debug.Log(
+                    $"GROUND_PROOF {stage} move={giant?.cast?.move} peak={load} lifted={raised} recoil={flinch} frame={first} releases={giant?.cast?.releases} broken={basin.Broken} bounce={basin.Bounced} scar={basin.ScarArea}"
+                );
             }
             if (beasts && stage < 3)
                 checks["boss_frames_" + stage] = atlasFrame == (stage + 1) * 144 && maxMonster >= 6;

@@ -1,0 +1,422 @@
+{
+  "version": "0.28.0",
+  "scope": "Unity 6000.6.10f1 on Apple Silicon, Metal. Scripted inputs and a fixed capture clock. Wall times captured separately. No physical controller test.",
+  "packaged_checks": 203,
+  "unity_tests": {
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "suites": {
+    "earth": {
+      "menu_entry": true,
+      "pause_freezes": true,
+      "ground_muscles_0": true,
+      "ground_load_0": true,
+      "ground_move_0": true,
+      "ground_fracture_0": true,
+      "boss_frames_0": true,
+      "round_0": true,
+      "patterns_0": true,
+      "plasma_0": true,
+      "giant_0": true,
+      "ground_muscles_1": true,
+      "ground_load_1": true,
+      "ground_move_1": true,
+      "ground_fracture_1": true,
+      "boss_frames_1": true,
+      "round_1": true,
+      "patterns_1": true,
+      "plasma_1": true,
+      "giant_1": true,
+      "ground_muscles_2": true,
+      "ground_load_2": true,
+      "ground_move_2": true,
+      "ground_fracture_2": true,
+      "boss_frames_2": true,
+      "round_2": true,
+      "patterns_2": true,
+      "plasma_2": true,
+      "giant_2": true,
+      "round_3": true,
+      "patterns_3": true,
+      "plasma_3": true,
+      "all_seven_actions": true,
+      "reversal": true,
+      "slot_protection": true,
+      "back_home": true,
+      "orbital_target_hud_drawn": true,
+      "no_runtime_errors": true
+    },
+    "air": {
+      "thirty_wild_worlds_each_circuit": true,
+      "controller_starts_realm": true,
+      "freeze": true,
+      "knockout": true,
+      "retry_same_roost": true,
+      "world_1": true,
+      "air_anatomy_1": true,
+      "air_muscles_1": true,
+      "air_load_1": true,
+      "air_fracture_1": true,
+      "air_move_1": true,
+      "regional_impacts_1": true,
+      "anchored_echo_1": true,
+      "echo_complete_1": true,
+      "wrist_span_1": true,
+      "real_flight_1": true,
+      "dive_lands_1": true,
+      "nest_guard_1": true,
+      "clear_1": true,
+      "world_2": true,
+      "pact_2": true,
+      "air_anatomy_2": true,
+      "air_muscles_2": true,
+      "air_load_2": true,
+      "air_fracture_2": true,
+      "air_move_2": true,
+      "regional_impacts_2": true,
+      "anchored_echo_2": true,
+      "echo_complete_2": true,
+      "wrist_span_2": true,
+      "real_flight_2": true,
+      "dive_lands_2": true,
+      "nest_guard_2": true,
+      "clear_2": true,
+      "world_3": true,
+      "pact_3": true,
+      "air_anatomy_3": true,
+      "air_muscles_3": true,
+      "air_load_3": true,
+      "air_fracture_3": true,
+      "air_move_3": true,
+      "regional_impacts_3": true,
+      "anchored_echo_3": true,
+      "echo_complete_3": true,
+      "wrist_span_3": true,
+      "real_flight_3": true,
+      "dive_lands_3": true,
+      "nest_guard_3": true,
+      "clear_3": true,
+      "return_home": true,
+      "record_isolation": true
+    },
+    "realm-sweep": {
+      "sentry_lod_7": true,
+      "sentry_lod_8": true,
+      "sentry_lod_9": true,
+      "all_thirty_instantiated": true,
+      "formation": true,
+      "ray_escorts": true,
+      "all_fly": true,
+      "camera_ground_clearance": true,
+      "stagger_lands": true,
+      "expedition_dragon": true,
+      "restored_flight": true
+    },
+    "mind-check": {
+      "outside_atmosphere": true,
+      "responded_to_danger": true,
+      "routes_logged": true,
+      "orion_escaped": true,
+      "online_risk_update": true,
+      "pass_1": true,
+      "pass_2": true,
+      "pass_3": true,
+      "pass_4": true,
+      "pass_5": true,
+      "survives_repeat": true,
+      "campaign_isolation": true
+    },
+    "ecology-qa": {
+      "native_planet_has_correct_ecology_temperate": true,
+      "vegetation_matches_climate_temperate": true,
+      "combined_ecology_mesh_has_bounded_geometry_temperate": true,
+      "actual_spawn_uses_destination_species_temperate": true,
+      "species_geometry_and_normals_are_finite_temperate": true,
+      "species_have_grounded_articulated_animation_temperate": true,
+      "checkpoint_retains_hurt_species_and_contract_temperate": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_temperate": true,
+      "actual_load_recreates_same_planet_species_temperate": true,
+      "species_survives_floating_origin_temperate": true,
+      "biome_melee_windup_deals_damage_temperate": true,
+      "biome_telegraph_can_be_dodged_temperate": true,
+      "biome_ranged_windup_launches_native_projectile_temperate": true,
+      "native_species_motion_executes_temperate": true,
+      "native_planet_has_correct_ecology_arid": true,
+      "vegetation_matches_climate_arid": true,
+      "combined_ecology_mesh_has_bounded_geometry_arid": true,
+      "actual_spawn_uses_destination_species_arid": true,
+      "species_geometry_and_normals_are_finite_arid": true,
+      "species_have_grounded_articulated_animation_arid": true,
+      "checkpoint_retains_hurt_species_and_contract_arid": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_arid": true,
+      "actual_load_recreates_same_planet_species_arid": true,
+      "species_survives_floating_origin_arid": true,
+      "biome_melee_windup_deals_damage_arid": true,
+      "biome_telegraph_can_be_dodged_arid": true,
+      "biome_ranged_windup_launches_native_projectile_arid": true,
+      "native_species_motion_executes_arid": true,
+      "native_planet_has_correct_ecology_frozen": true,
+      "vegetation_matches_climate_frozen": true,
+      "combined_ecology_mesh_has_bounded_geometry_frozen": true,
+      "actual_spawn_uses_destination_species_frozen": true,
+      "species_geometry_and_normals_are_finite_frozen": true,
+      "species_have_grounded_articulated_animation_frozen": true,
+      "checkpoint_retains_hurt_species_and_contract_frozen": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_frozen": true,
+      "actual_load_recreates_same_planet_species_frozen": true,
+      "species_survives_floating_origin_frozen": true,
+      "biome_melee_windup_deals_damage_frozen": true,
+      "biome_telegraph_can_be_dodged_frozen": true,
+      "biome_ranged_windup_launches_native_projectile_frozen": true,
+      "native_species_motion_executes_frozen": true,
+      "packaged_renderer_has_postprocessing_resources": true,
+      "contact_occlusion_follows_actual_quality_setting": true,
+      "color_grading_changes_actual_rendered_pixels": true,
+      "nine_distinct_species_are_spawned": true,
+      "creature_pbr_depth_and_dissolve_shadows_supported": true,
+      "climate_rock_shader_has_supported_depth_and_shadows": true,
+      "qa_preserves_private_checkpoint": true
+    },
+    "cinematic-art-qa": {
+      "landscape_is_anchored_to_live_planet_temperate": true,
+      "scenery_surface_normals_face_the_visible_side_temperate": true,
+      "landscape_geometry_and_contacts_are_bounded_temperate": true,
+      "creature_has_continuous_body_and_head_surface_temperate": true,
+      "uvs_and_normals_match_actual_mesh_winding_temperate": true,
+      "generated_skin_art_is_bound_to_actual_encounters_temperate": true,
+      "native_crew_contact_rejects_solid_landmark_temperate": true,
+      "camera_clearance_uses_same_landmark_envelope_temperate": true,
+      "scenery_rebuild_preserves_planet_relative_placement_temperate": true,
+      "review_camera_has_clear_sight_to_creature_temperate": true,
+      "material_art_changes_rendered_creature_pixels_temperate": true,
+      "large_scenery_survives_origin_rebase_temperate": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_temperate": true,
+      "landscape_is_anchored_to_live_planet_arid": true,
+      "scenery_surface_normals_face_the_visible_side_arid": true,
+      "landscape_geometry_and_contacts_are_bounded_arid": true,
+      "creature_has_continuous_body_and_head_surface_arid": true,
+      "uvs_and_normals_match_actual_mesh_winding_arid": true,
+      "generated_skin_art_is_bound_to_actual_encounters_arid": true,
+      "native_crew_contact_rejects_solid_landmark_arid": true,
+      "camera_clearance_uses_same_landmark_envelope_arid": true,
+      "scenery_rebuild_preserves_planet_relative_placement_arid": true,
+      "review_camera_has_clear_sight_to_creature_arid": true,
+      "material_art_changes_rendered_creature_pixels_arid": true,
+      "large_scenery_survives_origin_rebase_arid": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_arid": true,
+      "landscape_is_anchored_to_live_planet_frozen": true,
+      "scenery_surface_normals_face_the_visible_side_frozen": true,
+      "landscape_geometry_and_contacts_are_bounded_frozen": true,
+      "creature_has_continuous_body_and_head_surface_frozen": true,
+      "uvs_and_normals_match_actual_mesh_winding_frozen": true,
+      "generated_skin_art_is_bound_to_actual_encounters_frozen": true,
+      "native_crew_contact_rejects_solid_landmark_frozen": true,
+      "camera_clearance_uses_same_landmark_envelope_frozen": true,
+      "scenery_rebuild_preserves_planet_relative_placement_frozen": true,
+      "review_camera_has_clear_sight_to_creature_frozen": true,
+      "material_art_changes_rendered_creature_pixels_frozen": true,
+      "large_scenery_survives_origin_rebase_frozen": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_frozen": true,
+      "packaged_art_has_mipmaps_xeno_scutes_v1": true,
+      "packaged_art_has_mipmaps_alien_bark_v1": true,
+      "packaged_art_has_mipmaps_alien_leaf_v1": true
+    }
+  },
+  "mesh_triangles": {
+    "2": {
+      "ground": {
+        "near": 186808,
+        "far": 68932
+      },
+      "dragon": {
+        "near": 191188,
+        "far": 69968
+      }
+    },
+    "5": {
+      "ground": {
+        "near": 184400,
+        "far": 68492
+      },
+      "dragon": {
+        "near": 185892,
+        "far": 68640
+      }
+    },
+    "8": {
+      "ground": {
+        "near": 153340,
+        "far": 60784
+      },
+      "dragon": {
+        "near": 183944,
+        "far": 68064
+      }
+    }
+  },
+  "recording": {
+    "name": "Wayfarer-v0.28-Aftershock.mp4",
+    "sha256": "7526a3f7737b27987badfc4cabbc14f28fa285d4dbe0d0a4ad15df10fa79d071",
+    "bytes": 137427518,
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080,
+        "duration": "36.000000",
+        "nb_frames": "864"
+      },
+      {
+        "codec_name": "aac",
+        "duration": "36.000000",
+        "nb_frames": "1689"
+      },
+      {
+        "codec_name": "bin_data",
+        "duration": "36.000000",
+        "nb_frames": "6"
+      }
+    ],
+    "chapters": [
+      "Thorn Matriarch",
+      "Briarwing",
+      "Sunbreaker",
+      "Caldera Rex",
+      "Glacier Titan",
+      "Veilfrost"
+    ]
+  },
+  "observations": {
+    "Rake": {
+      "peak": 0.9999956,
+      "lifted": 0.5499996,
+      "recoil": 10,
+      "frame": 216,
+      "releases": 2,
+      "broken": 6,
+      "bounce": 744,
+      "scar": 5146
+    },
+    "Breach": {
+      "peak": 0.9999683,
+      "lifted": 0,
+      "recoil": 12,
+      "frame": 228,
+      "releases": 2,
+      "broken": 10,
+      "bounce": 1015,
+      "scar": 6197
+    },
+    "Quake": {
+      "peak": 0.9999999,
+      "lifted": 0.7799994,
+      "recoil": 15,
+      "frame": 451,
+      "releases": 2,
+      "broken": 12,
+      "bounce": 1112,
+      "scar": 8786
+    },
+    "Scissor": {
+      "peak": 0.8730069,
+      "recoil": 9,
+      "broken": 9,
+      "bounce": 783,
+      "scar": 8231
+    },
+    "Furnace": {
+      "peak": 0.8672011,
+      "recoil": 11,
+      "broken": 9,
+      "bounce": 783,
+      "scar": 6293
+    },
+    "Whiteout": {
+      "peak": 0.9980772,
+      "recoil": 13,
+      "broken": 12,
+      "bounce": 1232,
+      "scar": 10683
+    }
+  },
+  "mobile": {
+    "name": "Wayfarer-v0.28-Aftershock-Mobile.mp4",
+    "sha256": "b084c1e75c657f3fdd43757e8d3bb5bb144a0b60893789cf60bd75abc6469dac",
+    "bytes": 19065225
+  },
+  "timings": {
+    "conditions": "M4 / Metal, windowed 1920x1080, default Ultra at full scale, no frame cap, no recording. One moving approach per dragon, warmup 1.5 simulated seconds. See tools/predators/analyze_hunts.py for method.",
+    "other_open_players": 5,
+    "runs": [
+      "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.619061 samples=237 released=1 broken=5 impacts=14",
+      "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.638531 samples=234 released=1 broken=5 impacts=16",
+      "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.606999 samples=265 released=1 broken=5 impacts=15"
+    ],
+    "measurements": {
+      "Briarwing": {
+        "encounter": {
+          "samples": 198,
+          "median_ms": 2.71,
+          "p95_ms": 241.5,
+          "p99_ms": 285.07,
+          "worst_ms": 288.05,
+          "one_percent_low_fps": 3.49,
+          "slower_than_30fps": 80
+        },
+        "first_second_of_impact": {
+          "samples": 31,
+          "median_ms": 2.8,
+          "p95_ms": 168.52,
+          "p99_ms": 276.01,
+          "worst_ms": 276.01,
+          "one_percent_low_fps": 3.62,
+          "slower_than_30fps": 12
+        },
+        "first_impact_s": 4.6529
+      },
+      "Caldera Rex": {
+        "encounter": {
+          "samples": 199,
+          "median_ms": 3.53,
+          "p95_ms": 252.93,
+          "p99_ms": 291.27,
+          "worst_ms": 301.43,
+          "one_percent_low_fps": 3.37,
+          "slower_than_30fps": 79
+        },
+        "first_second_of_impact": {
+          "samples": 30,
+          "median_ms": 3.21,
+          "p95_ms": 270.27,
+          "p99_ms": 301.43,
+          "worst_ms": 301.43,
+          "one_percent_low_fps": 3.32,
+          "slower_than_30fps": 11
+        },
+        "first_impact_s": 4.7859
+      },
+      "Veilfrost": {
+        "encounter": {
+          "samples": 226,
+          "median_ms": 3.28,
+          "p95_ms": 175.41,
+          "p99_ms": 218.47,
+          "worst_ms": 242.27,
+          "one_percent_low_fps": 4.35,
+          "slower_than_30fps": 78
+        },
+        "first_second_of_impact": {
+          "samples": 32,
+          "median_ms": 2.87,
+          "p95_ms": 186.23,
+          "p99_ms": 242.27,
+          "worst_ms": 242.27,
+          "one_percent_low_fps": 4.13,
+          "slower_than_30fps": 12
+        },
+        "first_impact_s": 4.9521
+      }
+    }
+  }
+}

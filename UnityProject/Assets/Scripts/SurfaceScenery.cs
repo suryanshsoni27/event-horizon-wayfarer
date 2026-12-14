@@ -443,6 +443,14 @@ public sealed class SurfaceScenery : MonoBehaviour
                     if (h < 2.5f)
                         continue;
                     Vector3 pos = n * ((float)p.body.radius + h - .18f);
+                    // Locally generated mesas and tree trunks must not intersect
+                    // the authored hunt floor or its moving camera corridor.
+                    if (
+                        game.ArenaBattle
+                        && p.storySite != null
+                        && (pos - p.storySite.Center).sqrMagnitude < 41 * 41
+                    )
+                        continue;
                     if (
                         operations != null
                         && operations.ReservedApproach(

@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Aftershock · v0.28
+
+The original WFB2 meshes remain in use. New breakable branches, sandstone and ice sections, terrain marks and airborne dust are procedural. First specialist priority is a continuous shoulder, elbow, wrist and paw skin with artist-authored corrective shapes. Next come separate membrane fold corrections for the three dragon silhouettes, terrain contact animations, textured splinter interiors and recorded creature performances.
+
 ## Six Hunts
 
 Original airborne skulls, mandibles, chest meshes, frills and membrane markings ship in the three existing giant resource packs. The arena uses the existing rock, riverbed, grass and snow textures. No reference art or footage is packaged. Production gaps include individual leg and shoulder skeletons, muscle correctives, surface scars, authored movement clips, terrain contact work and recorded creature voices.

@@ -52,7 +52,7 @@ public sealed partial class DefenseGame
             FlightText(new Rect(1033, 44, 320, 37), enemy, 25, fieldIvory, true);
             FlightText(
                 new Rect(1361, 44, 174, 37),
-                tell ? (dragon != null ? "DIVE" : "DODGE")
+                tell ? (foe.omen > 0 && foe.cast != null ? foe.cast.title : "DODGE")
                     : echo != null && echo.Active ? echo.Name
                     : dragon != null ? (dragon.height > .9f ? "AIRBORNE" : "GROUNDED")
                     : t.foeCount + "    IN RANGE",
@@ -70,7 +70,15 @@ public sealed partial class DefenseGame
             if (tell)
             {
                 var timing = foe.omen > 0 ? foe.omen : foe.windup;
-                VBox(new Rect(1033, 101, 501 * Mathf.Clamp01(timing / 1.48f), 3), fieldAmber);
+                VBox(
+                    new Rect(
+                        1033,
+                        101,
+                        501 * Mathf.Clamp01(timing / (foe.cast?.duration ?? 1.48f)),
+                        3
+                    ),
+                    fieldAmber
+                );
             }
         }
         VBox(new Rect(40, 761, 389, 100), bg);

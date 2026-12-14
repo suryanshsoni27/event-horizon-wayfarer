@@ -13,6 +13,44 @@ public sealed partial class SurfaceOperations
             _ => "ORCHID RAY",
         };
 
+    bool CoverFlank(
+        Foe f,
+        SurfaceEcology.Species species,
+        Vector3 p,
+        Vector3 up,
+        float gap,
+        ref Vector3 motion
+    )
+    {
+        if (
+            f.kind != 0
+            || !game.RealmBattle
+            || f.stun > 0
+            || f.attacking
+            || f.omen > 0
+            || f.surge > 0
+            || gap < 3.1f
+        )
+            return false;
+        foreach (var leader in Current.foes)
+        {
+            if (leader.dead || leader.dragon == null)
+                continue;
+            if (leader.dragon.state == Dragon.Motion.Rest && leader.dragon.clock > .56f)
+                return false;
+            var towards = PlanetExpedition.SurfaceTangent(up, World(leader) - ground.Focus);
+            var wing = Vector3.Cross(up, towards);
+            float flank = Vector3.Dot(wing, p - ground.Focus) > 0 ? 1 : -1;
+            var post = ground.Focus + towards * 3 + flank * wing * 7.7f;
+            motion = Vector3.ClampMagnitude(
+                Vector3.ProjectOnPlane(post - p, up) * 1.86f,
+                species.speed * 1.46f
+            );
+            return true;
+        }
+        return false;
+    }
+
     void SentryStep(Foe f, Vector3 target, float dt)
     {
         var species = Species(f);
@@ -22,7 +60,12 @@ public sealed partial class SurfaceOperations
         float gap = Vector3.ProjectOnPlane(target - p, up).magnitude;
         float phase = Current.age + f.view.instinct * 9;
         var cross = Vector3.Cross(up, dir);
-        var weave = Mathf.Sin(phase * 1.14f);
+        bool fire = species.biome == SurfaceEcology.Biome.Arid;
+        bool ice = species.biome == SurfaceEcology.Biome.Frozen;
+        var weave =
+            fire ? Mathf.Sin(phase * 2.27f)
+            : ice ? Mathf.Cos(phase * .69f)
+            : Mathf.Sin(phase * 1.14f);
         var drift =
             gap > 42
                 ? Vector3.zero
@@ -37,7 +80,11 @@ public sealed partial class SurfaceOperations
         }
         if (f.attacking || f.stun > 0)
             drift = Vector3.zero;
-        var level = f.stun > 0 ? .82f : 2.62f + Mathf.Sin(phase * 2) * .77f;
+        var level =
+            f.stun > 0 ? .82f
+            : fire ? 1.94f + Mathf.Abs(weave) * 1.19f
+            : ice ? 3.56f + weave * 1.22f
+            : 2.62f + Mathf.Sin(phase * 2) * .77f;
         var floor = GroundPoint(p + drift * dt, 1.15f);
         float height = Mathf.MoveTowards(
             Mathf.Max(0, Vector3.Dot(p - floor, up)),
@@ -73,11 +120,29 @@ public sealed partial class SurfaceOperations
         f.attacking = false;
         f.cooldown = species.cooldown;
         f.view.Strike();
-        AcidShot(at, point, species);
-        if (species.biome == SurfaceEcology.Biome.Arid)
+        Volley(at, point, up, species, true);
+    }
+
+    void Volley(Vector3 at, Vector3 point, Vector3 up, SurfaceEcology.Species species, bool glider)
+    {
+        // Each projectile uses the native gravity solver. Freeze the aim on windup.
+        var side = Vector3.Cross(up, PlanetExpedition.SurfaceTangent(up, point - at));
+        switch (species.biome)
         {
-            AcidShot(at, point + cross * 2.47f, species);
-            AcidShot(at, point - cross * 2.47f, species);
+            case SurfaceEcology.Biome.Arid:
+                float span = glider ? 2.47f : 3.2f;
+                AcidShot(at, point, species);
+                AcidShot(at, point + side * span, species);
+                AcidShot(at, point - side * span, species);
+                break;
+            case SurfaceEcology.Biome.Frozen:
+                // Crossing trajectories. A lateral dodge must clear both tusks.
+                AcidShot(at - side * .47f, point + side * .71f, species);
+                AcidShot(at + side * .47f, point - side * .71f, species);
+                break;
+            default:
+                AcidShot(at, point, species);
+                break;
         }
     }
 }
@@ -139,7 +204,14 @@ public sealed partial class SurfaceArt
 
         void Swim(float time, float windup, float collapse)
         {
-            float beat = time * 5.64f + instinct * 8;
+            float beat =
+                time
+                    * (
+                        species.biome == SurfaceEcology.Biome.Frozen ? 3.31f
+                        : species.biome == SurfaceEcology.Biome.Arid ? 7.43f
+                        : 5.64f
+                    )
+                + instinct * 8;
             torso.localRotation = Quaternion.Euler(
                 6 + Mathf.Cos(beat) * 3,
                 0,

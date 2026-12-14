@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+The player should be able to call the next move with the HUD off. One paw rising means a sweep. Two mean a slam. A broken stand and the mark on the ground should still tell that story after the dust settles.
+
 A hunter on foot should be able to tell which giant is approaching before the name appears. Wing shape, muzzle, shoulder mass and the surrounding habitat all carry that information.
 
 The pilot should recognize a giant from its silhouette, anticipate the next attack by its posture and survive by reading the ground beneath it.

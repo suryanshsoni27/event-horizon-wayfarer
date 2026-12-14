@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Aftershock · v0.28
+
+Joint-driven bulging and recoil only approximate tissue. Shoulder seams, sliding claws and overlapping wing membranes can still appear on extreme poses. Distant outcrops can look detached from the ridge. Huge horns can cross the HUD. Arena debris bounces against sampled terrain only. The pilot can cross rubble, scars reset on retry and free-roam terrain has no persistent fracture state. A passing daylight occlusion test cannot rule out every camera obstruction. Physical controller play and idle-machine frame pacing remain unverified.
+
 ## Six Hunts
 
 The two forms of each family still share some limbs and procedural posing. Claws can slide on abrupt turns and intersect sloped terrain. Wings and large horns can leave the frame or cross the HUD. The new eruption meshes track each strike visually and subside without leaving physical obstacles. Some shots still show repeated foliage, angular ridgelines or overlapping creatures. Frame times on an idle Mac and a physical gamepad remain unverified.

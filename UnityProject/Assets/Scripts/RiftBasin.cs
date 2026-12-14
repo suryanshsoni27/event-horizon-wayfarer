@@ -85,6 +85,8 @@ internal sealed partial class RiftBasin : IDisposable
         tags.TrimExcess();
         indices.Clear();
         indices.TrimExcess();
+        BuildFractures();
+        PrepareWake();
         root.AddComponent<MeshFilter>().sharedMesh = rock;
         var renderer = root.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = material;
@@ -412,6 +414,8 @@ internal sealed partial class RiftBasin : IDisposable
     )
     {
         MoveImpacts(age, player, eye);
+        UpdateFractures(age);
+        Drift(age);
         int used = 0;
         foreach (var foe in foes)
         {
@@ -437,6 +441,14 @@ internal sealed partial class RiftBasin : IDisposable
     {
         if (root)
             Object.Destroy(root);
+        if (silt)
+            Object.Destroy(silt);
+        if (clouds)
+            Object.Destroy(clouds);
+        if (scar)
+            Object.Destroy(scar);
+        if (fracture)
+            Object.Destroy(fracture);
         if (debris)
             Object.Destroy(debris);
         if (rock)

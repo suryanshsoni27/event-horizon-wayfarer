@@ -120,6 +120,8 @@ internal sealed partial class RiftBasin
         );
         b.node.localScale = new Vector3(radius, .014f, radius);
         b.node.gameObject.SetActive(true);
+        Fracture(at, radius);
+        Eject(at, radius, age);
         Impacts++;
     }
 

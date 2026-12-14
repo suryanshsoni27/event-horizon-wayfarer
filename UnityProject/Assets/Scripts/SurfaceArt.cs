@@ -89,14 +89,17 @@ public sealed partial class SurfaceArt : IDisposable
             bool heavy = kind == 2;
             bool frost = species.biome == SurfaceEcology.Biome.Frozen;
             bool dune = species.biome == SurfaceEcology.Biome.Arid;
-            float stride = heavy
-                ? (
-                    frost ? 1.04f
-                    : dune ? .78f
-                    : .94f
-                )
-                : 1.14f;
-            if (!dead && windup <= 0)
+            float stride =
+                heavy
+                    ? (
+                        frost ? 1.04f
+                        : dune ? .78f
+                        : .94f
+                    )
+                : frost ? 1.35f
+                : dune ? .97f
+                : 1.18f;
+            if (!dead && (windup <= 0 || speed > 1.05f))
                 phase = Mathf.Repeat(
                     phase + Mathf.Max(0, speed) * dt / (root.lossyScale.y * stride),
                     1
@@ -210,13 +213,19 @@ public sealed partial class SurfaceArt : IDisposable
                     (j == 0 ? -1 : 1) * (18 - windup * 22 + strike * 32),
                     0
                 );
+            WeightShift(Mathf.Min(.033f, dt), time, hurt, dead);
             footDown = -1;
             KneeFlex = 0;
             for (int i = 0; i < hips.Count; i++)
             {
                 // Ripple through successive legs. Move the shoulder sockets with the ribcage.
                 var home = homes[i];
+                float fore =
+                    i == 0 ? liftL
+                    : i == 1 ? liftR
+                    : 0;
                 var pivot = hips[i].localPosition;
+                pivot.z = home.z - .12f + rootLean + fore * .19f;
                 pivot.y = torso.localPosition.y * .74f + Mathf.Sign(home.x) * sway * .03f;
                 hips[i].localPosition = pivot;
                 float offset =
@@ -245,6 +254,12 @@ public sealed partial class SurfaceArt : IDisposable
                         : dune ? .128f
                         : .185f
                     );
+                if (i < 2)
+                {
+                    target.x += sweep;
+                    target.z += fore * .47f;
+                    toeLift += fore;
+                }
                 target.y += toeLift;
                 target.x *= 1 + windup * .14f;
                 if (dead)
@@ -276,7 +291,11 @@ public sealed partial class SurfaceArt : IDisposable
                 {
                     Vector3 grounded = Contact(world);
                     world = grounded + root.up * toeLift * root.lossyScale.y;
-                    if (bound > .001f)
+                    if (fore > .002f || Mathf.Abs(sweep) > .02f)
+                    {
+                        planted[i] = false;
+                    }
+                    else if (bound > .001f)
                     {
                         planted[i] = false;
                         world = grounded + root.up * (bound * root.lossyScale.y * .247f);
@@ -310,10 +329,9 @@ public sealed partial class SurfaceArt : IDisposable
                 JointMotion.Solve(root, hips[i], knees[i], feet[i], world, pole, .72f, .83f);
                 if (wings != null)
                     feet[i].rotation = root.rotation * Quaternion.Euler(flight * 105, 0, 0);
-                KneeFlex = Mathf.Max(
-                    KneeFlex,
-                    Quaternion.Angle(hips[i].rotation, knees[i].rotation)
-                );
+                float bend = Quaternion.Angle(hips[i].rotation, knees[i].rotation);
+                KneeFlex = Mathf.Max(KneeFlex, bend);
+                LoadLimb(i, dt, bend, toeLift, dead);
             }
             ApplyDamage(time, hurt, dead);
         }
@@ -325,9 +343,14 @@ public sealed partial class SurfaceArt : IDisposable
             wasDead = dead;
             block.SetFloat("_Hurt", hurt * 3);
             block.SetFloat("_Dissolve", dead ? Mathf.Clamp01((time - deathTime - 3) / 1.5f) : 0);
-            foreach (var renderer in renderers)
-                if (renderer != null)
-                    renderer.SetPropertyBlock(block);
+            for (int j = 0; j < renderers.Count; j++)
+            {
+                if (!renderers[j])
+                    continue;
+                if (tissue != null)
+                    block.SetVector(FlexId, Tension(tissue[j]));
+                renderers[j].SetPropertyBlock(block);
+            }
         }
 
         float deathTime;

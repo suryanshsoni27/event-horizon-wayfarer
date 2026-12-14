@@ -30,14 +30,14 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 | `--ecology-qa` | Species, finite meshes, native surface contacts and saves |
 | `--cinematic-art-qa` | Connected sculpts, face orientation, actual texture binding and rendered pixel response |
 
-Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.27.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.28.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
 
 ## Six Hunts
 
 Use a fresh directory for each run. Replace the app path if needed. This exports the six encounters from the QA player, checks the outcomes, and interleaves six seconds per creature in a 1080p video. Requires Python 3, FFmpeg and ffprobe.
 
 ```sh
-app="$PWD/Build/Wayfarer 0.27.0/Event Horizon.app/Contents/MacOS/Event Horizon"
+app="$PWD/Build/Wayfarer 0.28.0/Event Horizon.app/Contents/MacOS/Event Horizon"
 out="$PWD/evidence/new-six-hunts"
 mkdir -p "$out/air" "$out/earth"
 BH_EVIDENCE="$out/air" "$app" --voyager-qa --realm-check --realm-film -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/air/player.log"
@@ -45,4 +45,10 @@ BH_EVIDENCE="$out/earth" "$app" --voyager-qa --rift-check --boss-reel -screen-wi
 python3 tools/predators/cut_hunts.py "$out" "$out/six-hunts.mp4"
 ```
 
-The ground recording keeps ticks 207–350 in each planetary round and continues through the orbital battle. Each dragon segment uses frames 12–155 from its longer capture. The player alternates clean and HUD views. Audio is captured from Unity with music off. Camera, actor positions and scenery come from the fight.
+The ground recording keeps 144 ticks from the first locked signature windup in each planetary round and continues through the orbital battle. Each dragon segment uses frames 12–155 from its longer capture. The player alternates clean and HUD views. Audio is captured from Unity with music off. Camera, actor positions and scenery come from the fight.
+
+The cutter decodes the finished file and checks the center of every daylight frame. Four consecutive dark, low-contrast frames stop export. This caught the camera entering a rock during the Caldera Rex approach. Inspect the footage manually as well.
+
+## Moving combat timings
+
+Use a fresh evidence folder and launch the same player with `--voyager-qa --hunt-profile`. This is a separate run with frame capture and the fixed clock off. Give the window focus and leave input alone. The pilot moves after the opening dive. Run `python3 tools/predators/analyze_hunts.py "$BH_EVIDENCE/hunt-profile.csv"` to summarize the end-of-frame intervals. It drops the first 1.5 seconds of simulation per roost. Quantiles use nearest rank. The 1% low is the reciprocal mean frame time of the slowest 1%, rounded up to a whole number of samples. The one-second window helps locate spikes around the first impact. Use longer runs for hardware comparisons.

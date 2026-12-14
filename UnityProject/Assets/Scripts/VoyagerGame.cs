@@ -181,6 +181,7 @@ public sealed partial class DefenseGame
             StartCoroutine(
                 Array.IndexOf(args, "--stellar-check") >= 0 ? StellarChecks()
                 : Array.IndexOf(args, "--mind-check") >= 0 ? MindCapture()
+                : Array.IndexOf(args, "--hunt-profile") >= 0 ? HuntProfile()
                 : Array.IndexOf(args, "--realm-sweep") >= 0 ? RealmSweep()
                 : Array.IndexOf(args, "--realm-check") >= 0 ? DragonChecks()
                 : Array.IndexOf(args, "--rift-check") >= 0 ? RiftChecks()

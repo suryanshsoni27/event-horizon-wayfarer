@@ -17,14 +17,22 @@ public sealed partial class SurfaceOperations
             refresh;
         internal bool hit;
         internal Biome biome;
+        internal bool airborne;
         internal bool Active => fired < count;
         internal string Name =>
-            biome switch
-            {
-                Biome.Arid => "FAULT LINE",
-                Biome.Frozen => "ICE CAGE",
-                _ => "BRIAR LASH",
-            };
+            airborne
+                ? biome switch
+                {
+                    Biome.Arid => "FIRE WAKE",
+                    Biome.Frozen => "ICE CAGE",
+                    _ => "BACKDRAFT",
+                }
+                : biome switch
+                {
+                    Biome.Arid => "FAULT LINE",
+                    Biome.Frozen => "ICE CAGE",
+                    _ => "BRIAR LASH",
+                };
 
         internal bool Contains(Vector3 point, Vector3 up, int node)
         {
@@ -40,6 +48,7 @@ public sealed partial class SurfaceOperations
             return;
         var e = f.echo ??= new Echo();
         e.biome = Species(f).biome;
+        e.airborne = f.dragon != null;
         bool frost = e.biome == Biome.Frozen;
         bool sand = e.biome == Biome.Arid;
         e.count = frost ? 8 : 5;
@@ -65,6 +74,17 @@ public sealed partial class SurfaceOperations
                 frost ? Quaternion.AngleAxis(45 * i, up) * forward * 5.25f
                 : sand ? forward * ((i - 1) * 3.23f)
                 : side * ((i - 2) * 3.04f) + forward * (.53f * (i - 2) * (i - 2));
+            if (e.airborne && !frost)
+            {
+                // A return stroke traverses the diagonal in reverse. A fire
+                // wake instead sweeps the escape lanes behind the fan.
+                float k = i - 2;
+                offset = sand
+                    ? side * (k * 2.77f) + forward * (3.85f - .34f * k * k)
+                    : -side * (k * 2.52f * f.cast.hand) + forward * (k * 1.32f);
+            }
+            else if (!e.airborne && frost)
+                offset = Quaternion.AngleAxis(45 * i, up) * forward * 6.05f;
             e.nodes[i] = GroundPoint(mark + offset, .17f) - Planet.body.P;
         }
     }
