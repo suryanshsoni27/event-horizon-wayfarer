@@ -886,6 +886,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             a.hole = h;
             a.root.transform.position -= shift;
         }
+        fieldFX?.Shift(shift);
         CivilShift(shift);
         if (expedition != null)
             expedition.Shift(shift);
@@ -1031,6 +1032,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        rift = null;
+        EndRiftArt();
         ClearSunward();
         suitClean = false;
         ClearViaduct();
@@ -1314,6 +1317,11 @@ public sealed partial class DefenseGame : MonoBehaviour
     {
         if (HeadPilotTick())
             return;
+        if (InTrial)
+        {
+            TrialTick(delta);
+            return;
+        }
         if (Controls != null && ControllerMenu(delta))
             return;
         if (SunwardVehicleTick(delta))
@@ -1845,6 +1853,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         RoverPose(Mathf.Min(delta, .1f));
         CameraTick(shipRotation, delta);
         CivilCamera(delta);
+        PresentRift(delta);
         StepFlightPresentation(delta);
         FirstLightExteriorTick(delta);
         if (Sunward)
@@ -2578,6 +2587,16 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
+        if (atlasCard)
+        {
+            AtlasPrint();
+            return;
+        }
+        if (InTrial)
+        {
+            DrawTrial();
+            return;
+        }
         if (
             !ready
             || beautyShot

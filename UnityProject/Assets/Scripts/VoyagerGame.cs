@@ -179,7 +179,9 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--sunward-qa") >= 0 ? SunwardChecks()
+                Array.IndexOf(args, "--rift-check") >= 0 ? RiftChecks()
+                : Array.IndexOf(args, "--atlas-tour") >= 0 ? FieldAtlas()
+                : Array.IndexOf(args, "--sunward-qa") >= 0 ? SunwardChecks()
                 : Array.IndexOf(args, "--suit-qa") >= 0 ? SuitChecks()
                 : Array.IndexOf(args, "--glass-drive-qa") >= 0 ? GlassChecks()
                 : Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
@@ -308,6 +310,8 @@ public sealed partial class DefenseGame
 
     bool SaveCampaign()
     {
+        if (InTrial)
+            return false;
         if (
             voyager == null
             || !campaignStarted
@@ -1451,6 +1455,11 @@ public sealed partial class DefenseGame
         if (!campaignStarted || voyager.chapter != 11 || voyager.flagshipDefeated)
         {
             Toast("The final assault unlocks in Chapter 12.");
+            return;
+        }
+        if (civilization.colonies.Count == 0)
+        {
+            Toast("Establish a settlement before dispatching the fleet.");
             return;
         }
         if (civilization.dysonBuilt < 8 || civilization.fleet < 4)

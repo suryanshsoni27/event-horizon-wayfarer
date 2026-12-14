@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Rift Trials
+
+The hunt basins are localized to the three arenas. The wider atlas still uses the established three biome families and repeats landmark forms. Its six-second stops are a survey of the named worlds. Giant animation uses procedural joints and planted limbs, with some possible contact overlap on steep terrain. Individual horns and vanes have no independent damage volumes. Petrel uses assisted target tracking. The arcade run has retries and no mid-run save. A real DualSense, console build and idle-machine frame pacing remain unverified.
+
 ## Sunward
 
 The jet and rocket fly assisted corridors. Trim and throttle work inside the route. At Breakwater a docking cut attaches the jet to the stack. Umbra uses an orbital transfer after the pilot returns with the clock. The spacewalk stays within 16 metres of Petrel. The service deck supports boarding from the air. It has no walkable ship interior. The clock recovery uses a posed reach, and Senn’s final transmission is text.

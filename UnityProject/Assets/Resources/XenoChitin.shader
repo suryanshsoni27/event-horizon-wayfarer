@@ -3,13 +3,15 @@ Shader "Orbit/XenoChitin"
     Properties
     {
         _AlbedoMap ("Original scute albedo", 2D) = "white" {}
+        _Brood ("Brood", Float) = 0
+        _Flare ("Threat display", Float) = 0
         _Hurt ("Damage flash", Float) = 0
         _Dissolve ("Corpse dissolve", Float) = 0
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
-        float _Hurt, _Dissolve;
+        float _Hurt, _Dissolve, _Brood, _Flare;
     CBUFFER_END
     void CorpseClip(float3 local)
     {
@@ -91,12 +93,19 @@ Shader "Orbit/XenoChitin"
                 surface.albedo =
                     i.c.rgb * lerp(float3(1, 1, 1), saturate(tex * 3.1), .82) * (.94 + .025 * pores);
                 surface.albedo = lerp(surface.albedo, float3(.48, .095, .045), saturate(_Hurt) * .25);
+                float striae = sin(31 * i.local.z + 12 * abs(i.local.x) + 8 * height + _Brood * 5);
+                float band = smoothstep(.24, .9, striae);
+                surface.albedo *= lerp(1, .44 + .39 * band, saturate(_Brood * 2));
                 surface.metallic = .025;
                 surface.smoothness = lerp(.27 + height * .20, .42, organ);
                 surface.occlusion = .82 + .18 * saturate(height * 3);
                 surface.normalTS = half3(0, 0, 1);
                 surface.alpha = 1;
                 surface.emission = i.c.rgb * organ * (.55 + .08 * sin(_Time.y * 1.8 + i.local.z * 2));
+                float rim = pow(1.0 - saturate(dot(n, v)), 3);
+                surface.emission += i.c.rgb * smoothstep(.71, 1., organ) * (2.2 + 3.3 * _Flare);
+                surface.emission += rim * _Flare * float3(.22, .043, .013);
+                surface.smoothness += .16 * saturate(_Brood * 3) * (1 - band);
                 InputData input = (InputData)0;
                 input.positionWS = i.world;
                 input.positionCS = i.p;

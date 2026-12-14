@@ -23,6 +23,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             contractId,
             burst;
         public float burstClock;
+        public float omen,
+            nextOmen,
+            surge;
+        public Vector3 mark;
         public Vector3 local,
             velocity;
         public float hp,
@@ -202,6 +206,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                         || f.burst < 0
                         || f.burst > 3
                         || !VoyagerState.Finite(f.burstClock)
+                        || !VoyagerState.Finite(f.omen)
+                        || !VoyagerState.Finite(f.nextOmen)
+                        || !VoyagerState.Finite(f.surge)
+                        || !VoyagerState.Finite(f.mark.sqrMagnitude)
                         || !VoyagerState.Finite(f.hp)
                         || !VoyagerState.Finite(f.local.x)
                         || !VoyagerState.Finite(f.local.y)
@@ -583,13 +591,31 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         return f;
     }
 
+    internal float HuntSize(Foe f)
+    {
+        if (Species(f).humanoid)
+            return 1;
+        if (f.kind == 2)
+            return game.ArenaBattle ? 4.55f : 2.75f;
+        return game.ArenaBattle ? 1.33f : 1;
+    }
+
+    internal Vector3 Thorax(Foe f)
+    {
+        Vector3 at = World(f);
+        return at + Up(at) * ((HuntSize(f) - 1) * 1.08f);
+    }
+
     void CreateView(Foe f)
     {
         f.view = art.Creature(root, Species(f));
+        f.view.instinct = Mathf.Repeat(
+            (Planet.story?.Seed ?? 0) % 97 * 0.0103f + f.kind * 0.12f + f.maxHp * 0.0007f,
+            1
+        );
         f.view.Contact = p => GroundPoint(p, Species(f).humanoid ? .005f : .075f);
-        f.view.root.localScale = Vector3.one * (f.kind == 2 && !Species(f).humanoid ? 1.9f : 1);
-        f.view.root.position =
-            World(f) + Up(World(f)) * (f.kind == 2 && !Species(f).humanoid ? 1.0f : 0);
+        f.view.root.localScale = Vector3.one * HuntSize(f);
+        f.view.root.position = Thorax(f);
         f.warning = NewLine("Alien attack telegraph", new Color(1, .22f, .05f), .06f);
         f.warning.transform.SetParent(f.view.root, false);
         f.warning.loop = true;
@@ -796,13 +822,10 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 }
                 continue;
             }
-            Vector3 center =
-                    World(f) + Up(World(f)) * (f.kind == 2 && !Species(f).humanoid ? 1.3f : .12f),
+            Vector3 center = Thorax(f) + Up(World(f)) * .12f,
                 offset = center - origin;
             float t = Vector3.Dot(offset, direction),
-                radius = Species(f).humanoid ? .65f
-                : f.kind == 2 ? 2.1f
-                : 1.05f;
+                radius = Species(f).humanoid ? .65f : HuntSize(f) * 1.05f;
             if (t <= 0 || t >= near || Vector3.Cross(offset, direction).magnitude > radius)
                 continue;
             near = t;
@@ -843,6 +866,19 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             return;
         f.hp = Mathf.Max(0, f.hp - amount);
         f.hurt = .18f;
+        if (!Species(f).humanoid)
+        {
+            var point = World(f);
+            game.Plasma.Emit(
+                f.hp <= 0 ? RiftEffects.Shape.Break : RiftEffects.Shape.Impact,
+                point,
+                point,
+                Up(point),
+                Strain(Species(f)),
+                f.hp <= 0 ? 2.7f : .54f,
+                .34f
+            );
+        }
         if (Species(f).humanoid && f.view != null)
             f.view.humanoid.Hit(headshot);
         if (Species(f).humanoid)
@@ -892,10 +928,20 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         PulseCooldown = 8;
         pulseVisual = .5f;
         Sound(pulseClip);
+        game.Plasma.Emit(
+            RiftEffects.Shape.Rift,
+            ground.Focus,
+            ground.Focus,
+            Up(ground.Focus),
+            RiftEffects.Cyan,
+            8,
+            .53f
+        );
         foreach (var f in Current.foes)
             if (!f.dead && Vector3.Distance(World(f), ground.Focus) < 9)
             {
                 Damage(f, f.kind == 2 ? 35 : 44);
+                f.omen = f.surge = 0;
                 f.stun = 2;
                 f.attacking = false;
                 f.windup = 0;
@@ -1207,18 +1253,26 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             f.hurt = Mathf.Max(0, f.hurt - dt);
             f.stun = Mathf.Max(0, f.stun - dt);
             f.cooldown -= dt;
+            f.nextOmen = Mathf.Max(0, f.nextOmen - dt);
             Vector3 target = ground.Focus;
             bool relayAttack = f.relayTarget && Current.defending;
             if (relayAttack)
                 target = World(relay) + up * 1.15f;
             Vector3 d = Vector3.ProjectOnPlane(target - p, up);
             float range = d.magnitude;
-            float attackRange = species.range;
+            float attackRange =
+                f.kind == 2 && !species.humanoid
+                    ? Mathf.Max(species.range, HuntSize(f) * 1.61f)
+                    : species.range;
             bool awakened = Current.age > 6 && (range < 46 || relayAttack || f.kind == 2);
             Vector3 desired = Vector3.zero;
             if (species.humanoid)
             {
                 desired = SoldierStep(f, p, target, up, d, range, awakened, dt, i);
+            }
+            else if (awakened && PredatorStep(f, species, p, up, range, dt, ref desired))
+            {
+                // The marked strike owns locomotion until the lunge finishes.
             }
             else if (awakened && f.stun <= 0)
             {
@@ -1233,10 +1287,35 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                         f.cooldown = species.cooldown;
                         if (f.kind == 1)
                         {
-                            AcidShot(p + up * .55f, target, species);
+                            var mouth = p + up * .55f;
+                            AcidShot(mouth, target, species);
+                            if (species.biome == SurfaceEcology.Biome.Arid)
+                            {
+                                var sweep = Vector3.Cross(up, d.normalized) * 3.2f;
+                                AcidShot(mouth, target + sweep, species);
+                                AcidShot(mouth, target - sweep, species);
+                            }
+                            game.Plasma.Emit(
+                                RiftEffects.Shape.Corona,
+                                mouth,
+                                mouth,
+                                up,
+                                Strain(species),
+                                .74f,
+                                .36f
+                            );
                         }
                         else if (range < attackRange + .6f)
                         {
+                            game.Plasma.Emit(
+                                RiftEffects.Shape.Rift,
+                                p + d * .62f,
+                                p,
+                                up,
+                                Strain(species),
+                                attackRange * .62f,
+                                .38f
+                            );
                             if (relayAttack)
                                 Current.relayHealth -= f.kind == 2 ? 22 : 12;
                             else
@@ -1257,7 +1336,14 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                         * (f.kind == 2 && f.hp < f.maxHp * .4f ? 1.25f : 1);
                 }
             }
-            if (!species.humanoid && awakened && !f.attacking && f.stun <= 0)
+            if (
+                !species.humanoid
+                && awakened
+                && !f.attacking
+                && f.stun <= 0
+                && f.omen <= 0
+                && f.surge <= 0
+            )
             {
                 if (f.kind == 1 && range < 10)
                     desired = -d.normalized * species.speed;
@@ -1312,8 +1398,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             f.velocity = DefenseGame.Vel(state);
             if (f.view != null)
             {
-                f.view.root.position =
-                    World(f) + up * (f.kind == 2 && !Species(f).humanoid ? 1 : 0);
+                f.view.root.position = Thorax(f);
                 if (d.sqrMagnitude > .01f)
                     f.view.root.rotation = Quaternion.Slerp(
                         f.view.root.rotation,
@@ -1326,7 +1411,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 f.view.Animate(
                     Current.age,
                     Vector3.ProjectOnPlane(f.velocity, up).magnitude,
-                    f.attacking ? 1 - f.windup / species.windup : 0,
+                    f.omen > 0 ? 1 - f.omen / (f.kind == 2 ? 1.48f : 1.03f)
+                        : f.attacking ? 1 - f.windup / species.windup
+                        : 0,
                     f.hurt,
                     false
                 );

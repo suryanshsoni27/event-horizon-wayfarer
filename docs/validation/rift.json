@@ -1,0 +1,99 @@
+{
+  "version": "0.22.0",
+  "unity": "6000.6.10f1",
+  "platform": "Apple Silicon, Metal",
+  "input": "Synthetic Gamepad events in standalone player",
+  "tests": {
+    "controllers": 51,
+    "pad": 44,
+    "ecology": 49,
+    "inhabited": 50,
+    "war": 64,
+    "stories": 74,
+    "sunward": 22,
+    "finalQA": 23,
+    "final/battles": 21,
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "movies": [
+    {
+      "path": "01-Planet-Atlas-01-24.mp4",
+      "seconds": 144.0,
+      "frames": 3456,
+      "chapters": 24,
+      "bytes": 57570446,
+      "sha256": "a83316e235e6656cd5d3c5d72030bb35964305cd45a9596478b138c3a01b18f6",
+      "flatCenterFrames": []
+    },
+    {
+      "path": "02-Planet-Atlas-25-48.mp4",
+      "seconds": 144.0,
+      "frames": 3456,
+      "chapters": 24,
+      "bytes": 57577010,
+      "sha256": "e7bc353aa4e1cec07e2849b480d705ada9f60b6422bd77321d43f0b5501a4324",
+      "flatCenterFrames": []
+    },
+    {
+      "path": "03-Planet-Atlas-49-72.mp4",
+      "seconds": 144.0,
+      "frames": 3456,
+      "chapters": 24,
+      "bytes": 57571252,
+      "sha256": "b99905824f678854f6da5bc0d088ba507fa0c6c01cc319abcf2cee092e9d8932",
+      "flatCenterFrames": []
+    },
+    {
+      "path": "04-Planet-Atlas-73-96.mp4",
+      "seconds": 144.0,
+      "frames": 3456,
+      "chapters": 24,
+      "bytes": 57603586,
+      "sha256": "bfb6cad1d0369abdca17b87b1b8571b439686eaf4833eb7f863de559d64c7a51",
+      "flatCenterFrames": []
+    },
+    {
+      "path": "05-Rift-Trials.mp4",
+      "seconds": 88.166667,
+      "frames": 2116,
+      "chapters": 4,
+      "bytes": 48762464,
+      "sha256": "4b18c75332d4a5f20c101534ca7cc3b3c8ef92ae69016b223e9064dcf13e0029",
+      "flatCenterFrames": []
+    }
+  ],
+  "trialChecks": {
+    "menu_entry": true,
+    "pause_freezes": true,
+    "trial_loss": true,
+    "clean_retry": true,
+    "round_0": true,
+    "patterns_0": true,
+    "plasma_0": true,
+    "giant_0": true,
+    "round_1": true,
+    "patterns_1": true,
+    "plasma_1": true,
+    "giant_1": true,
+    "round_2": true,
+    "patterns_2": true,
+    "plasma_2": true,
+    "giant_2": true,
+    "round_3": true,
+    "patterns_3": true,
+    "plasma_3": true,
+    "all_seven_actions": true,
+    "reversal": true,
+    "slot_protection": true,
+    "back_home": true
+  },
+  "notes": [
+    "Tests of prior systems ran before the final trial camera and terrain warmup change.",
+    "Recorded quality index 2 at fixed 24 fps. Capture rate does not measure live performance.",
+    "The field atlas was shot before the trial arenas and large-boss pass. The four-round video was shot in the final build.",
+    "No physical DualSense or PS5 test."
+  ],
+  "captureSteps": "The movie runner checks every expected world and site against PlanetChronicles.json, then verifies frame count, audio duration, chapter count and full decode.",
+  "browser": "Offline playback in Chrome, search, last chapter in each recording, narrow viewport at 390 CSS pixels"
+}

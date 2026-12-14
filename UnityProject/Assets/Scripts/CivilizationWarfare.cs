@@ -28,7 +28,7 @@ public sealed partial class DefenseGame
     {
         public OrbitDemo.State state;
         public Vector3 previous;
-        public LineRenderer view;
+
         public CivilUnit owner;
         public float age;
     }
@@ -62,8 +62,6 @@ public sealed partial class DefenseGame
         {
             MoveState(ref b.state, shift);
             b.previous -= shift;
-            for (int i = 0; i < b.view.positionCount; i++)
-                b.view.SetPosition(i, b.view.GetPosition(i) - shift);
         }
     }
 
@@ -78,6 +76,16 @@ public sealed partial class DefenseGame
                     CinematicPresentation.Impact(
                         u.root.position,
                         u.enemy ? new Color(1, .28f, .1f) : Color.cyan
+                    );
+                if (u.HP <= 0)
+                    Plasma.Emit(
+                        RiftEffects.Shape.Break,
+                        u.root.position,
+                        u.root.position,
+                        u.root.up,
+                        RiftEffects.Amber,
+                        u.enemy && u.war.flagship && u.index == 0 ? 47 : 21,
+                        1.15f
                     );
                 Destroy(u.root.gameObject);
                 civilUnits.RemoveAt(i);
@@ -118,7 +126,7 @@ public sealed partial class DefenseGame
                         (enemy ? civilization.factions[w.enemy].name : "PLAYER FLEET")
                         + " / native ship "
                         + i;
-                    root.localScale = Vector3.one * (w.flagship && enemy && i == 0 ? 9 : 4);
+                    root.localScale = Vector3.one * (w.flagship && enemy && i == 0 ? 12 : 4.85f);
                     if (w.flagship && enemy && i == 0)
                         root.name = "THE ALIEN ARK / FLAGSHIP";
                     Vector3 p =
@@ -190,6 +198,7 @@ public sealed partial class DefenseGame
                 Quaternion.LookRotation(delta, up),
                 dt * 3
             );
+            ShowCivilWake(u, dt);
             u.fire -= dt;
             if (u.fire <= 0 && civilBolts.Count < 72)
             {
@@ -225,13 +234,16 @@ public sealed partial class DefenseGame
                     ),
                     previous = Pos(u.state),
                 };
-                bolt.view = new GameObject(
-                    "Fleet / native plasma bolt"
-                ).AddComponent<LineRenderer>();
-                bolt.view.positionCount = 2;
-                bolt.view.widthMultiplier = .65f;
-                bolt.view.sharedMaterial = u.enemy ? frontierArt.beamViolet : frontierArt.beamCyan;
-                bolt.view.SetPositions(new[] { Pos(u.state), Pos(u.state) });
+                var tip = Pos(bolt.state);
+                Plasma.Emit(
+                    RiftEffects.Shape.Impact,
+                    tip,
+                    tip,
+                    up,
+                    u.enemy ? RiftEffects.Violet : RiftEffects.Cyan,
+                    4.4f,
+                    .21f
+                );
                 civilBolts.Add(bolt);
             }
         }
@@ -259,6 +271,24 @@ public sealed partial class DefenseGame
                 )
                 {
                     target.HP = Mathf.Max(0, target.HP - 24);
+                    Plasma.Emit(
+                        RiftEffects.Shape.Shield,
+                        Pos(target.state),
+                        after,
+                        target.root.up,
+                        target.enemy ? RiftEffects.Violet : RiftEffects.Cyan,
+                        target.enemy && target.index == 0 && target.war.flagship ? 19 : 9,
+                        .32f
+                    );
+                    Plasma.Emit(
+                        RiftEffects.Shape.Impact,
+                        after,
+                        after,
+                        target.root.up,
+                        RiftEffects.Amber,
+                        7,
+                        .32f
+                    );
                     CinematicPresentation.Impact(
                         after,
                         b.owner.enemy ? new Color(.9f, .1f, 1) : Color.cyan
@@ -271,10 +301,18 @@ public sealed partial class DefenseGame
                 GroundDamage(9);
                 hit = true;
             }
-            b.view.SetPositions(new[] { after, after - Vel(b.state).normalized * 10 });
+            if (dt > 0)
+                Plasma.Emit(
+                    RiftEffects.Shape.Bolt,
+                    after - Vel(b.state).normalized * 16,
+                    after,
+                    Vector3.up,
+                    b.owner.enemy ? RiftEffects.Violet : RiftEffects.Cyan,
+                    b.owner.enemy && b.owner.war.flagship && b.owner.index == 0 ? 2.5f : 1.28f,
+                    dt
+                );
             if (hit || b.age > 4 || b.state.captured != 0)
             {
-                Destroy(b.view.gameObject);
                 civilBolts.RemoveAt(i);
             }
         }
@@ -295,6 +333,15 @@ public sealed partial class DefenseGame
             )
             {
                 u.HP = Mathf.Max(0, u.HP - 48 * damage);
+                Plasma.Emit(
+                    RiftEffects.Shape.Shield,
+                    Pos(u.state),
+                    after,
+                    u.root.up,
+                    RiftEffects.Violet,
+                    u.war.flagship && u.index == 0 ? 19 : 9,
+                    .29f
+                );
                 CinematicPresentation.Impact(after, new Color(1, .45f, .08f));
                 if (u.HP <= 0)
                 {

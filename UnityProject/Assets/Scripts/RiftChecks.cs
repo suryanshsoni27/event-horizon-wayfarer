@@ -1,0 +1,199 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+public sealed partial class DefenseGame
+{
+    GamepadState DemoCommand(Trial t, int i)
+    {
+        var state = new GamepadState();
+        int tick = i % 132;
+        if (!t.Orbit && t.Locked)
+        {
+            float gap = (LockPoint - PilotPoint).magnitude;
+            state.leftStick = new Vector2(
+                Mathf.Sin(i * .044f) * .68f,
+                gap > 12 ? .86f
+                    : gap < 5 ? -.41f
+                    : .14f
+            );
+        }
+        else if (t.Orbit)
+            state.leftStick = new Vector2(Mathf.Cos(i * .024f) * .8f, i < 33 ? .8f : 0);
+        if (!t.Locked)
+            return state;
+        if (t.flux > 99.99f && t.lockout <= 0 && !t.rayHeld && i % 2 == 0)
+            return state.WithButton(GamepadButton.LeftShoulder);
+        if (
+            t.guardDelay <= 0
+            && !t.Orbit
+            && (t.mark.omen > 0 && t.mark.omen < .43f || t.mark.attacking && t.mark.windup < .42f)
+        )
+            return state.WithButton(GamepadButton.East);
+        if (tick >= 3 && tick < 36)
+            state.rightTrigger = 1;
+        if (tick == 53 || tick == 62 || tick == 71)
+            state = state.WithButton(GamepadButton.West);
+        if (tick == 39)
+            state = state.WithButton(GamepadButton.South);
+        if (tick == 45)
+            state = state.WithButton(GamepadButton.East);
+        if (tick == 83)
+            state = state.WithButton(GamepadButton.North);
+        if (tick == 116)
+            state = state.WithButton(GamepadButton.RightShoulder);
+        return state;
+    }
+
+    IEnumerator RiftChecks()
+    {
+        yield return new WaitForSecondsRealtime(.46f);
+        var checks = new Dictionary<string, bool>();
+        bool film = Array.IndexOf(Environment.GetCommandLineArgs(), "--rift-film") >= 0;
+        var pad = InputSystem.AddDevice<Gamepad>();
+        Controls.TestDevice = pad;
+        Time.captureDeltaTime = 1f / AtlasRate;
+        preferences.music = 0;
+        preferences.quality = 2;
+        ApplyPreferences();
+        int row = Array.IndexOf(HomeRows(), HomeAction.Trials);
+        for (int j = 0; j < row; j++)
+            RescueButton(pad, GamepadButton.DpadDown);
+        RescueButton(pad, GamepadButton.South);
+        checks["menu_entry"] = InTrial && GroundActive;
+        if (!InTrial)
+        {
+            FinishWorldChecks(checks, pad);
+            yield break;
+        }
+        var frozen = rift.age;
+        RescueButton(pad, GamepadButton.Start);
+        PadFeed(pad, default, .05f);
+        checks["pause_freezes"] = paused && rift.age == frozen;
+        RescueButton(pad, GamepadButton.Start);
+        if (!film)
+        {
+            // Exercise loss and retry independently of the winning input run.
+            invulnerable = 0;
+            GroundDamage(10000);
+            PadFeed(pad, default, 1f / 24);
+            checks["trial_loss"] = rift.finished && !rift.victory;
+            RescueButton(pad, GamepadButton.South);
+            checks["clean_retry"] =
+                InTrial
+                && rift.round == 0
+                && rift.age < .1f
+                && health > 0
+                && surface.LiveCount == 2;
+        }
+        if (film)
+        {
+            BeginFieldFilm();
+            civilFilmCamera = false;
+        }
+        int attacks = 0,
+            blocks = 0;
+        for (int stage = 0; stage < 4; stage++)
+        {
+            var t = rift;
+            if (t == null || t.round != stage)
+            {
+                checks["round_order"] = false;
+                break;
+            }
+            Debug.Log($"RIFT_MARK {atlasFrame} {t.name} / {t.title}");
+            atlasLine = "WAYFARER    /    RIFT TRIALS     +     0" + (stage + 1);
+            atlasSubject = t.title;
+            int total = 0;
+            int highest = 0;
+            float maxMonster = 0;
+            for (int i = 0; i < 1950; i++)
+            {
+                var command = t.finished ? default : DemoCommand(t, i);
+                if (!film && i % 4 != 3 && !t.finished)
+                {
+                    PadFeed(pad, command, 1f / AtlasRate);
+                    continue;
+                }
+                if (t.Locked && !t.Orbit && t.mark.kind == 2)
+                    maxMonster = Mathf.Max(maxMonster, t.mark.view.root.lossyScale.y);
+                InputSystem.QueueStateEvent(pad, command);
+                atlasNote = t.Orbit
+                    ? "The Ark    /    Fleet front"
+                    : t.name
+                        + "    /    "
+                        + (
+                            t.wave == 1
+                                ? "First contact"
+                                : SurfaceEcology.For(surface.Planet, 2).name
+                        );
+                atlasSubject =
+                    t.finished ? (t.victory ? "Sector clear" : "Signal lost")
+                    : t.omen > 0 ? OmenNames[stage]
+                    : t.talk > 0 ? t.last
+                    : t.title;
+                if (film)
+                {
+                    // Alternate the clean recording card and the live UI.
+                    atlasCard = !(i >= 85 && i <= 191);
+                }
+                yield return null;
+                yield return atlasEnd;
+                highest = Mathf.Max(highest, fieldFX?.Vertices ?? 0);
+                if (film)
+                    CaptureFieldFrame();
+                else if (i % 36 == 3 || t.finished)
+                {
+                    var frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(
+                        Path.Combine(EvidenceDir(), $"hunt{stage}-{i:D4}.jpg"),
+                        frame.EncodeToJPG(90)
+                    );
+                    Destroy(frame);
+                }
+                if (i % 120 == 3)
+                    Debug.Log(
+                        $"RIFT_STEP {stage} f={i} hp={health} foes={t.foeCount} wave={t.wave} pos={PilotPoint} attack={t.attacks} energy={t.flux} dmg={t.total}"
+                    );
+                if (t.finished)
+                {
+                    total++;
+                    if (total >= (film ? 18 : 1))
+                        break;
+                }
+            }
+            checks["round_" + stage] = t.victory;
+            checks["patterns_" + stage] = t.patterns > 0;
+            checks["plasma_" + stage] = highest > 500 && highest <= 24576;
+            if (!t.Orbit)
+                checks["giant_" + stage] = maxMonster >= 4;
+            Debug.Log(
+                $"RIFT_END round={stage} duration={t.age} hp={health} attacks={t.attacks} dmg={t.total} win={t.victory} counter={t.perfect} high={highest}"
+            );
+            attacks |= t.attacks;
+            blocks += t.perfect;
+            if (!t.victory)
+                break;
+            if (stage < 3)
+                RescueButton(pad, GamepadButton.South);
+        }
+        checks["all_seven_actions"] = attacks == 127;
+        checks["reversal"] = blocks > 0;
+        checks["slot_protection"] =
+            !File.Exists(CampaignPath(slotSelection))
+            && !File.Exists(SkyrayPath)
+            && !File.Exists(SunwardPath);
+        if (rift != null && rift.finished)
+            RescueButton(pad, GamepadButton.East);
+        checks["back_home"] = !InTrial && voyagerPanel == VoyagerPanel.Home;
+        SaveChecks("rift-checks.json", checks);
+        if (film)
+            EndFieldFilm(!checks.ContainsValue(false));
+        else
+            FinishWorldChecks(checks, pad);
+    }
+}

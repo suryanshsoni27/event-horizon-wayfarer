@@ -1,6 +1,8 @@
 # Next session
 
-The current local player is `Build/Wayfarer 0.21.0/Event Horizon.app`. The recovery branch is `checkpoint/skyray-v020-aba902b`. Start with [Sunward](IMPLEMENTATION_STATUS.md#sunward--v0210-local-mac-build) and run `python3 tools/check_sunward.py`. Check the last seconds of ascent, both stage releases and the restored Umbra silhouette. Next, replace the docking cut with a playable alignment and clamp sequence. Test manual trim, braking, abort and off-route recovery on a physical pad.
+Start with `Build/Wayfarer 0.22.0/Event Horizon.app` and [Rift Trials](IMPLEMENTATION_STATUS.md#rift-trials). The previous release is preserved in `checkpoint/sunward-v021-42f91c2`. Inspect `archive/Wayfarer-Rift/Watch.html` on the original Mac. Check close contact on Brindle and the first five frames of each arrival. Test the controller on hardware and profile the biggest attacks before increasing the effect budget. Keep the standard campaign slots isolated.
+
+The previous local player was `Build/Wayfarer 0.21.0/Event Horizon.app`. The recovery branch is `checkpoint/skyray-v020-aba902b`. Start with [Sunward](IMPLEMENTATION_STATUS.md#sunward--v0210-local-mac-build) and run `python3 tools/check_sunward.py`. Check the last seconds of ascent, both stage releases and the restored Umbra silhouette. Next, replace the docking cut with a playable alignment and clamp sequence. Test manual trim, braking, abort and off-route recovery on a physical pad.
 
 The previous local player is `Build/Wayfarer 0.20.0/Event Horizon.app`. Recovery branch `checkpoint/glass-coast-v019-e52a44a` preserves the previous release. Read [Skyray status](IMPLEMENTATION_STATUS.md) and [verification](docs/validation/skyray.json). Run `python3 tools/check_skyray.py` and inspect the captured turn, bell, landing and post-load shots before changing controls.
 

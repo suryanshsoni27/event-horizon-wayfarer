@@ -1,5 +1,13 @@
 # Event Horizon / Wayfarer
 
+## Rift Trials · local v0.22.0
+
+![Glacier Titan in the Nivalis basin](docs/media/rift/nivalis.jpg)
+
+Choose **Rift Trials / Behemoths and fleets** from the title screen. Fight three giants and join Petrel in orbit against the Ark. The standalone arcade run leaves campaign records alone. See the [controls, recording commands and test scope](IMPLEMENTATION_STATUS.md#rift-trials) and [results](docs/validation/rift.json).
+
+The local recording library lives in `archive/Wayfarer-Rift/Watch.html`. Keep its five MP4s in the same folder. The four atlas volumes each have 24 named chapters. The fifth film follows the three hunts and the fleet encounter. The generator is included in the repository.
+
 **[Watch Sunward · 28 seconds of gameplay](docs/media/wayfarer-v0.21.0-sunward.mp4)**
 
 [![Petrel observing Umbra in the Mac player](docs/media/sunward/umbra.jpg)](docs/media/wayfarer-v0.21.0-sunward.mp4)

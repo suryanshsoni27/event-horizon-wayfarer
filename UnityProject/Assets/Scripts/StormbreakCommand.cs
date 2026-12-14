@@ -11,6 +11,7 @@ public sealed partial class DefenseGame
         Drive,
         Skyray,
         Sunward,
+        Trials,
         NewCampaign,
         Import,
         Settings,
@@ -27,6 +28,7 @@ public sealed partial class DefenseGame
         HomeAction.Drive,
         HomeAction.Skyray,
         HomeAction.Sunward,
+        HomeAction.Trials,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -40,6 +42,7 @@ public sealed partial class DefenseGame
         HomeAction.Drive,
         HomeAction.Skyray,
         HomeAction.Sunward,
+        HomeAction.Trials,
         HomeAction.Import,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -55,6 +58,7 @@ public sealed partial class DefenseGame
         HomeAction.Drive,
         HomeAction.Skyray,
         HomeAction.Sunward,
+        HomeAction.Trials,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -83,6 +87,9 @@ public sealed partial class DefenseGame
         var rows = HomeRows();
         switch (rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)])
         {
+            case HomeAction.Trials:
+                StartTrial();
+                break;
             case HomeAction.Sunward:
                 StartSunward();
                 break;
@@ -389,6 +396,8 @@ public sealed partial class DefenseGame
                 return "Race the Coast Cup";
             case HomeAction.Sunward:
                 return "Sunward    /    City to orbit";
+            case HomeAction.Trials:
+                return "Rift Trials    /    Behemoths and fleets";
             case HomeAction.Skyray:
                 return "Fly the Skyray suit";
             case HomeAction.Drive:
@@ -461,6 +470,7 @@ public sealed partial class DefenseGame
         var saved = slotCache[slotSelection - 1];
         bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
         bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
+        bool trials = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Trials;
         bool high = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Sunward;
         bool pack = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Skyray;
         bool road = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Drive;
@@ -470,7 +480,8 @@ public sealed partial class DefenseGame
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            high ? "Sunward    /    Four chapters"
+            trials ? "Rift Trials    /    Arena run"
+                : high ? "Sunward    /    Four chapters"
                 : pack ? "Pelagos    /    Powered flight"
                 : road ? "Glass Coast   /   Free drive"
                 : morning ? "First Light    /    The tide ledger"
@@ -488,7 +499,7 @@ public sealed partial class DefenseGame
         {
             if (
                 !FlightButton(
-                    new Rect(74, 310 + i * 39, 507, 37),
+                    new Rect(74, 310 + i * 36, 507, 34),
                     HomeLabel(rows[i]),
                     voyagerSelection == i
                 )
@@ -549,7 +560,8 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            high ? "SUNWARD    /    SEPARATE RECORD"
+            trials ? "RIFT TRIALS    /    ARCADE"
+                : high ? "SUNWARD    /    SEPARATE RECORD"
                 : pack ? "SKYRAY    /    SEPARATE RECORD"
                 : road ? "FREE DRIVE   /   SEPARATE RECORD"
                 : morning ? "SALTGLASS HOUSE    /    06:12"
@@ -563,7 +575,9 @@ public sealed partial class DefenseGame
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            high
+            trials
+                    ? "Hunt three planetary giants and face the Ark in orbit. Independent run with retries."
+                : high
                     ? "Take a jet across the Sound. Launch on Aurora, recover a lost relay core and read the shadow of Umbra."
                 : pack
                     ? "Suit up on the Glass Coast. Take off from the bridge, skim the water and bank between the towers."

@@ -35,7 +35,7 @@ public sealed partial class DefenseGame
         score += points;
         salvageCount += parts;
         CivilReward(points, parts);
-        if (score > bestScore)
+        if (!InTrial && score > bestScore)
         {
             bestScore = score;
             if (!qa)
@@ -46,6 +46,8 @@ public sealed partial class DefenseGame
     public void GroundDamage(float amount)
     {
         if (outcome != "" || invulnerable > 0)
+            return;
+        if (InTrial && TrialGuard(amount))
             return;
         health = Mathf.Max(0, health - VoyagerDamage(amount));
         invulnerable = .3f;

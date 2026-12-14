@@ -270,6 +270,8 @@ public sealed partial class SurfaceArt
                 ice ? .18f
                 : desert ? .105f
                 : .13f;
+            if (boss)
+                w *= 1.65f;
             g.Tube(
                 new Vector3(0, .045f, 0),
                 new Vector3(0, -.74f, 0),
@@ -307,8 +309,10 @@ public sealed partial class SurfaceArt
             g.Tube(
                 Vector3.zero,
                 new Vector3(0, -.84f, 0),
-                ice ? .14f : .09f,
-                .036f,
+                boss ? .235f
+                    : ice ? .14f
+                    : .09f,
+                boss ? .107f : .036f,
                 new Vector3(.045f, 0, -.055f),
                 shell,
                 24,
@@ -328,7 +332,9 @@ public sealed partial class SurfaceArt
         {
             g.Ellipsoid(
                 new Vector3(0, .01f, .07f),
-                new Vector3(ice ? .18f : .12f, .055f, .17f),
+                boss
+                    ? new Vector3(.192f, .114f, .27f)
+                    : new Vector3(ice ? .18f : .12f, .055f, .17f),
                 shell,
                 22,
                 12
@@ -336,8 +342,14 @@ public sealed partial class SurfaceArt
             for (int j = -1; j <= 1; j++)
                 g.Horn(
                     new Vector3(j * .075f, 0, .13f),
-                    new Vector3(j * .14f, -.03f, ice ? .46f : .35f),
-                    .035f,
+                    new Vector3(
+                        j * (boss ? .21f : .14f),
+                        -.03f,
+                        boss ? .57f
+                            : ice ? .46f
+                            : .35f
+                    ),
+                    boss ? .081f : .035f,
                     tooth,
                     Vector3.down * .04f,
                     16,
@@ -394,7 +406,7 @@ public sealed partial class SurfaceArt
                     12
                 );
         }
-        else
+        else if (part == 6)
         {
             g.Tube(
                 Vector3.zero,
@@ -426,6 +438,8 @@ public sealed partial class SurfaceArt
             );
         }
 
+        if (part == 0 || part == 4 || part == 7)
+            CarveHunter(g, s, part);
         cached = Own(g.Mesh(s.name + " / anatomical part " + part));
         faunaMeshes.Add(key, cached);
         return cached;
@@ -510,6 +524,7 @@ public sealed partial class SurfaceArt
                 view.pincers.Add(p);
             }
 
+        AddHinges(view);
         view.renderers.AddRange(view.root.GetComponentsInChildren<Renderer>());
         return view;
     }

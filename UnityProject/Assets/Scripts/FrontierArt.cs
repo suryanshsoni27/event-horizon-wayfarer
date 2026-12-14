@@ -720,6 +720,34 @@ public sealed class FrontierArt : IDisposable
             );
             if (k % 2 == 0)
                 b.Orb(at + Vector3.up * .22f, Vector3.one * .095f, 6);
+            // Tension spars carry reactor light out to the crescent leaves.
+            var spine = new Vector3(side * .31f, .07f, at.z * .72f);
+            b.Beam(spine, at, .106f, 2);
+            b.Beam(spine + Vector3.up * .065f, at + Vector3.up * .065f, .033f, 6);
+            if (k > 0)
+            {
+                float a = Mathf.Lerp(-55, 70, (k - 1) / 6f) * Mathf.Deg2Rad;
+                var last = new Vector3(
+                    side * (.65f + Mathf.Cos(a) * 1.7f),
+                    Mathf.Sin((k - 1) * Mathf.PI / 6) * .22f,
+                    -.55f + Mathf.Sin(a) * 1.7f
+                );
+                b.Beam(at, last, .16f, 0);
+                b.Beam(at + Vector3.up * .12f, last + Vector3.up * .12f, .047f, 6);
+            }
+            if (flagship)
+            {
+                var peak = at + new Vector3(side * .58f, .42f + .13f * (k % 3), -.76f);
+                b.Add(
+                    pressureHull,
+                    (peak + at) * .5f,
+                    new Vector3(.24f, .19f, 1.21f),
+                    2,
+                    Quaternion.LookRotation(peak - at)
+                );
+                b.Beam(at + Vector3.up * .18f, peak, .045f, 5);
+                b.Orb(peak, Vector3.one * .089f, 6);
+            }
         }
         for (int side = -1; side <= 1; side += 2)
         {

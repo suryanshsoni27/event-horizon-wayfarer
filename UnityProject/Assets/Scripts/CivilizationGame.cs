@@ -785,9 +785,6 @@ public sealed partial class DefenseGame
             if (unit.root != null)
                 Destroy(unit.root.gameObject);
         civilUnits.Clear();
-        foreach (var bolt in civilBolts)
-            if (bolt.view != null)
-                Destroy(bolt.view.gameObject);
         civilBolts.Clear();
         foreach (var flight in civilRockets)
             if (flight.root != null)

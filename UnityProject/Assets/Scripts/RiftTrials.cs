@@ -1,0 +1,573 @@
+using System;
+using UnityEngine;
+using Fx = RiftEffects;
+using Key = PilotInput.Button;
+using Kind = RiftEffects.Shape;
+
+public sealed partial class DefenseGame
+{
+    // Each round is a fresh branch of the ordinary world. Never serialize a
+    // staged trial into one of the pilot's three campaign slots.
+    sealed class Trial
+    {
+        public int round,
+            wave,
+            selected,
+            combo,
+            total,
+            perfect;
+        public float age,
+            charge,
+            guard,
+            lockout,
+            flux,
+            streak,
+            hitPose,
+            evade,
+            clear,
+            guardDelay,
+            talk,
+            travel;
+        public bool victory,
+            finished,
+            rayHeld,
+            clean;
+        public string last = "",
+            name = "",
+            title = "";
+        public Vector3 up,
+            forward,
+            center,
+            look,
+            dash;
+        public SurfaceOperations.Foe mark;
+        public CivilUnit vessel;
+        public CivilizationModel.War war;
+        public bool Orbit => round == 3;
+        public bool Locked => Orbit ? vessel != null && vessel.HP > 0 : mark != null && !mark.dead;
+        public int attacks,
+            foeCount,
+            patterns,
+            nodes;
+        public float omen,
+            nextHazard = .86f;
+        public readonly Vector3[] nodesAt = new Vector3[7];
+    }
+
+    Trial rift;
+    RiftBasin basin;
+    RiftCourier courier;
+    bool InTrial => rift != null;
+    internal bool ArenaBattle => InTrial && !rift.Orbit;
+    Vector3 PilotPoint => GroundActive ? expedition.Focus : Pos(player);
+    Vector3 LockPoint =>
+        rift.Orbit ? Pos(rift.vessel.state) : surface.Thorax(rift.mark) + rift.up * .12f;
+
+    void StartTrial(int round = 0)
+    {
+        int ownedSlot = slotSelection;
+        NewCampaign(ownedSlot, 0, true);
+        rift = new Trial
+        {
+            round = round,
+            flux = 18,
+            up = Vector3.up,
+        };
+        var t = rift;
+        paused = false;
+        outcome = "";
+        civilFilmCamera = storyPhoto = false;
+        invulnerable = 1;
+        PrepareTrial(t);
+        if (!InTrial)
+            return;
+        foreach (var a in agents)
+        {
+            a.root.gameObject.SetActive(false);
+            a.trail.enabled = false;
+        }
+        chapterBanner = toastTime = 0;
+        voyagerAudio?.PrepareSunward();
+        Controls.SuppressUntilNeutral();
+        ResumeFlight();
+        TrialCamera(t, 0, true);
+    }
+
+    void PrepareTrial(Trial t)
+    {
+        if (t.Orbit)
+        {
+            expedition.ResetCrew();
+            ResetRover();
+            civilization.colonies.Add(
+                new CivilizationModel.Colony
+                {
+                    key = ports[0].key,
+                    port = 0,
+                    anchor = Vector3.up,
+                    population = 120,
+                }
+            );
+            civilization.fleet = 6;
+            voyager.chapter = 11;
+            civilization.dysonBuilt = 8;
+            BeginFlagshipAssault();
+            t.war = civilization.wars.Find(w => w.flagship && !w.resolved);
+            if (t.war == null)
+            {
+                LeaveTrial();
+                return;
+            }
+            t.war.travel = 0;
+            t.war.routed = true;
+            for (int i = 0; i < t.war.friendly.Length; i++)
+                t.war.friendly[i] = 235;
+            var port = ports[t.war.target];
+            var battle = CivilBattleGlobal(t.war);
+            t.up = (battle - port.global).normalized;
+            var side = PlanetExpedition.SurfaceTangent(t.up, Vector3.right);
+            t.forward = Vector3.Cross(t.up, side).normalized;
+            var destination = battle - OriginGlobal;
+            player = Make(destination - t.forward * 117 + t.up * 147, Vector3.zero);
+            shipRotation = desiredRotation = Quaternion.LookRotation(t.forward, t.up);
+            FloatingOrigin();
+            Stream(true);
+            t.center = battle - OriginGlobal;
+            civilization.blueprint = 2;
+            ApplyCivilHull();
+            HideLegacyHull();
+            courier = new RiftCourier();
+            rocket.SetPositionAndRotation(Pos(player), shipRotation);
+            courier.Fly(rocket, 0, .31f, 0, 0);
+            CivilWarTick(.01f);
+            t.name = "ORBITAL FRONT";
+            t.title = "Break the Ark";
+        }
+        else
+        {
+            var port = ports[
+                t.round == 0 ? 12
+                : t.round == 1 ? 1
+                : 2
+            ];
+            LandAtArchive(port);
+            var site = storyStation.Planet.storySite;
+            t.up = site.Up;
+            t.forward = site.Forward;
+            t.center = storyStation.World(new Vector2(0, -5), 1.15f);
+            MoveSurveyCrew(storyStation.World(new Vector2(0, -13), 1.15f));
+            // Finish the near terrain before the first playable frame. Otherwise
+            // the old coarse patch briefly covers boots on steep Brindle slopes.
+            surface.Planet.lod?.RefineAt(expedition.Focus, 24);
+            surface.PrepareHunt();
+            storyStation.Root.gameObject.SetActive(false);
+            foreach (var buddy in expedition.Companions)
+                buddy.gameObject.SetActive(false);
+            basin = new RiftBasin(site, surface.Planet.body.P, t.round);
+            SpawnWave(t);
+            t.name = port.name;
+            t.title = t.round switch
+            {
+                0 => "The thorn court",
+                1 => "Under the glass",
+                _ => "Frost in the lungs",
+            };
+        }
+        health = HullMaximum;
+        invulnerable = 1.1f;
+        landingAssist = cruising = cruiseBraking = false;
+        expedition.Status(player);
+        Acquire(t, false);
+        t.look = t.forward;
+    }
+
+    void SpawnWave(Trial t)
+    {
+        t.wave++;
+        var side = Vector3.Cross(t.up, t.forward);
+        void Spawn(int kind, float x, float z)
+        {
+            var foe = surface.Spawn(kind, t.center + side * x + t.forward * z);
+            if (foe == null)
+                return;
+            foe.view.root.rotation = Quaternion.LookRotation(-t.forward, t.up);
+            foe.cooldown = 0.8f + Mathf.Abs(x) * .11f;
+            foe.nextOmen = .4f + Mathf.Abs(x) * .12f;
+            foe.hp = foe.maxHp = foe.maxHp * (kind == 2 ? 1.47f : 1.8f);
+        }
+        if (t.wave == 1)
+        {
+            Spawn(0, -3.3f, 2.5f);
+            Spawn(1, 5.4f, 9);
+            if (t.round >= 1)
+                Spawn(0, 6.6f, -3.5f);
+        }
+        else
+        {
+            Spawn(2, 0, 10);
+            if (t.round == 2)
+                Spawn(1, -7, 5);
+            GroundHeal(27);
+            Plasma.Emit(Kind.Rift, t.center + t.forward * 8, t.center, t.up, Fx.Violet, 7, .95f);
+        }
+        t.clear = 0;
+        t.mark = null;
+    }
+
+    void LeaveTrial()
+    {
+        campaignStarted = false;
+        rift = null;
+        surface.Scripted = false;
+        expedition.ResetCrew();
+        surface.Sync();
+        civilFilmCamera = storyPhoto = false;
+        RevealLegacyHull();
+        EndRiftArt();
+        outcome = "";
+        OpenVoyager(VoyagerPanel.Home);
+        Controls.SuppressUntilNeutral();
+    }
+
+    void Acquire(Trial t, bool next)
+    {
+        int count = t.Orbit ? civilUnits.Count : surface.Current.foes.Count;
+        int alive = 0,
+            current = -1,
+            first = -1,
+            after = -1;
+        float nearest = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            if (t.Orbit)
+            {
+                if (!civilUnits[i].enemy || civilUnits[i].HP <= 0)
+                    continue;
+                if (civilUnits[i] == t.vessel)
+                    current = i;
+            }
+            else
+            {
+                if (surface.Current.foes[i].dead)
+                    continue;
+                if (surface.Current.foes[i] == t.mark)
+                    current = i;
+            }
+            if (first < 0)
+                first = i;
+            if (current >= 0 && i > current && after < 0)
+                after = i;
+            alive++;
+            float dist = (
+                (t.Orbit ? Pos(civilUnits[i].state) : surface.World(surface.Current.foes[i]))
+                - PilotPoint
+            ).sqrMagnitude;
+            if (dist < nearest)
+            {
+                nearest = dist;
+                t.selected = i;
+            }
+        }
+        t.foeCount = alive;
+        if (alive == 0)
+        {
+            t.mark = null;
+            t.vessel = null;
+            return;
+        }
+        if (current >= 0)
+            t.selected = next ? (after >= 0 ? after : first) : current;
+        if (t.Orbit)
+            t.vessel = civilUnits[t.selected];
+        else
+            t.mark = surface.Current.foes[t.selected];
+    }
+
+    bool TrialInput()
+    {
+        var t = rift;
+        Controls.Poll();
+        if (Controls.Disconnected && (!automatedPlayback || Controls.TestDevice != null))
+        {
+            paused = true;
+            Controls.SuppressUntilNeutral();
+        }
+        if (PadDown(Key.Options) || GameKeyDown(KeyCode.Escape))
+        {
+            paused = !paused;
+            t.rayHeld = false;
+            t.charge = 0;
+            if (!paused)
+                ResumeFlight();
+            Controls.SuppressUntilNeutral();
+            return true;
+        }
+        if ((paused || t.finished) && (PadDown(Key.Circle) || GameKeyDown(KeyCode.Backspace)))
+        {
+            LeaveTrial();
+            return true;
+        }
+        if (paused || t.finished)
+        {
+            if (PadDown(Key.Cross) || GameKeyDown(KeyCode.Return))
+            {
+                if (t.finished)
+                    StartTrial(t.victory ? (t.round + 1) % 4 : t.round);
+                else
+                {
+                    paused = false;
+                    ResumeFlight();
+                    Controls.SuppressUntilNeutral();
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    void TrialTick(float elapsed)
+    {
+        if (TrialInput())
+            return;
+        var t = rift;
+        float dt = Mathf.Clamp(elapsed, 0, .08f);
+        if (PadDown(Key.Left) || GameKeyDown(KeyCode.V))
+            t.clean = !t.clean;
+        t.age += dt;
+        simSeconds += dt;
+        invulnerable = Mathf.Max(0, invulnerable - dt);
+        flash = Mathf.Max(0, flash - dt * 4);
+        Acquire(t, PadDown(Key.R3) || GameKeyDown(KeyCode.Tab));
+        var planar = t.Locked
+            ? PlanetExpedition.SurfaceTangent(t.up, LockPoint - PilotPoint)
+            : t.look;
+        t.look = Vector3.Slerp(t.look, planar, 1 - Mathf.Exp(-11 * dt));
+        var side = Vector3.Cross(t.up, t.look).normalized;
+        var move = Vector2.ClampMagnitude(
+            Controls.Move
+                + new Vector2(
+                    (GameKey(KeyCode.D) ? 1 : 0) - (GameKey(KeyCode.A) ? 1 : 0),
+                    (GameKey(KeyCode.W) ? 1 : 0) - (GameKey(KeyCode.S) ? 1 : 0)
+                ),
+            1
+        );
+        var walk = side * move.x + t.look * move.y;
+        TrialActions(t, dt, walk);
+        TrialHazards(t, dt);
+        Vector3 boundary = Vector3.ProjectOnPlane(t.center - PilotPoint, t.up);
+        float limit = t.Orbit ? 260 : 17;
+        if (boundary.magnitude > limit)
+            walk = Vector3.ClampMagnitude(
+                walk + boundary.normalized * (boundary.magnitude - limit) * 1.24f,
+                1
+            );
+        if (t.Orbit)
+        {
+            Vector3 to = t.Locked ? LockPoint - Pos(player) : t.look;
+            desiredRotation = Quaternion.LookRotation(to.normalized, t.up);
+            shipRotation = Quaternion.Slerp(shipRotation, desiredRotation, 1 - Mathf.Exp(-6 * dt));
+            float level =
+                Vector3.Dot(t.center - Pos(player), t.up) + 106 + 39 * Mathf.Cos(t.age * .34f);
+            var aim = walk * 58 + t.up * Mathf.Clamp(level * 1.6f, -24, 24);
+            if (t.evade > 0)
+                aim = t.dash * 118;
+            float left = dt;
+            while (left > .00001f)
+            {
+                float h = Mathf.Min(.01f, left);
+                Step(
+                    ref player,
+                    (Vector3.ClampMagnitude((aim - Vel(player)) * 6, 440) - Gravity(Pos(player)))
+                        / .9f,
+                    h
+                );
+                left -= h;
+            }
+            rocket.SetPositionAndRotation(Pos(player), shipRotation);
+            civilization.seconds += dt;
+            courier.Fly(
+                rocket,
+                preferences.motion ? move.x * 25 + Vector3.Dot(t.dash, side) * t.evade * 101 : 0,
+                Mathf.Clamp01(.16f + Vel(player).magnitude / 91 + t.evade),
+                t.age,
+                dt
+            );
+            CivilWarTick(dt);
+        }
+        else
+        {
+            if (t.Locked)
+                expedition.SetAim(LockPoint);
+            expedition.ScriptWalk(walk);
+            expedition.Sprinting = move.magnitude > .62f;
+            expedition.CombatPose(false, 0, false, Vector3.zero);
+            accumulator += dt;
+            while (accumulator >= .01f)
+            {
+                accumulator -= .01f;
+                expedition.FootStep(.01f);
+                if (t.mark != null && t.mark.kind == 2 && !t.mark.dead)
+                {
+                    var center = surface.World(t.mark);
+                    var away = Vector3.ProjectOnPlane(expedition.Focus - center, t.up);
+                    if (away.sqrMagnitude < 28.1f && away.sqrMagnitude > .001f)
+                        expedition.ResolveStructure(
+                            surface.GroundPoint(center + away.normalized * 5.31f, 1.15f)
+                        );
+                }
+                surface.Step(.01f);
+            }
+            surface.Tick(dt, true);
+            expedition.CombatPose(false, 0, false, Vector3.zero);
+            PoseRiftHands(t);
+            basin?.Tick(expedition.Focus, t.age, t.hitPose);
+        }
+        expedition.Status(player);
+        if (health <= 0 || t.Orbit && t.war.resolved && !t.war.won)
+        {
+            t.finished = true;
+            t.victory = false;
+        }
+        else if (t.Orbit ? t.war.resolved && t.war.won : surface.LiveCount == 0)
+        {
+            t.clear += dt;
+            if (t.clear > 1.15f)
+            {
+                if (!t.Orbit && t.wave == 1)
+                    SpawnWave(t);
+                else
+                {
+                    t.finished = true;
+                    t.victory = true;
+                }
+            }
+        }
+        Acquire(t, false);
+        if (t.Orbit)
+            CameraTick(shipRotation, 0);
+        TrialCamera(t, dt, false);
+        StepFlightPresentation(dt);
+        PresentRift(dt);
+        voyagerAudio?.Tick(
+            dt,
+            true,
+            !t.Orbit,
+            expedition.Sprinting,
+            expedition.Speed,
+            false,
+            t.Orbit ? Vel(player).magnitude : 0,
+            t.Orbit ? .62f : 0,
+            expedition.Density,
+            false,
+            cam.transform.position,
+            0
+        );
+    }
+
+    void TrialCamera(Trial t, float dt, bool cut)
+    {
+        Vector3 up = t.up,
+            side = Vector3.Cross(up, t.look).normalized;
+        Vector3 a = PilotPoint,
+            b = t.Locked ? LockPoint : a + t.look * (t.Orbit ? 175 : 8);
+        var sight = (b - a).normalized;
+        bool lively = preferences == null || preferences.motion;
+        float kick = lively ? Mathf.Clamp01(t.hitPose / .32f) : 0;
+        var target = t.Orbit ? Vector3.Lerp(a, b, .79f) : Vector3.Lerp(a, b, .48f) + up * .48f;
+        float gap = Vector3.Distance(a, b);
+        bool giant = !t.Orbit && t.mark?.kind == 2;
+        if (giant)
+            target = Vector3.Lerp(a, b, .56f) + up * .49f;
+        var eye = t.Orbit
+            ? a - sight * (23 + kick * 4) + side * 4.35f + up * 4.45f
+            : a
+                - t.look * (5.45f + kick * .69f)
+                + side * Mathf.Lerp(3.3f, 1.75f, Mathf.InverseLerp(3, 19, gap))
+                + up * 1.83f;
+        if (giant)
+            eye = a - t.look * (8.46f + kick * .55f) + side * 4.97f + up * 2.16f;
+        if (!t.Orbit && t.wave == 2 && t.clear > 0)
+        {
+            float crane = lively ? Mathf.SmoothStep(0, 1, Mathf.Clamp01(t.clear * 1.4f)) : 1;
+            eye = Vector3.Lerp(eye, a - t.look * 10.9f + side * 6 + up * 6.7f, crane);
+            target = a + t.look * 3 + up * .45f;
+        }
+        if (!t.Orbit)
+        {
+            float h = expedition.Alt(eye);
+            if (h < .82f)
+                eye += up * (.82f - h);
+            var ground = surface.GroundPoint(eye, .92f);
+            if (Vector3.Dot(ground - eye, up) > 0)
+                eye = ground;
+        }
+        // A moving camera can cross a wall during retargeting. Test the
+        // interpolated point as well as the intended end of its boom.
+        if (!t.Orbit)
+        {
+            // Trace the boom against the native height field. A ridge between
+            // the player and camera can still obstruct a raised endpoint.
+            float lift = 0;
+            for (int k = 1; k <= 8; k++)
+            {
+                float u = k / 8f;
+                Vector3 test = Vector3.Lerp(a, eye, u);
+                lift = Mathf.Max(lift, Vector3.Dot(surface.GroundPoint(test, .57f) - test, up) / u);
+            }
+            eye += up * Mathf.Min(lift, 8);
+        }
+        float follow = cut ? 1 : 1 - Mathf.Exp(-14 * dt);
+        cam.transform.position = Vector3.Lerp(cam.transform.position, eye, follow);
+        if (!t.Orbit)
+        {
+            var floor = surface.GroundPoint(cam.transform.position, .68f);
+            if (Vector3.Dot(floor - cam.transform.position, up) > 0)
+                cam.transform.position = floor;
+        }
+        if (!t.Orbit && Vector3.Dot(cam.transform.position - a, up) > 4)
+            target = Vector3.Lerp(a, target, .56f);
+        cam.transform.rotation = Quaternion.Slerp(
+            cam.transform.rotation,
+            Quaternion.LookRotation(target - cam.transform.position, up),
+            follow
+        );
+        cam.fieldOfView = CameraFov(
+            (
+                t.Orbit ? 48
+                : giant ? 66
+                : 58
+            )
+                + kick * 2
+                - (lively ? Mathf.Min(t.charge, 1) * 4 : 0)
+        );
+        ResizeRayPlane();
+        if (atlasCard && civilFilmCamera)
+            CivilCamera(dt);
+    }
+}
+
+public sealed partial class SurfaceOperations
+{
+    public void PrepareHunt()
+    {
+        foreach (var f in Current.foes)
+            if (f.view != null)
+                Destroy(f.view.root.gameObject);
+        Current.foes.Clear();
+        foreach (var site in Current.sites)
+            if (site.view)
+                site.view.gameObject.SetActive(false);
+        Current.age = 7;
+        Scripted = true;
+    }
+}
+
+public sealed partial class PlanetExpedition
+{
+    public void TrialImpulse(Vector3 impulse)
+    {
+        foot.vx = impulse.x;
+        foot.vy = impulse.y;
+        foot.vz = impulse.z;
+    }
+}

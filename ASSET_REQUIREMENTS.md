@@ -2,6 +2,7 @@
 
 | In the playable slice | Next production asset |
 |---|---|
+| Thorn Matriarch, Sunbreaker, Glacier Titan and fracture basins | Individually sculpted musculature, corrective joint deformations, weight-shift and collapse performances, and region-specific weathered cliff textures |
 | Petrel, Breakwater pad, Aurora attachment and clock recovery | Hinged launch cradle, cockpit with a seated pilot, gloved latch interaction and a recorded performance of Senn’s reply |
 | Skyray, Quay jacket and Tide Service on one humanoid | Production face and hair groom, joint correctives, bespoke launch, bank and landing performances |
 | Kestrel Sound and Calder Exchange | Authored shop interiors, additional tree and pedestrian silhouettes, detailed ferry cabins, material-specific foot contact and splash effects |

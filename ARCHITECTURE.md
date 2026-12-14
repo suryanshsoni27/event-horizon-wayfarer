@@ -1,5 +1,11 @@
 # Architecture
 
+## Planet hunts and the orbital front
+
+`RiftTrials` enters through the existing home menu and runs a temporary campaign using shared field arrivals, foot physics, player animation, ecosystem foes, fleet units and victory checks. `SaveCampaign` excludes the trial and the title action starts with saving disabled. Victory advances the run, loss permits a retry, and exiting discards the temporary world. `RiftArts` resolves the seven inputs. `RiftHazards` locks each hazard to announced positions and uses those positions again for impact.
+
+`RiftFauna` builds cached parts on the existing articulated creature rig. `RiftThreats` implements field windups, interrupts and lunges. `RiftBasin` samples the same ground elevations as the pilot. `RiftEffects` batches short-lived filament and impact geometry with a fixed capacity and shifts its active paths during origin changes. `FieldAtlas` and `RiftChecks` are opt-in Mac player capture and verification paths.
+
 ## Sunward
 
 The Orbit bootstrap still owns the only playable world. The Sunward home action calls `StageBridge(true)`. `SunwardRun` records four chapters as ten flight states in an optional part of the existing checkpoint. `SunwardGame` directs the existing suit, native 100 Hz ship step, origin shifts, sectors and survey. It owns flight controls only between boarding Petrel and replay. `SunwardOrbit` constrains tether motion in the relay frame, poses the pilot and composes the chase and telescope views.

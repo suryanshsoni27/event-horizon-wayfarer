@@ -1,5 +1,39 @@
 # Implementation status
 
+## Rift Trials
+
+Local v0.22.0 on Apple Silicon adds two waves per hunt on [Brindle](docs/media/rift/thorns.jpg), [Cinder](docs/media/rift/cinder.jpg) and [Nivalis](docs/media/rift/nivalis.jpg), followed by [the Ark](docs/media/rift/ark.jpg) in orbit. Use **Rift Trials / Behemoths and fleets** on the title screen. Movement stays relative to the selected target. Build flux by landing hits. A timed guard turns incoming damage into a counter.
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move and switch target | WASD and Tab | Left stick and R3 |
+| Tidal Arc, three chained hits | Tap J repeatedly | Tap Square repeatedly |
+| Comet Step, dodge or close strike | Space with direction | Cross with direction |
+| Aurora Ray | Hold and release left mouse | Hold and release R2 |
+| Mirror Guard | Q just before impact | Circle just before impact |
+| Solar Fan | E | Triangle |
+| Zenith Fall | R | R1 |
+| Eclipse at full flux | F | L1 |
+| Toggle HUD | V | D-pad left |
+| Pause | Escape | Options |
+| Continue or retry at a result | Enter | Cross |
+| Exit at a pause or result | Backspace | Circle |
+
+The arcade run is independent and resets when leaving. Brood displays, changed wild encounters, plasma wakes, hull detailing and impact reactions also appear during ordinary exploration and fleet battles. The seven-action controls and fracture basins belong to Trials.
+
+### Recordings
+
+The local library contains four 144-second volumes and an 88-second fight. Each named planet has a six-second stop, including the archive landmark and a staged animal or pilot view. The atlas used the earlier v0.22 field build. The combat movie uses the final giant models and arenas. All five use live Mac player frames, scripted inputs, music disabled and fixed 24 Hz capture.
+
+On a Mac with the v0.22.0 player, FFmpeg and Python 3, these commands generate a fresh set. Use an empty work folder and allow about 4 GB for the frames and exports.
+
+```sh
+python3 tools/record_rift.py --work evidence/next-rift
+python3 tools/rift_library.py
+```
+
+Use `--volume 5` for combat only, or `--encode-only` with previously retained source frames. For the input test without recording, start the player with `--voyager-qa --rift-check` and set `BH_EVIDENCE` to a fresh directory. [Validation](docs/validation/rift.json) separates gameplay, video and regression checks.
+
 ## Sunward · v0.21.0 local Mac build
 
 Choose **Sunward / City to orbit**. It is a four-chapter side story with a separate `wayfarer-sunward-v1.json` checkpoint. The twelve main chapters and the existing Skyray and Glass Coast records are independent. Resume from the same title entry or replay after delivering the plates.

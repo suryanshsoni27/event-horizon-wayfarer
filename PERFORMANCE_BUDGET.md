@@ -1,5 +1,9 @@
 # Performance budget
 
+## Rift Trials · local v0.22.0
+
+The plasma renderer has 128 event slots, a 24,576-vertex ceiling and one dynamic mesh. Low quality reduces ring, spark and coil subdivisions. The recording pass logged a high of 17,900 vertices in that batch. These figures exclude the rest of the scene. Fixed-rate 1280 × 720 captures ran alongside other players and cannot establish live FPS. Profile the terrain warmup and simultaneous enemy pulses without a recorder.
+
 ## Sunward · local build
 
 The replay records 1600 × 900 frames using a fixed 1/30 second simulation interval. The verification pass can feed four input steps per display frame. Neither measures live FPS. Several Mac players were running during development. Profile launch, stage release, Spindle and the close lens in an uncapped single player with capture disabled before assigning a frame budget.

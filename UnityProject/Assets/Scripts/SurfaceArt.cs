@@ -8,6 +8,9 @@ public sealed partial class SurfaceArt : IDisposable
 {
     public sealed class CreatureView
     {
+        public Transform leftCrest,
+            rightCrest;
+        public float instinct;
         public Transform root,
             torso,
             jaw;
@@ -72,7 +75,19 @@ public sealed partial class SurfaceArt : IDisposable
             }
             if (!dead && windup <= 0)
                 phase += Mathf.Max(0, speed) * dt / (kind == 2 ? 2.7f : 1.65f);
-            float breathe = Mathf.Sin(time * 2.3f) * .018f;
+            float breathe = Mathf.Sin(time * 2.3f + instinct * 6) * .023f;
+            float flare = Mathf.Clamp01(windup * 1.5f + strike * 0.42f);
+            float yaw =
+                Mathf.Lerp(59 + instinct * 11, 7, flare)
+                + 3.7f * Mathf.Sin(time * 3 + instinct * 5);
+            if (leftCrest && rightCrest)
+            {
+                leftCrest.localRotation = Quaternion.Euler(0, -yaw, -breathe * 144);
+                rightCrest.localRotation = Quaternion.Euler(0, yaw, breathe * 144);
+            }
+            block.SetFloat("_Flare", dead ? 0 : flare);
+            block.SetFloat("_Brood", instinct);
+
             torso.localPosition = new Vector3(
                 0,
                 breathe + windup * .11f - collapse * .50f,
@@ -85,7 +100,7 @@ public sealed partial class SurfaceArt : IDisposable
             );
             if (jaw != null)
                 jaw.localRotation = Quaternion.Euler(
-                    windup * 24 + strike * 38 + Mathf.Sin(time * 3) * 2,
+                    windup * 46 + strike * 21 + 7 + Mathf.Sin(time * 3 + instinct) * 4,
                     0,
                     0
                 );
@@ -732,7 +747,7 @@ public sealed partial class SurfaceArt : IDisposable
             root,
             PrimitiveType.Cube,
             new Vector3(.075f, .065f, -.06f),
-            new Vector3(.035f, .03f, .07f),
+            new Vector3(.035f, .03f,  .07f),
             metal
         );
         Piece(

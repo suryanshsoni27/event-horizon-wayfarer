@@ -2,6 +2,8 @@
 
 | Priority | Playable milestone | Acceptance condition |
 |---|---|---|
+| Local v0.22 | Rift Trials and field atlas | Three two-wave hunts, an orbital finale, loss and retry, four planet volumes and one battle film |
+| Next | Creature motion and contact | Review planted feet, shoulder reach and attack clearance on slopes. Profile the largest joint rigs and dense pulse geometry. |
 | Local v0.21 | Sunward | Launch Petrel with Aurora, retrieve the clock on a tether, survey Umbra after restoring from orbit and replay independently |
 | Next | Approach and docking | Give the pilot an optional manual approach, moving clamps and an abort path. Verify cockpit sightlines, manual landing and save recovery on DualSense. |
 | Local v0.20 | Field locker and Bell Line | Change clothes, cross the bell, land on the quay and recover the saved time and outfit |
