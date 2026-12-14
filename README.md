@@ -1,14 +1,14 @@
 # Event Horizon / Wayfarer
 
-**[How our NPCs learn to dodge](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)** · 20 seconds · 1080p · 9.65 MB
+**[How NPCs learn to dodge](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)** · 20 seconds · 1080p · 9.65 MB
 
 [![Orion compares 15 flight paths above Pelagos](docs/media/wayfarer-world-model.jpg)](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-world-model.mp4)
 
-* **0:00 · Physics and training.** The [C++ simulator](native/blackhole.cpp) steps through gravity, thrust and atmospheric drag in 10 ms increments. We [trained a free-flight model](tools/train.py) to predict acceleration from position and thrust using 40,000 simulated steps. We [tested it on 8,000 more](docs/validation/validation-3d.json). The gold orbit is the simulation. The turquoise dots are predictions.
+* **0:00 · Physics and training.** The [C++ simulator](native/blackhole.cpp) steps through gravity, thrust and atmospheric drag in 10 ms increments. The [free-flight model](tools/train.py) learns to predict acceleration from position and thrust using 40,000 simulated steps. Another 8,000 steps [test its predictions](docs/validation/validation-3d.json). The gold orbit is the simulation. The turquoise dots are predictions.
 * **0:07 · Orion.** A [planner](UnityProject/Assets/Scripts/DefenseGame.cs) compares 15 paths over 2.4 seconds. A [separate risk model](tools/train_defense.py) starts with 4,000 encounters and updates after observing outcomes. In this run, the minimum gap to the pulse was 0.44 game units with risk scoring off and 1.69 with it on. Both runs replanned every 0.35 seconds.
 * **0:12 · Sunbreaker.** After two right strafes with the same 0.96-second charge, the monster anticipates the third and sidesteps. Reversing direction or charging for 1.33 seconds lands a hit. This timing estimate belongs to one creature for one encounter.
 
-The film combines Unity gameplay with staged, retimed tests and overlays from recorded simulation data. The monster footage previews the local v0.24 development build. The five attempts use scripted controller input.
+The film combines Unity gameplay with staged, retimed tests and overlays from recorded simulation data. The v0.24 player recorded both encounters with scripted controls. The [timing estimator](UnityProject/Assets/Scripts/RiftAnticipation.cs) and [replay checks](docs/validation/prediction-capture.json) show exactly what changed. [Reproduce the test](IMPLEMENTATION_STATUS.md#learning-to-dodge).
 
 **[Watch Wayfarer in 20 seconds](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-in-20s.mp4)** · 1080p · 9.6 MB
 
@@ -16,9 +16,9 @@ The film combines Unity gameplay with staged, retimed tests and overlays from re
 
 Race across Dawnport, fly through Sound Bridge and ride Aurora into orbit. The reel also visits Spindle Relay, Cinder and the Dragon Realms before the fleet battle and the approach to Umbra.
 
-Captured in the Unity Mac player across versions 0.18–0.23 using scripted controller input. Some scenes preview features from local development builds.
+Captured in the Unity Mac player across versions 0.18–0.23 using scripted controller input.
 
-## Dragon Realms · local v0.23.0
+## Dragon Realms · v0.23.0
 
 ![Briarwing diving over Lanthe](docs/media/realms/briarwing.jpg)
 
@@ -26,7 +26,7 @@ Choose **Dragon Realms** for an endless series of airborne hunts, or look for **
 
 [Open the comparison viewer](docs/media/realms/index.html) locally to drag between matching 1080p frames. On GitHub, open [the previous Thorn Matriarch](docs/media/realms/thorn-before.jpg) and [the rebuilt Matriarch](docs/media/realms/thorn-after.jpg). See the [controls](IMPLEMENTATION_STATUS.md#dragon-realms), [capture guide](tools/predators/README.md) and [test results](docs/validation/dragon-realms.json).
 
-## Rift Trials · local v0.22.0
+## Rift Trials · v0.22.0
 
 ![Glacier Titan in the Nivalis basin](docs/media/rift/nivalis.jpg)
 
@@ -38,7 +38,7 @@ The local recording library lives in `archive/Wayfarer-Rift/Watch.html`. Keep it
 
 [![Petrel observing Umbra in the Mac player](docs/media/sunward/umbra.jpg)](docs/media/wayfarer-v0.21.0-sunward.mp4)
 
-In the local v0.21.0 Mac build choose **Sunward / City to orbit**. Fly a suit through Sound Bridge, take the Petrel jet to a sea launch, ride Aurora into orbit and recover a clock at Spindle Relay. Its time is wrong by nine minutes. Finish at Umbra to learn who heard the transmission.
+Choose **Sunward / City to orbit**. Fly a suit through Sound Bridge, take the Petrel jet to a sea launch, ride Aurora into orbit and recover a clock at Spindle Relay. Its time is wrong by nine minutes. Finish at Umbra to learn who heard the transmission.
 
 [Flight controls, checkpoints and test results](IMPLEMENTATION_STATUS.md#sunward--v0210-local-mac-build)
 
@@ -50,7 +50,7 @@ An offline Unity space adventure with a native C++ flight and surface simulation
 
 **[Download Lantern Steps v0.16.0 for Apple Silicon Mac](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/tag/v0.16.0)** · **[Watch both missions with dialogue](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/v0.16.0/lantern-steps.mp4)** · **[Validation](IMPLEMENTATION_STATUS.md)**
 
-## Skyray · local v0.20.0
+## Skyray · v0.20.0
 
 ![Flying over Kestrel Sound in the Mac player](docs/media/skyray/bank.jpg)
 
@@ -239,7 +239,7 @@ This remains prototype gameplay and procedural art. Detailed environment product
 
 **Prediction feeds planning.** Each space NPC has its own physical state and programmed goals. Its planner evaluates 15 candidate thrust vectors over a 2.4-second horizon, scores progress and hazards, applies the selected action, and replans. Free-space predictions use the learned model; atmosphere and terrain/contact predictions use the native solver. Larger gravity sources use normalized coordinates and force scaling.
 
-**A separate danger learner.** A six-feature logistic model starts with 4,000 simulated projectile encounters and updates from delayed encounter outcomes during gameplay. Its risk estimates influence planning costs. Online updates change the model; they do not guarantee improved play. Surface aliens use programmed steering and attacks. Local v0.24 adds a [per-creature timing estimate](IMPLEMENTATION_STATUS.md#learning-to-dodge) for charged rays in Rift Trials and Dragon Realms.
+**A separate danger learner.** A six-feature logistic model starts with 4,000 simulated projectile encounters and updates from delayed encounter outcomes during gameplay. Its risk estimates influence planning costs. Online updates change the model; they do not guarantee improved play. Surface aliens use programmed steering and attacks. The v0.24 source adds a [per-creature timing estimate](IMPLEMENTATION_STATUS.md#learning-to-dodge) for charged rays in Rift Trials and Dragon Realms.
 
 The NPC architecture combines learned motion prediction with programmed planning. Black-hole gravity uses a simplified Newtonian gameplay field; the lensing shader is separate from that solver. This is not a full relativistic, N-body, aerodynamic or multi-body tire simulation.
 

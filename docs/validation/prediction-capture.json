@@ -77,14 +77,14 @@
   },
   "published_film": {
     "path": "docs/media/wayfarer-world-model.mp4",
-    "commit": "df0a488076543f0a2edf5c7f9c4b601b919f37cb",
-    "sha256": "45d95d4e1d8dd3c8238b603a81d1117ffb9a13dd750a8187edeb4f1718db6a33",
+    "sha256": "9ed4f98bddb62031fec9c97714b3913590e13716b2fa99f6244eaa9f638deb2b",
     "frames": 480,
     "fps": 24,
     "duration": 20,
     "resolution": [
       1920,
       1080
-    ]
+    ],
+    "source_revision": "431dbf2"
   }
 }

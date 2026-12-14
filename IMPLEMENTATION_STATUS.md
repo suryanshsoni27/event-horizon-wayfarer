@@ -2,7 +2,7 @@
 
 ## Learning to dodge
 
-Local v0.24.0 adds charge anticipation to Rift Trials and Dragon Realms, plus a skinned EVA suit for Orion. Strafe while holding R2 or the left mouse button, release after about a second and repeat in the same direction. A creature with room to move can sidestep a third matching attempt. Change your timing or strafe the other way to counter it.
+Source v0.24.0 adds charge anticipation to Rift Trials and Dragon Realms, plus a skinned EVA suit for Orion. Strafe while holding R2 or the left mouse button, release after about a second and repeat in the same direction. A creature with room to move can sidestep a third matching attempt. Change your timing or strafe the other way to counter it.
 
 The [20-second video](docs/media/wayfarer-world-model.mp4) combines existing launch and orbital footage with [new player tests](docs/validation/prediction-capture.json). The new capture uses a scripted starting state, virtual gamepad and extended enemy attack cooldown. The curves and counters are editorial overlays from training and player logs. Frame timing is edited. The two fitted model files reproduced byte for byte in an isolated rerun.
 
