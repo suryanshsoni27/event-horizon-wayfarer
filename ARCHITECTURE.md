@@ -1,5 +1,11 @@
 # Architecture
 
+## Prediction in flight and on foot
+
+The [native simulator](native/blackhole.cpp) produces the training data. [Free-flight regression](tools/train.py) supplies acceleration to the space planner outside atmospheres. The planner scores 15 constant-thrust trajectories over 32 steps of 75 ms. A [logistic danger estimate](tools/train_defense.py) updates after observed encounters. The playback comparison removes only that cost term from the second rollout. The controller, world, initial state and decision interval are shared.
+
+In Rift Trials and Dragon Realms, `RiftAnticipation` observes movement after charging begins. Each non-humanoid foe keeps two transient estimates of release time, split by lateral direction. Two consistent samples can trigger a sidestep 0.36 seconds before the prediction. The ray misses only if the timing matches and the creature actually clears its previous aim line. A late release reacquires the target. Existing behaviors still control ordinary attacks. No save schema or trained resources changed.
+
 ## Wildlife and Dragon Realms
 
 [The sculpt pipeline](tools/predators/README.md) bakes original WFB2 meshes into Resources. PredatorSkin caches shared articulated parts, swaps detail using size, field of view and distance with hysteresis, and deforms the cheek lining and wings consistently for light, depth and shadow. No scene or prefab migration is required. The existing bootstrap builds these rigs.

@@ -1,0 +1,90 @@
+{
+  "capture": "Local v0.24.0 Mac player, staged pulse and five scripted gamepad attempts. The monster's offensive cooldown is held for the test.",
+  "frames": 397,
+  "checks": {
+    "outside_atmosphere": true,
+    "responded_to_danger": true,
+    "routes_logged": true,
+    "orion_escaped": true,
+    "online_risk_update": true,
+    "pass_1": true,
+    "pass_2": true,
+    "pass_3": true,
+    "pass_4": true,
+    "pass_5": true,
+    "survives_repeat": true,
+    "campaign_isolation": true
+  },
+  "orion": {
+    "paths": 15,
+    "horizon_seconds": 2.4,
+    "replan_seconds": 0.35,
+    "closest_distance_risk_off": 0.4427,
+    "closest_distance_risk_on": 1.6936,
+    "first_update_step": 121,
+    "risk_weight_change": 0.0021028
+  },
+  "sunbreaker": [
+    {
+      "strafe": "right",
+      "seconds": 0.9583,
+      "predicted_seconds": null,
+      "damage": 75.66,
+      "dodged": false
+    },
+    {
+      "strafe": "right",
+      "seconds": 0.9583,
+      "predicted_seconds": null,
+      "damage": 75.66,
+      "dodged": false
+    },
+    {
+      "strafe": "right",
+      "seconds": 0.9583,
+      "predicted_seconds": 0.9583,
+      "damage": 0.0,
+      "dodged": true
+    },
+    {
+      "strafe": "left",
+      "seconds": 0.9583,
+      "predicted_seconds": null,
+      "damage": 75.66,
+      "dodged": false
+    },
+    {
+      "strafe": "right",
+      "seconds": 1.3333,
+      "predicted_seconds": 0.9583,
+      "damage": 86.0,
+      "dodged": false
+    }
+  ],
+  "training": {
+    "resources_reproduced_with_numpy_2.5.5_sha256": {
+      "predictor": "c464054bf8834d966f59d8981b221a89c47b52bc7195fd679e00c765ed415707",
+      "defense-risk": "5f306aa80d92e722e9c22b2e62ec1111af0c0295bcfe7a54a62245712e239acb"
+    },
+    "validation-3d": "validation-3d.json",
+    "defense-learning-checks": "defense-learning-checks.json"
+  },
+  "regressions": {
+    "EditMode": 14,
+    "PlayMode": 1,
+    "rift": 25,
+    "realm": 24
+  },
+  "published_film": {
+    "path": "docs/media/wayfarer-world-model.mp4",
+    "commit": "df0a488076543f0a2edf5c7f9c4b601b919f37cb",
+    "sha256": "45d95d4e1d8dd3c8238b603a81d1117ffb9a13dd750a8187edeb4f1718db6a33",
+    "frames": 480,
+    "fps": 24,
+    "duration": 20,
+    "resolution": [
+      1920,
+      1080
+    ]
+  }
+}

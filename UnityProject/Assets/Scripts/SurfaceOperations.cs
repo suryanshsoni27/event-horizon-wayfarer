@@ -23,6 +23,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         public Dragon dragon;
 
         [NonSerialized]
+        public RiftAnticipation anticipation;
+
+        [NonSerialized]
         public bool glider;
         public int kind,
             contractId,

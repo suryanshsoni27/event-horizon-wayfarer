@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Scope of adaptation
+
+The creature estimate lasts one encounter and covers charged Aurora Ray attempts in trials and realms. Sunbreaker's five scripted attempts and Orion's one approach establish specific behaviors. They do not estimate dodge rates across levels. The [risk test](docs/validation/defense-learning-checks.json) shows a small increase in error on shifted data after online updates. Live updates can help or hurt.
+
 ## Dragon Realms
 
 The 30 nest worlds use three visual families. Fliers follow authored motion and terrain clearance. Wing tips can overlap other creatures or scenery, especially during recovery. Leaving the challenge ends the run. A campaign load restarts the approach of a saved dragon. Controller tests use synthetic input. Ultra missed its frame budget in the [loaded-machine comparison](PERFORMANCE_BUDGET.md#dragon-realms--apple-m4).

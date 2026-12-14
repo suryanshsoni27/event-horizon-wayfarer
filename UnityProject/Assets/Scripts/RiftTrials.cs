@@ -43,7 +43,8 @@ public sealed partial class DefenseGame
             center,
             look,
             dash;
-        public SurfaceOperations.Foe mark;
+        public SurfaceOperations.Foe mark,
+            chargeWitness;
         public CivilUnit vessel;
         public CivilizationModel.War war;
         public bool Orbit => round == 3;
@@ -66,6 +67,17 @@ public sealed partial class DefenseGame
     Vector3 PilotPoint => GroundActive ? expedition.Focus : Pos(player);
     Vector3 LockPoint =>
         rift.Orbit ? Pos(rift.vessel.state) : surface.Thorax(rift.mark) + rift.up * .12f;
+
+    Vector3 TrackingPoint
+    {
+        get
+        {
+            var live = LockPoint;
+            if (!rift.Orbit && rift.mark?.anticipation != null)
+                return rift.mark.anticipation.Sight(rift.age, live);
+            return live;
+        }
+    }
 
     void StartTrial(int round = 0, int realm = 0, bool empowered = false)
     {
@@ -376,7 +388,7 @@ public sealed partial class DefenseGame
         flash = Mathf.Max(0, flash - dt * 4);
         Acquire(t, PadDown(Key.R3) || GameKeyDown(KeyCode.Tab));
         var planar = t.Locked
-            ? PlanetExpedition.SurfaceTangent(t.up, LockPoint - PilotPoint)
+            ? PlanetExpedition.SurfaceTangent(t.up, TrackingPoint - PilotPoint)
             : t.look;
         t.look = Vector3.Slerp(t.look, planar, 1 - Mathf.Exp(-11 * dt));
         var side = Vector3.Cross(t.up, t.look).normalized;
@@ -436,7 +448,7 @@ public sealed partial class DefenseGame
         else
         {
             if (t.Locked)
-                expedition.SetAim(LockPoint);
+                expedition.SetAim(TrackingPoint);
             expedition.ScriptWalk(walk);
             expedition.Sprinting = move.magnitude > .62f;
             expedition.CombatPose(false, 0, false, Vector3.zero);
@@ -459,6 +471,8 @@ public sealed partial class DefenseGame
                             surface.GroundPoint(center + away.normalized * 5.31f, 1.15f)
                         );
                 }
+                foreach (var enemy in surface.Current.foes)
+                    enemy.anticipation?.Step(surface, enemy, t.center, 0.01f);
                 surface.Step(.01f);
             }
             surface.Tick(dt, true);
@@ -515,7 +529,7 @@ public sealed partial class DefenseGame
         Vector3 up = t.up,
             side = Vector3.Cross(up, t.look).normalized;
         Vector3 a = PilotPoint,
-            b = t.Locked ? LockPoint : a + t.look * (t.Orbit ? 175 : 8);
+            b = t.Locked ? TrackingPoint : a + t.look * (t.Orbit ? 175 : 8);
         var sight = (b - a).normalized;
         bool lively = preferences == null || preferences.motion;
         float kick = lively ? Mathf.Clamp01(t.hitPose / .32f) : 0;

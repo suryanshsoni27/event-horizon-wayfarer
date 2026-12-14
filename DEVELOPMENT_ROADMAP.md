@@ -1,5 +1,9 @@
 # Development roadmap
 
+## After the timing test
+
+Check evasion along arena edges and on steep ground with a physical controller. Compare hit and dodge rates for each creature family in ordinary fights before extending the learner to other moves.
+
 ## After Dragon Realms
 
 First profile the new close views on an idle M4 and bring down long frames. Then test a physical DualSense through a late, crowded hunt. Add distinct nesting landmarks and attack patterns for later circuits. Review wing intersections near steep ridges and crowding during recovery.

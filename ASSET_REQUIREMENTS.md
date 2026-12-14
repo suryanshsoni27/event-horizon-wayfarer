@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Evasive movement
+
+Orion reuses the crew suit and an articulated floating pose. Sunbreaker needs a planted sidestep animation with body compression and foot contact. The current dodge moves the existing rig over terrain.
+
 ## Wildlife
 
 Checked in nine original anatomy packs, six additional flying forms built from those packs, a seeded relief field and the URP skin shader. [Source and regeneration](tools/predators/README.md) use local offline tools. Specialist work remains on hand-painted tissue and scars, species-specific muscle deformation, wing contact cleanup and distinct nest environments. The three dragon families share parts with the regional giants.

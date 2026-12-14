@@ -135,6 +135,7 @@ public sealed partial class DefenseGame : MonoBehaviour
         public OrbitDemo.State state;
         public Transform root;
         public Vector3 action;
+        public CharacterPerformance eva;
         public int waypoint,
             status;
         public float planTime,
@@ -933,6 +934,38 @@ public sealed partial class DefenseGame : MonoBehaviour
         spawned++;
     }
 
+    static void PoseOrion(Opponent crew, float dt)
+    {
+        var suit = crew.eva;
+        if (suit == null || dt <= 0)
+            return;
+        suit.Pose(dt, Vector3.zero, false, false, false, false, Vector3.zero);
+        var tr = crew.root;
+        float bank = Mathf.Clamp(crew.action.y / 5, -1, 1);
+        for (int j = 0; j < 2; j++)
+        {
+            float side = j == 0 ? -1 : 1;
+            var arm = suit.Arms[j];
+            var leg = suit.Legs[j];
+            CharacterPerformance.Solve(
+                arm,
+                arm.upper.position
+                    + tr.TransformDirection(
+                        new Vector3(side * 0.27f, -0.30f + side * 0.07f * bank, 0.26f)
+                    ),
+                tr.right * side - tr.forward
+            );
+            CharacterPerformance.Solve(
+                leg,
+                leg.upper.position
+                    + tr.TransformDirection(
+                        new Vector3(side * 0.098f, -0.64f + 0.078f * side, -0.113f + bank * 0.085f)
+                    ),
+                tr.forward + tr.right * side * 0.24f
+            );
+        }
+    }
+
     void BuildOpponents()
     {
         var original = GameObject.Find("Astronaut • placeholder").transform;
@@ -1016,6 +1049,7 @@ public sealed partial class DefenseGame : MonoBehaviour
             {
                 name = names[i],
                 root = root,
+                eva = i == 1 && !legacyUniverse ? CrewMotion.Create(root).Performance : null,
                 trail = Line(
                     names[i] + " actual trail",
                     new Color(colors[i].r, colors[i].g, colors[i].b, .35f),
@@ -1263,13 +1297,14 @@ public sealed partial class DefenseGame : MonoBehaviour
         return p + away * 45 + new Vector3(10, (index % 2 == 0 ? 1 : -1) * 4, (index - 2) * 3);
     }
 
-    Vector3 Plan(Opponent agent, int index)
+    Vector3 Plan(Opponent agent, int index, Vector3[,] record = null, bool ignoreEncounters = false)
     {
         Vector3 goal = Goal(agent, index),
             start = Pos(agent.state),
             velocity = Vel(agent.state);
         float best = float.PositiveInfinity;
         Vector3 chosen = Vector3.zero;
+        int row = 0;
         foreach (var candidate in candidates)
         {
             Vector3 u = candidate * (legacyUniverse ? 1 : 5);
@@ -1279,6 +1314,8 @@ public sealed partial class DefenseGame : MonoBehaviour
             for (int k = 0; k < 32; k++)
             {
                 AdvancePrediction(ref p, ref v, u, .075f);
+                if (record != null)
+                    record[row, k] = p;
                 if (expedition != null && expedition.Alt(p) < 2.3f)
                     cost += 1000;
                 Vector3 wanted = (goal - p).normalized * 3.7f;
@@ -1293,7 +1330,7 @@ public sealed partial class DefenseGame : MonoBehaviour
                     }
                     cost += 4 / (Mathf.Pow(Mathf.Max(.3f, distance - 2), 2)) * .075f;
                 }
-                if (k % 8 == 0)
+                if (!ignoreEncounters && k % 8 == 0)
                     foreach (var s in shots)
                         if (!s.dead && !s.enemy && Vector3.Distance(Pos(s.state), start) < 35)
                         {
@@ -1301,6 +1338,7 @@ public sealed partial class DefenseGame : MonoBehaviour
                             cost += risk.Predict(shotP - p, Vel(s.state) - v) * 8;
                         }
             }
+            row++;
             cost += Vector3.Distance(p, goal) * .35f;
             float pursuer = Vector3.Distance(p, Pos(player) + Vel(player) * 1.2f);
             cost += 3 / (1 + pursuer);
@@ -1315,6 +1353,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void Tick(float delta)
     {
+        if (mindFlightHold)
+            return;
         if (HeadPilotTick())
             return;
         if (InTrial)
@@ -1798,6 +1838,8 @@ public sealed partial class DefenseGame : MonoBehaviour
             if (i != 0)
             {
                 a.root.position = Pos(a.state);
+                if (a.root.gameObject.activeSelf)
+                    PoseOrion(a, delta);
                 if (Vel(a.state).sqrMagnitude > .01f)
                     a.root.rotation = Quaternion.Slerp(
                         a.root.rotation,
@@ -2587,6 +2629,8 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void DrawGUI()
     {
+        if (mindFlightHold)
+            return;
         if (atlasCard)
         {
             AtlasPrint();

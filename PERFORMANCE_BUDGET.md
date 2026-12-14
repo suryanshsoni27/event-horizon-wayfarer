@@ -1,5 +1,9 @@
 # Performance budget
 
+## Prediction capture
+
+The local v0.24.0 recording uses a fixed 24 fps clock for export and a slowed physics replay. It gives no measure of real-time frame rate. Candidate logs, comparison rollouts and frame readback run only during the diagnostic capture.
+
 ## Dragon Realms · Apple M4
 
 The [paired staged benchmark](docs/validation/dragon-realms.json) ran each Ultra view for 360 samples after 90 warmup frames at 1920 × 1080, render scale 1.0 and SMAA. Five older players stayed open. GPU timings were unavailable. The v0.23.0 run preceded the orbital HUD correction.

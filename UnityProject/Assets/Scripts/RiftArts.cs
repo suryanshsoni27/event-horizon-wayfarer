@@ -149,6 +149,7 @@ public sealed partial class DefenseGame
         {
             t.rayHeld = false;
             t.charge = 0;
+            t.chargeWitness = null;
             return;
         }
         var b = LockPoint;
@@ -157,6 +158,28 @@ public sealed partial class DefenseGame
             return;
         if (Controls.R2 > .32f || GameMouse(0))
         {
+            if (!t.Orbit && !surface.Species(t.mark).humanoid)
+            {
+                if (!t.rayHeld || t.mark != t.chargeWitness)
+                {
+                    t.chargeWitness = t.mark;
+                    t.mark.anticipation ??= new RiftAnticipation();
+                    t.mark.anticipation.Begin(t.age, PilotPoint, side);
+                }
+                var read = t.mark.anticipation;
+                int prior = read.Dodges;
+                read.Watch(t.age, PilotPoint, b, t.mark, surface.HuntSize(t.mark));
+                if (prior != read.Dodges)
+                    Plasma.Emit(
+                        Kind.Ring,
+                        b,
+                        b,
+                        t.up,
+                        Fx.Amber,
+                        surface.HuntSize(t.mark) * 0.83f,
+                        0.34f
+                    );
+            }
             t.rayHeld = true;
             t.charge = Mathf.Min(1, t.charge + dt * .88f);
             Plasma.Emit(
@@ -177,6 +200,16 @@ public sealed partial class DefenseGame
             t.charge = 0;
             t.rayHeld = false;
             t.lockout = .41f;
+            bool avoided = false;
+            if (!t.Orbit && t.mark == t.chargeWitness)
+                avoided = t.mark.anticipation.Release(
+                    t.age,
+                    palm,
+                    b,
+                    surface.HuntSize(t.mark),
+                    out b
+                );
+            t.chargeWitness = null;
             bool interrupt = !t.Orbit && t.mark.omen > 0 && energy > .56f;
             Plasma.Emit(
                 Kind.Conduit,
@@ -188,6 +221,11 @@ public sealed partial class DefenseGame
                 .31f + energy * .47f
             );
             Plasma.Emit(Kind.Rift, b, b, t.up, Fx.Cyan, size * (1.25f + energy * 1.94f), .51f);
+            if (avoided)
+            {
+                TrialCaption("EVADED  /  VARY TIMING", 4);
+                return;
+            }
             StrikeMark(20 + energy * 66 + (interrupt ? 40 : 0), energy > .75f ? .62f : 0);
             AddMomentum(8 + energy * 12);
             TrialCaption(interrupt ? "BREAK  /  AURORA RAY" : "AURORA RAY", 4);

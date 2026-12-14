@@ -1,5 +1,19 @@
 # Implementation status
 
+## Learning to dodge
+
+Local v0.24.0 adds charge anticipation to Rift Trials and Dragon Realms, plus a skinned EVA suit for Orion. Strafe while holding R2 or the left mouse button, release after about a second and repeat in the same direction. A creature with room to move can sidestep a third matching attempt. Change your timing or strafe the other way to counter it.
+
+The [20-second video](docs/media/wayfarer-world-model.mp4) combines existing launch and orbital footage with [new player tests](docs/validation/prediction-capture.json). The new capture uses a scripted starting state, virtual gamepad and extended enemy attack cooldown. The curves and counters are editorial overlays from training and player logs. Frame timing is edited. The two fitted model files reproduced byte for byte in an isolated rerun.
+
+To repeat the tests on the Mac, use an empty evidence folder. The capture includes one orbital comparison and five charge attempts.
+
+```sh
+out="$(mktemp -d)"
+BH_EVIDENCE="$out" "Build/Wayfarer 0.24.0/Event Horizon.app/Contents/MacOS/Event Horizon" --voyager-qa --mind-check -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/player.log"
+python3 tools/check_prediction_capture.py "$out"
+```
+
 ## Dragon Realms
 
 Local v0.23.0 adds three dragons and three gliding sentries to 30 existing worlds. The other nine animals have new heads, jaw linings, eyelids, teeth, layered shells and feet. [See the game captures](docs/media/realms/index.html).

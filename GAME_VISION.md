@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+A player who repeats a move can teach a creature to anticipate it. Let them see the sidestep and beat it by changing sides or waiting a little longer.
+
 A dragon’s silhouette should teach the player how to survive. Raised wings announce a dive, a marked patch of ground gives the pilot a chance to move and folded wings signal an opening. The same nests exist in expedition play and in the separate Dragon Realms challenge.
 
 Rift Trials makes the astronaut the scale reference. The largest predators fan their spines before committing. Read the terrain as well as the giant. Carry the same timing from the ground into Petrel’s cockpit, where the Ark telegraphs its pulse against the planet below.
