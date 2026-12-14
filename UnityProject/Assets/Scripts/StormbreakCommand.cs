@@ -10,6 +10,7 @@ public sealed partial class DefenseGame
         Umbra,
         Drive,
         Skyray,
+        Sunward,
         NewCampaign,
         Import,
         Settings,
@@ -25,6 +26,7 @@ public sealed partial class DefenseGame
         HomeAction.Umbra,
         HomeAction.Drive,
         HomeAction.Skyray,
+        HomeAction.Sunward,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -37,6 +39,7 @@ public sealed partial class DefenseGame
         HomeAction.Umbra,
         HomeAction.Drive,
         HomeAction.Skyray,
+        HomeAction.Sunward,
         HomeAction.Import,
         HomeAction.Settings,
         HomeAction.Chapters,
@@ -51,6 +54,7 @@ public sealed partial class DefenseGame
         HomeAction.Umbra,
         HomeAction.Drive,
         HomeAction.Skyray,
+        HomeAction.Sunward,
         HomeAction.Settings,
         HomeAction.Chapters,
         HomeAction.Quit,
@@ -79,6 +83,9 @@ public sealed partial class DefenseGame
         var rows = HomeRows();
         switch (rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)])
         {
+            case HomeAction.Sunward:
+                StartSunward();
+                break;
             case HomeAction.Skyray:
                 StartSkyray();
                 break;
@@ -380,6 +387,8 @@ public sealed partial class DefenseGame
                 return "Fly the Umbra survey";
             case HomeAction.Rally:
                 return "Race the Coast Cup";
+            case HomeAction.Sunward:
+                return "Sunward    /    City to orbit";
             case HomeAction.Skyray:
                 return "Fly the Skyray suit";
             case HomeAction.Drive:
@@ -452,6 +461,7 @@ public sealed partial class DefenseGame
         var saved = slotCache[slotSelection - 1];
         bool coast = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Rally;
         bool umbra = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Umbra;
+        bool high = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Sunward;
         bool pack = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Skyray;
         bool road = rows[Mathf.Clamp(voyagerSelection, 0, rows.Length - 1)] == HomeAction.Drive;
         bool morning =
@@ -460,7 +470,8 @@ public sealed partial class DefenseGame
         FlightText(new Rect(66, 88, 945, 165), "WAYFARER", 129, fieldIvory, true);
         FlightText(
             new Rect(73, 253, 605, 53),
-            pack ? "Pelagos    /    Powered flight"
+            high ? "Sunward    /    Four chapters"
+                : pack ? "Pelagos    /    Powered flight"
                 : road ? "Glass Coast   /   Free drive"
                 : morning ? "First Light    /    The tide ledger"
                 : umbra ? "Umbra    /    Orbital survey"
@@ -477,7 +488,7 @@ public sealed partial class DefenseGame
         {
             if (
                 !FlightButton(
-                    new Rect(74, 310 + i * 43, 507, 40),
+                    new Rect(74, 310 + i * 39, 507, 37),
                     HomeLabel(rows[i]),
                     voyagerSelection == i
                 )
@@ -538,7 +549,8 @@ public sealed partial class DefenseGame
         VBox(new Rect(field.x, field.y, 4, field.height), fieldAmber);
         FlightText(
             new Rect(1028, 753, 477, 33),
-            pack ? "SKYRAY    /    SEPARATE RECORD"
+            high ? "SUNWARD    /    SEPARATE RECORD"
+                : pack ? "SKYRAY    /    SEPARATE RECORD"
                 : road ? "FREE DRIVE   /   SEPARATE RECORD"
                 : morning ? "SALTGLASS HOUSE    /    06:12"
                 : umbra ? "UMBRA OBSERVATORY"
@@ -551,7 +563,9 @@ public sealed partial class DefenseGame
         );
         FlightText(
             new Rect(1028, 792, 472, 85),
-            pack
+            high
+                    ? "Take a jet across the Sound. Launch on Aurora, recover a lost relay core and read the shadow of Umbra."
+                : pack
                     ? "Suit up on the Glass Coast. Take off from the bridge, skim the water and bank between the towers."
                 : road
                     ? "Cross Sound Bridge, change cars and run express freight between 15 stops. Your flight records stay separate."

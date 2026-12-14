@@ -70,6 +70,12 @@ public sealed partial class DefenseGame
             FitPanel();
             return true;
         }
+        if (Sunward && !paused && outcome == "" && !inTidal)
+        {
+            if (!suitClean)
+                DrawSunward();
+            return true;
+        }
         if (paused || outcome != "" || !GroundActive || (!SkyPatrol && !expedition.Jets))
             return false;
         if (suitClean)

@@ -213,7 +213,7 @@ public sealed partial class DefenseGame
         }
         EnsureCoast(planet);
         float wet = flightWeather?.Intensity ?? 0;
-        bool local = GlassSession && GlassDriving;
+        bool local = GlassSession && (GlassDriving || SunwardLow);
         causeway.Tick(
             dt,
             focus,

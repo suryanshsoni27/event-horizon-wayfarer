@@ -91,6 +91,11 @@ public sealed partial class DefenseGame
 
     void GroundBoard()
     {
+        if (Sunward && GroundActive)
+        {
+            TryBoardSunward();
+            return;
+        }
         if (expedition.Jets)
         {
             expedition.Land();

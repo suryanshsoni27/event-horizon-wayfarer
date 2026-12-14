@@ -80,7 +80,7 @@ public sealed partial class DefenseGame
             dt,
             storm,
             FirstLightHere ? FirstLightFront
-                : GlassSession && GlassDriving ? CoastForecast
+                : GlassSession && (GlassDriving || SunwardLow) ? CoastForecast
                 : -1,
             FirstLightSheltered,
             firstQuay != null

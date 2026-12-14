@@ -179,7 +179,8 @@ public sealed partial class DefenseGame
             }
         if (voyagerQA)
             StartCoroutine(
-                Array.IndexOf(args, "--suit-qa") >= 0 ? SuitChecks()
+                Array.IndexOf(args, "--sunward-qa") >= 0 ? SunwardChecks()
+                : Array.IndexOf(args, "--suit-qa") >= 0 ? SuitChecks()
                 : Array.IndexOf(args, "--glass-drive-qa") >= 0 ? GlassChecks()
                 : Array.IndexOf(args, "--firstlight-qa") >= 0 ? FirstLightChecks()
                 : Array.IndexOf(args, "--world-art-qa") >= 0 ? FrontierArtChecks()
@@ -320,7 +321,8 @@ public sealed partial class DefenseGame
         {
             var data = CaptureCampaign();
             CampaignFiles.Write(
-                SkyPatrol ? SkyrayPath
+                Sunward ? SunwardPath
+                    : SkyPatrol ? SkyrayPath
                     : GlassSession ? DrivePath
                     : CampaignPath(voyager.slot),
                 data,
@@ -352,15 +354,18 @@ public sealed partial class DefenseGame
         civilizationScene.Sync(civilization, GroundActive ? expedition.Focus : Pos(player));
     }
 
-    bool LoadCampaign(int slot, bool drive = false, bool skyray = false)
+    bool LoadCampaign(int slot, bool drive = false, bool skyray = false, bool sunward = false)
     {
         var data = drive
             ? CampaignFiles.Read<CampaignCheckpoint>(
-                skyray ? SkyrayPath : DrivePath,
+                sunward ? SunwardPath
+                    : skyray ? SkyrayPath
+                    : DrivePath,
                 x =>
                     x.Validate()
                     && x.campaign.coast?.independent == true
                     && x.campaign.coast.skyPatrol == skyray
+                    && (x.campaign.sunward?.active == true) == sunward
             )
             : ReadCampaign(slot);
         if (data == null)
@@ -442,6 +447,8 @@ public sealed partial class DefenseGame
         chapterBanner = 5;
         ResumeFlight();
         RestoreFirstLight();
+        if (Sunward)
+            RestoreSunward();
         Toast("Checkpoint restored / Chapter " + (voyager.chapter + 1));
         return true;
     }
@@ -660,10 +667,11 @@ public sealed partial class DefenseGame
             OpenVoyager(VoyagerPanel.Defeat);
         if (voyagerPanel == VoyagerPanel.None)
         {
-            if (RoadInput())
+            if (!Sunward && RoadInput())
                 return true;
             if (
                 !FirstLightActive
+                && !Sunward
                 && AtCoastGrid()
                 && (GameKeyDown(KeyCode.E) || PadDown(PilotInput.Button.R1))
             )
@@ -833,6 +841,13 @@ public sealed partial class DefenseGame
         }
         if (voyagerPanel == VoyagerPanel.Pause)
         {
+            if (Sunward && (voyagerSelection >= 10))
+            {
+                Toast(
+                    "Return to the title screen for other flights. Sunward has a separate record."
+                );
+                return;
+            }
             switch (voyagerSelection)
             {
                 case 0:
@@ -842,7 +857,7 @@ public sealed partial class DefenseGame
                     Toast(SaveCampaign() ? "Checkpoint saved" : saveStatus);
                     break;
                 case 2:
-                    LoadCampaign(voyager.slot, GlassSession, SkyPatrol);
+                    LoadCampaign(voyager.slot, GlassSession, SkyPatrol, Sunward);
                     break;
                 case 3:
                     OpenVoyager(VoyagerPanel.Contracts);
@@ -895,7 +910,7 @@ public sealed partial class DefenseGame
         {
             if (voyagerSelection == 0)
             {
-                if (!LoadCampaign(voyager.slot, GlassSession, SkyPatrol))
+                if (!LoadCampaign(voyager.slot, GlassSession, SkyPatrol, Sunward))
                     OpenVoyager(VoyagerPanel.Home);
             }
             else
@@ -1190,7 +1205,7 @@ public sealed partial class DefenseGame
                     voyager.defensesWon++;
             }
         }
-        if (CampaignChapters.Advance(voyager, civilization))
+        if (!Sunward && CampaignChapters.Advance(voyager, civilization))
         {
             chapterBanner = 8;
             SaveCampaign();

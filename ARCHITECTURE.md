@@ -1,5 +1,13 @@
 # Architecture
 
+## Sunward
+
+The Orbit bootstrap still owns the only playable world. The Sunward home action calls `StageBridge(true)`. `SunwardRun` records four chapters as ten flight states in an optional part of the existing checkpoint. `SunwardGame` directs the existing suit, native 100 Hz ship step, origin shifts, sectors and survey. It owns flight controls only between boarding Petrel and replay. `SunwardOrbit` constrains tether motion in the relay frame, poses the pilot and composes the chase and telescope views.
+
+`SunwardWorld` owns the launch platforms, `SunwardPlane` meshes, rocket, relay, instrument and cable. It positions them relative to live anchors after shifts. The original Aurora booster animation, Spindle gates, lens integration and survey conditions remain shared. `SunwardSound` caches mechanical effects on the existing pooled mixer.
+
+A checkpoint restore can set the cell origin without shifting already loaded systems. `StreamExpanse` now derives each resident hole from its catalog entry and the current cell before updating the native field. This keeps gravity, the ray material and the far proxy aligned when reloading mid-flight.
+
 ## Skyray and Kestrel Sound
 
 The Orbit bootstrap builds equipment in the neutral pose before creating the existing humanoid graph. `PlayerWardrobe`, `SkyrayShell` and `SkyrayTailoring` attach to the player only. Outfit zero preserves Tide Service on older records. `PersonalFlight` drives the same native surface state and uses gravity, density, curvature and deck grade to compute thrust. The flight pose is constrained after animation evaluation. `SkyrayWake` uses a fixed history rebased with the player.

@@ -56,6 +56,7 @@ public sealed class VoyagerState
     public DawnportJobs.Progress dawnport;
     public FirstLightCampaign firstLight;
     public CoastLog coast;
+    public SunwardRun sunward;
     public StormbreakRun stormbreak;
     public RallyRecord rally;
     public bool umbraSurvey,
@@ -623,6 +624,7 @@ public sealed class VoyagerState
             || !stormbreak.Validate()
             || !rally.Validate()
             || (coast != null && !coast.Valid())
+            || (sunward != null && !sunward.Valid(coast))
             || umbraPlate < 0
             || umbraPlate > 3
             || umbraSurvey && umbraPlate >= 3

@@ -22,6 +22,7 @@ public sealed partial class DefenseGame
 
     void OnDestroy()
     {
+        ClearSunward();
         ClearViaduct();
         ClearFirstLight();
         ClearCoast();

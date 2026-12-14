@@ -1,0 +1,95 @@
+{
+  "macPlayer": "0.21.0",
+  "platform": "Apple Silicon, Metal",
+  "signature": "local codesign --verify --deep --strict passed",
+  "input": "scripted gamepad in standalone player, isolated save directory",
+  "gameplay": {
+    "new_flight_from_home": true,
+    "sky_rendezvous": true,
+    "pilot_jet": true,
+    "jet_throttle": true,
+    "rocket_dock": true,
+    "lift": true,
+    "boosters": true,
+    "core_framing": true,
+    "orbit": true,
+    "space_checkpoint": true,
+    "thread_gates": true,
+    "worked_outside": true,
+    "eva_checkpoint": true,
+    "returned_with_clock": true,
+    "umbra_transfer": true,
+    "lens_centered": true,
+    "telescope_zoom": true,
+    "archive": true,
+    "save_isolation": true,
+    "final_checkpoint": true,
+    "lens_restored": true,
+    "replay": true
+  },
+  "recordedRun": {
+    "new_flight_from_home": true,
+    "sky_rendezvous": true,
+    "pilot_jet": true,
+    "jet_throttle": true,
+    "rocket_dock": true,
+    "lift": true,
+    "boosters": true,
+    "core_framing": true,
+    "orbit": true,
+    "thread_gates": true,
+    "worked_outside": true,
+    "returned_with_clock": true,
+    "umbra_transfer": true,
+    "lens_centered": true,
+    "telescope_zoom": true,
+    "archive": true,
+    "save_isolation": true,
+    "final_checkpoint": true,
+    "lens_restored": true
+  },
+  "passedRegressions": {
+    "controller": 44,
+    "umbra": 5,
+    "skyray": 32,
+    "firstLight": 108,
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "capturesPerRun": 23,
+  "umbraPixelChecks": "Silhouette and accretion disk present in both runs.",
+  "edit": {
+    "path": "docs/media/wayfarer-v0.21.0-sunward.mp4",
+    "sha256": "d1d9f03224592c025b0c108abe6f3ddc7a0dd53172a5e726599f289c805da380",
+    "gameplayFramesCaptured": 2333,
+    "sound": "in-game effects with music disabled",
+    "fixedSimulationHz": 30,
+    "cutsAndSpeedChanges": true,
+    "fullDecodePassed": true,
+    "fastStart": true,
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1600,
+        "height": 900,
+        "avg_frame_rate": "30/1",
+        "duration": "28.300000",
+        "nb_frames": "849"
+      },
+      {
+        "codec_name": "aac",
+        "avg_frame_rate": "0/0",
+        "duration": "28.300000",
+        "nb_frames": "1328"
+      }
+    ],
+    "format": {
+      "duration": "28.300000",
+      "size": "14069963"
+    }
+  },
+  "unverified": [
+    "Physical DualSense",
+    "Real-time uncapped frame budget"
+  ]
+}

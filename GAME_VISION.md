@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+In Sunward the player can trace one craft all the way from the Sound to Umbra. Keep the harbor landmarks legible from above. Use the shrinking coastline, the sudden quiet outside the cabin and the scale of the lensed disk to convey distance. Let the clock recovered on the tether explain Senn’s final message.
+
 Let players recognize the same place from a ferry lane, from the air and on foot. The bronze bell between the curved wings of Calder Exchange is a route marker. First sight it from the bridge, pass through it at altitude, then come down beside the people who live and work along the Sound.
 
 A courier run should connect the scale of an individual delivery to the scale of the system. Start among the porters at Tidegate. Cross the shipping channel under the copper stays. Park at the next exchange and use Echo Point to look back at the planet that carries the road.

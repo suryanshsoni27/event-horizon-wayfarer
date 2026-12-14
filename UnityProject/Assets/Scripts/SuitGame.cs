@@ -49,6 +49,11 @@ public sealed partial class DefenseGame
                 expedition.FootCamera(1);
             return;
         }
+        StageBridge(false);
+    }
+
+    void StageBridge(bool sunward)
+    {
         NewCampaign(slotSelection, 0, true);
         voyager.firstLight = new FirstLightCampaign();
         voyager.coast = new CoastLog
@@ -60,6 +65,8 @@ public sealed partial class DefenseGame
         };
         if (!StageRescueFlight())
             return;
+        if (sunward)
+            voyager.sunward = new SunwardRun { active = true };
         EnsureCoast(rescuePlanet);
         PlaceDriver(0, 36, 1);
         expedition.Equip(FieldKit.Skyray);
@@ -72,6 +79,8 @@ public sealed partial class DefenseGame
             expedition.Status(player);
             expedition.FootCamera(1);
         }
+        if (sunward)
+            RestoreSunward();
         chapterBanner = toastTime = 0;
         ResumeFlight();
         SaveCampaign();
@@ -93,6 +102,7 @@ public sealed partial class DefenseGame
         {
             if (
                 FlyingCoast
+                && !Sunward
                 && !paused
                 && voyagerPanel == VoyagerPanel.None
                 && !civilOpen

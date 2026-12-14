@@ -1,5 +1,28 @@
 # Implementation status
 
+## Sunward · v0.21.0 local Mac build
+
+Choose **Sunward / City to orbit**. It is a four-chapter side story with a separate `wayfarer-sunward-v1.json` checkpoint. The twelve main chapters and the existing Skyray and Glass Coast records are independent. Resume from the same title entry or replay after delivering the plates.
+
+| Chapter | Controls and objective |
+|---|---|
+| The ferry pilot | Launch with Cross / Space. Tap R1 / E to follow the bridge corridor and again when close to board [Petrel](docs/media/sunward/petrel.jpg). Hold R2 / W to fly. Steer with the left stick or A/D and arrows. Brake with L2 / S. |
+| The sky goes quiet | R1 / E ignites [Aurora](docs/media/sunward/stage.jpg). Change thrust with R2 / W, trim with the stick or A/D and arrows, then watch [Pelagos](docs/media/sunward/pelagos.jpg) come into view. |
+| One missing orbit | R1 / E begins the relay approach. Hold R2 / W through the three beacons. After docking, move with the stick / WASD and rise or fall with Cross and L2 / Space and left Ctrl. Approach the [clock](docs/media/sunward/clock.jpg), hold R1 / E to recover it, then return to the hatch. |
+| Umbra’s reply | R1 / E transfers to [Umbra](docs/media/sunward/umbra.jpg). R2 / W zooms the telescope. Hold R1 / E to track all three exposures. The reply appears on screen and the survey awards 35 science in this record. |
+
+Toggle the HUD with R3 / V. Jet and rocket guidance hold the route. See [scope and remaining work](KNOWN_ISSUES.md#sunward).
+
+[The 28-second video](docs/media/wayfarer-v0.21.0-sunward.mp4) uses real frames from the packaged Mac player driven by scripted gamepad input. It shortens the flight with cuts and speed changes. Sound comes from the player’s effects mix with music turned off. [Validation](docs/validation/sunward.json) covers the route, save recovery, replay, and a pixel check on Umbra after the origin fix. No real-time FPS or physical controller result is inferred.
+
+To reproduce on a built Mac player, use new, empty output directories. Recording needs FFmpeg for the edit and about 1 GB for the source sequence.
+
+```sh
+python3 tools/check_sunward.py
+python3 tools/check_sunward.py --film --output evidence/sunward-new
+python3 tools/cut_sunward.py evidence/sunward-new
+```
+
 ## Skyray · v0.20.0 local Apple Silicon build
 
 Open `Build/Wayfarer 0.20.0/Event Horizon.app` and select **Fly the Skyray suit**. The first run starts beside a parked Oriel on Sound Bridge. Subsequent runs resume the separate Skyray checkpoint. The three campaign slots and the Glass Coast drive keep their own files.

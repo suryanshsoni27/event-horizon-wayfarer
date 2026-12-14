@@ -124,7 +124,7 @@ public sealed partial class DefenseGame
             voyager.umbraPublished = true;
             voyager.umbraSurvey = false;
             observatoryDebrief = 5;
-            voyagerAudio?.Cue("success", Pos(player));
+            voyagerAudio?.Cue(Sunward ? "receiver" : "success", Pos(player));
         }
         SaveCampaign();
     }

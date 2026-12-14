@@ -75,6 +75,31 @@ public sealed partial class PlanetExpedition
             keys && (game.KeyHeld(KeyCode.LeftShift) || game.KeyHeld(KeyCode.RightShift))
                 ? 1
                 : pad.R2;
+        if (game.SuitRendezvous && !Landing)
+        {
+            // A flight director drives the normal suit inputs. Cancel or take over
+            // at any time without replacing the foot state or moving the camera.
+            var up = (Focus - Nearest(Focus).body.P).normalized;
+            Vector3 offset = game.SuitBearing(Focus) - Focus;
+            float gap = Vector3.Dot(offset, up);
+            var planar = Vector3.ProjectOnPlane(offset, up);
+            var speed = Vector3.Dot(FootVelocity, planar.normalized);
+            float braking = Mathf.Max(0, speed) * Mathf.Max(0, speed) / 116;
+            float power = Mathf.Clamp01((planar.magnitude - braking - 1) * 0.057f);
+            if (planar.sqrMagnitude > 4)
+            {
+                footHeading = Vector3.Slerp(
+                    SurfaceTangent(up, footHeading),
+                    planar.normalized,
+                    0.14f
+                );
+                footPitch = Mathf.Lerp(footPitch, 7, 0.12f);
+                footYaw = 0;
+            }
+            footMove = planar.normalized * Mathf.Clamp01(planar.magnitude / 7);
+            boostInput = power;
+            liftInput = Mathf.Clamp(gap * 0.18f, -1, 1);
+        }
         return true;
     }
 

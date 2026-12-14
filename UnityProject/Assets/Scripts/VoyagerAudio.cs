@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Original synthesized score and effects. Bounded voices, no downloaded music or runtime services.
-public sealed class VoyagerAudio : MonoBehaviour
+public sealed partial class VoyagerAudio : MonoBehaviour
 {
     public static VoyagerAudio Current { get; private set; }
     static readonly float[] SuccessNotes = { 330f, 415.3f, 493.9f, 659.3f };
@@ -409,6 +409,7 @@ public sealed class VoyagerAudio : MonoBehaviour
             || cue == "chapter"
             || cue == "success"
             || cue == "ui"
+            || cue is "aurora" or "petrel" or "collar" or "unjoint" or "receiver" or "crossing"
                 ? 0
                 : 1;
         source.volume =

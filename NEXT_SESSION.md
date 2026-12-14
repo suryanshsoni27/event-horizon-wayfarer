@@ -1,6 +1,8 @@
 # Next session
 
-The latest local player is `Build/Wayfarer 0.20.0/Event Horizon.app`. Recovery branch `checkpoint/glass-coast-v019-e52a44a` preserves the previous release. Read [Skyray status](IMPLEMENTATION_STATUS.md) and [verification](docs/validation/skyray.json). Run `python3 tools/check_skyray.py` and inspect the captured turn, bell, landing and post-load shots before changing controls.
+The current local player is `Build/Wayfarer 0.21.0/Event Horizon.app`. The recovery branch is `checkpoint/skyray-v020-aba902b`. Start with [Sunward](IMPLEMENTATION_STATUS.md#sunward--v0210-local-mac-build) and run `python3 tools/check_sunward.py`. Check the last seconds of ascent, both stage releases and the restored Umbra silhouette. Next, replace the docking cut with a playable alignment and clamp sequence. Test manual trim, braking, abort and off-route recovery on a physical pad.
+
+The previous local player is `Build/Wayfarer 0.20.0/Event Horizon.app`. Recovery branch `checkpoint/glass-coast-v019-e52a44a` preserves the previous release. Read [Skyray status](IMPLEMENTATION_STATUS.md) and [verification](docs/validation/skyray.json). Run `python3 tools/check_skyray.py` and inspect the captured turn, bell, landing and post-load shots before changing controls.
 
 Use a physical DualSense in the field locker, verify hover and abort a landing. Profile a moving run across the bridge and into the quays on an idle M4. Test upright and prone collision at a roof corner and the moving ferries. Prioritize pedestrian reactions, storefront interiors and hand and shoulder deformation in close-ups.
 

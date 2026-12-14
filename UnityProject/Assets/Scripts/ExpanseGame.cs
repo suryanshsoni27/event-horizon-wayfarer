@@ -313,14 +313,25 @@ public sealed partial class DefenseGame
         foreach (int id in new[] { nearest, second })
         {
             string key = "STAR" + id;
-            if (sectors.ContainsKey(key))
+            // Restoring a checkpoint can replace the origin without going through
+            // RebaseOrigin. Refresh the cached field as well as the proxy transform
+            // so the native integrator, flight instruments and ray solver agree.
+            var port = ports[id * 4 + 3];
+            var field = new Hole
             {
-                sectors[key].root.transform.position = catalog[id].location - OriginGlobal;
+                x = port.global.x - cellX * 80.0,
+                y = port.global.y - cellY * 80.0,
+                z = port.global.z - cellZ * 80.0,
+                mu = 20 * port.radius * port.radius,
+                capture = 1.8 * port.radius,
+            };
+            if (sectors.TryGetValue(key, out var resident))
+            {
+                resident.root.transform.position = catalog[id].location - OriginGlobal;
+                resident.hole = field;
                 continue;
             }
 
-            var port = ports[id * 4 + 3];
-            Vector3 hp = port.global - OriginGlobal;
             var root = new GameObject("SYSTEM / " + catalog[id].name);
             root.transform.position = catalog[id].location - OriginGlobal;
             var holeRoot = new GameObject("Sector black-hole LOD");
@@ -357,14 +368,7 @@ public sealed partial class DefenseGame
                     z = 0,
                     seed = id,
                     root = root,
-                    hole = new Hole
-                    {
-                        x = port.global.x - cellX * 80.0,
-                        y = port.global.y - cellY * 80.0,
-                        z = port.global.z - cellZ * 80.0,
-                        mu = 20 * port.radius * port.radius,
-                        capture = 1.8 * port.radius,
-                    },
+                    hole = field,
                 }
             );
             totalSectors++;

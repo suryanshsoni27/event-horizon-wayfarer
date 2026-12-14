@@ -2,6 +2,8 @@
 
 | Priority | Playable milestone | Acceptance condition |
 |---|---|---|
+| Local v0.21 | Sunward | Launch Petrel with Aurora, retrieve the clock on a tether, survey Umbra after restoring from orbit and replay independently |
+| Next | Approach and docking | Give the pilot an optional manual approach, moving clamps and an abort path. Verify cockpit sightlines, manual landing and save recovery on DualSense. |
 | Local v0.20 | Field locker and Bell Line | Change clothes, cross the bell, land on the quay and recover the saved time and outfit |
 | Next | Moving flight and interaction polish | Profile an uninterrupted flight, validate on DualSense, test the edges of tower and deck bounds, then verify people react to landings |
 | Earlier v0.19 | Glass Coast and Echo Point | Complete a bridge delivery, switch cars, use all five live views and reload independently. |

@@ -1,5 +1,13 @@
 # Event Horizon / Wayfarer
 
+**[Watch Sunward · 28 seconds of gameplay](docs/media/wayfarer-v0.21.0-sunward.mp4)**
+
+[![Petrel observing Umbra in the Mac player](docs/media/sunward/umbra.jpg)](docs/media/wayfarer-v0.21.0-sunward.mp4)
+
+In the local v0.21.0 Mac build choose **Sunward / City to orbit**. Fly a suit through Sound Bridge, take the Petrel jet to a sea launch, ride Aurora into orbit and recover a clock at Spindle Relay. Its time is wrong by nine minutes. Finish at Umbra to learn who heard the transmission.
+
+[Flight controls, checkpoints and test results](IMPLEMENTATION_STATUS.md#sunward--v0210-local-mac-build)
+
 **[Watch the full v0.18.0 gameplay video](https://raw.githubusercontent.com/suryanshsoni27/event-horizon-wayfarer/main/docs/media/wayfarer-v0.18.0-gameplay.mp4)** · [Download in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.18.0/Wayfarer-v0.18.0-Full-Gameplay.mp4) · [47 chapters](docs/media/wayfarer-v0.18.0-gameplay.txt)
 
 The 19-minute recording includes both Umbra endings, an expedition to Cinder, the Stormbreak rescue and two laps of the Coast Cup. It contains story spoilers.

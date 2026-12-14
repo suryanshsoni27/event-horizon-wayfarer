@@ -1031,6 +1031,7 @@ public sealed partial class DefenseGame : MonoBehaviour
 
     public void ResetRound()
     {
+        ClearSunward();
         suitClean = false;
         ClearViaduct();
         ClearFirstLight();
@@ -1314,6 +1315,8 @@ public sealed partial class DefenseGame : MonoBehaviour
         if (HeadPilotTick())
             return;
         if (Controls != null && ControllerMenu(delta))
+            return;
+        if (SunwardVehicleTick(delta))
             return;
         if (FirstLightInteriorTick(delta))
             return;
@@ -1844,6 +1847,8 @@ public sealed partial class DefenseGame : MonoBehaviour
         CivilCamera(delta);
         StepFlightPresentation(delta);
         FirstLightExteriorTick(delta);
+        if (Sunward)
+            SunwardOnFoot(delta);
         CoastTick(delta);
         VoyagerTick(delta);
         if (surface != null)
@@ -2339,7 +2344,9 @@ public sealed partial class DefenseGame : MonoBehaviour
     {
         ResizeRayPlane();
         Vector3 p = expedition.OnFoot ? expedition.Focus : Pos(player);
-        if (WatchingSky)
+        if (SunwardPiloting)
+            SunwardCamera(dt);
+        else if (WatchingSky)
             ApplyTelescope();
         else if (orbit)
         {

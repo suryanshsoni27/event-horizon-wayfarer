@@ -1,5 +1,9 @@
 # Performance budget
 
+## Sunward · local build
+
+The replay records 1600 × 900 frames using a fixed 1/30 second simulation interval. The verification pass can feed four input steps per display frame. Neither measures live FPS. Several Mac players were running during development. Profile launch, stage release, Spindle and the close lens in an uncapped single player with capture disabled before assigning a frame budget.
+
 ## Skyray · Apple M4, Metal, 1600 × 900, quality index 2
 
 [Player timings](docs/validation/skyray.json) cover two stationary hovers, each with 45 warmup frames and 180 timed frames. The capture time override was off. Five earlier player processes remained open. These numbers cannot establish moving-flight performance or a stable frame rate. The frame timing API returned no GPU samples. The 1% low column uses the mean duration of the two slowest frames.

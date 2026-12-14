@@ -1,5 +1,11 @@
 # Known issues and scope
 
+## Sunward
+
+The jet and rocket fly assisted corridors. Trim and throttle work inside the route. At Breakwater a docking cut attaches the jet to the stack. Umbra uses an orbital transfer after the pilot returns with the clock. The spacewalk stays within 16 metres of Petrel. The service deck supports boarding from the air. It has no walkable ship interior. The clock recovery uses a posed reach, and Senn’s final transmission is text.
+
+The bridge guide is intended for the starting corridor. If exploring beyond it, clear the roofs before re-engaging guidance. Physical controller handling and uncapped performance on an idle Mac still need verification.
+
 ## Skyray
 
 - The new city detail is concentrated in Kestrel Sound on Pelagos. Pedestrians follow local circuits and nearby pilots see a bounded cast. Shops have modeled fronts. They do not have walkable shop interiors or full daily schedules.
