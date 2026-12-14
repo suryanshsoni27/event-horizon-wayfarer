@@ -1,5 +1,7 @@
 # Next session
 
+Start with `Build/Wayfarer 0.29.0/Event Horizon.app`, the [creature motion comparison](docs/CREATURE_MOTION.md), [test report](docs/validation/motion/report.json) and [performance notes](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/aftershock-c962936`. Test a long mixed-pack encounter and profile the first skin decode. Recheck the shoulder views with `--voyager-qa --rig-check`. Keep the pose comparison and frame pacing runs separate.
+
 Open `Build/Wayfarer 0.28.0/Event Horizon.app`. Start at [Aftershock](docs/AFTERSHOCK.md), [the test report](docs/validation/aftershock.json) and [remaining issues](KNOWN_ISSUES.md). Local rollback point `checkpoint/wilds-4720e9e` preserves v0.27. Revisit Caldera Rex around air capture frames 358–377 after any camera change. Record the Glacier Titan's forelimbs through compression and push-off before replacing the forequarter rig. Check membrane crossing in Cinder Fan. Profile a single foreground player on an idle machine.
 
 Start from `Build/Wayfarer 0.27.0/Event Horizon.app` and [Six Hunts](docs/SIX_HUNTS.md). The local recovery branch is `checkpoint/titans-4d52950`. Review [the recorded checks](docs/validation/six-hunts.json) and test the seventh hunt on a physical pad. Focus on foot sliding under load, foreground occlusion and dense-pack timing.

@@ -1,5 +1,11 @@
 # Architecture
 
+## Creature motion · v0.29
+
+The shared WFB2 sculpts supply head, wing, armor and tail geometry. The offline WFS1 bake assembles a connected torso and limbs plus rigid plates. The player decodes and caches each form on first use. `PredatorRig.cs` feeds up to 33 rib-relative dual quaternions and per-limb loads to `PredatorWeights.hlsl`. All three render passes share the pose. `PredatorGait.cs` updates contact, toe rotation, lift, shoulder travel and recovery around the existing analytical IK. Save data does not depend on the renderer.
+
+The enclosed arena suspends its planet's visible terrain patches. `EndRiftArt` restores the patches and the original far plane. `RiftBasin` samples a floor height grid once. Each frame of active debris needs two vectors per piece for the shader. The fragment mesh and its normals stay immutable.
+
 ## Aftershock · v0.28
 
 `HuntStrike` snapshots a planet-local area when a predator commits. Warnings, posing, the camera and damage sample its clock. A resolved strike deals at most one primary hit. `TitanPowers` owns the delayed wave and its own hit limit. A stagger cancels a pending cast. Reload recreates the visual rig and starts with no pending cast. The existing native integrator still moves ground predators.

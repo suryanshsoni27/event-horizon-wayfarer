@@ -1,8 +1,7 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 // A small local-space fracture simulation. Standing pieces, airborne chips and
-// sleeping rubble use one dynamic mesh, independent of the native collision map.
+// sleeping rubble use one immutable mesh, independent of the native collision map.
 internal sealed partial class RiftBasin
 {
     struct Shard
@@ -28,7 +27,13 @@ internal sealed partial class RiftBasin
     readonly bool[] split = new bool[Stands];
     readonly float[] shelfHeight = new float[Stands];
     readonly Shard[] pieces = new Shard[Stands * Sections + Loose];
-    Vector3[] rest;
+
+    // One quaternion and translation per piece, independent of its vertex count.
+    readonly Vector4[] rotation = new Vector4[Stands * Sections + Loose];
+    readonly Vector4[] offset = new Vector4[Stands * Sections + Loose];
+    static readonly int RotationId = Shader.PropertyToID("_ShardRotation");
+    static readonly int OffsetId = Shader.PropertyToID("_ShardOffset");
+    Material fragments;
     Mesh fracture;
     Texture2D scar;
     readonly byte[] coverage = new byte[ScarPixels * ScarPixels];
@@ -36,6 +41,7 @@ internal sealed partial class RiftBasin
     float lastTick;
     bool dirtyMap,
         dirtyMesh;
+    internal int Rebound { get; private set; }
     internal int Broken { get; private set; }
     internal int Bounced { get; private set; }
     internal int ScarArea { get; private set; }
@@ -190,25 +196,34 @@ internal sealed partial class RiftBasin
             float r = Range(.056f, .25f);
             Section(i, Vector3.zero, r, r * Range(.78f, 2.41f), i, true);
         }
-        rest = positions.ToArray();
+        var id = new Vector2[positions.Count];
         for (int i = 0; i < pieces.Length; i++)
-        for (int k = pieces[i].first; k < pieces[i].end; k++)
         {
-            rest[k] -= pieces[i].center;
-            if (i >= Stands * Sections)
-                positions[k] = Vector3.zero;
+            ref var piece = ref pieces[i];
+            rotation[i] = new Vector4(0, 0, 0, 1);
+            offset[i] = i < Stands * Sections ? piece.center : new Vector3(0, -100, 0);
+            for (int k = piece.first; k < piece.end; k++)
+            {
+                id[k] = new Vector2(i, 0);
+                positions[k] -= piece.center;
+            }
         }
-        fracture = new Mesh { name = "Hunt / broken strata" };
-        fracture.MarkDynamic();
+        fracture = new Mesh { name = "Hunt / rigid fragments" };
         fracture.SetVertices(positions);
+        fracture.SetUVs(1, id);
         fracture.SetUVs(0, tags);
         fracture.SetTriangles(indices, 0);
         fracture.RecalculateNormals();
         fracture.bounds = new Bounds(Vector3.zero, Vector3.one * 146);
+        fracture.UploadMeshData(true);
+        fragments = new Material(material);
+        fragments.EnableKeyword("WF_FRAGMENTS");
+        fragments.SetVectorArray(RotationId, rotation);
+        fragments.SetVectorArray(OffsetId, offset);
         var go = new GameObject("Breakable shelves and scree");
         go.transform.SetParent(root.transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = fracture;
-        go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        go.AddComponent<MeshRenderer>().sharedMaterial = fragments;
         scar = new Texture2D(ScarPixels, ScarPixels, TextureFormat.R8, false, true)
         {
             wrapMode = TextureWrapMode.Clamp,
@@ -292,7 +307,7 @@ internal sealed partial class RiftBasin
     internal void Fracture(Vector3 world, float radius)
     {
         Vector3 p = root.transform.InverseTransformPoint(world);
-        p.y = Height(p);
+        p.y = SupportHeight(p);
         Stamp(p, radius);
         for (int j = 0; j < Stands; j++)
         {
@@ -311,13 +326,26 @@ internal sealed partial class RiftBasin
                     2.45f + .69f * k
                 );
         }
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            ref var stone = ref pieces[i];
+            if (stone.moving || stone.age <= 0)
+                continue;
+            var d = stone.center - p;
+            d.y = 0;
+            if (d.sqrMagnitude > radius * radius * 1.52f)
+                continue;
+            Kick(ref stone, d.normalized, 1.4f + radius * .57f);
+            stone.velocity.y *= .67f;
+            Rebound++;
+        }
         for (int j = 0; j < 9; j++)
         {
             ref var shard = ref pieces[Stands * Sections + cursor];
             cursor = (cursor + 1) % Loose;
             Vector3 eject = Ray(j * 2.39996f + cursor);
             shard.center = p + eject * (radius * Range(.12f, .74f));
-            shard.center.y = Height(shard.center) + .21f;
+            shard.center.y = SupportHeight(shard.center) + .21f;
             Kick(ref shard, eject, Range(1.88f, 6.72f));
         }
     }
@@ -345,7 +373,7 @@ internal sealed partial class RiftBasin
                 q.velocity.y -= h * 15.1f;
                 q.center += q.velocity * h;
                 q.rotation = Quaternion.Euler(q.spin * h) * q.rotation;
-                float floor = Height(q.center) + q.radius;
+                float floor = SupportHeight(q.center) + q.radius;
                 if (q.center.y < floor)
                 {
                     q.center.y = floor;
@@ -365,13 +393,14 @@ internal sealed partial class RiftBasin
                     q.moving = false;
                 }
             }
-            for (int k = q.first; k < q.end; k++)
-                positions[k] = q.center + q.rotation * rest[k];
+            var r = q.rotation;
+            rotation[i] = new Vector4(r.x, r.y, r.z, r.w);
+            offset[i] = q.center;
         }
         if (!dirtyMesh)
             return;
-        fracture.SetVertices(positions);
-        fracture.RecalculateNormals();
+        fragments.SetVectorArray(RotationId, rotation);
+        fragments.SetVectorArray(OffsetId, offset);
         dirtyMesh = false;
     }
 }

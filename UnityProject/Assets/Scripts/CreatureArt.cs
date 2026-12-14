@@ -27,12 +27,10 @@ public sealed partial class SurfaceArt
         view.root = new GameObject(species.name).transform;
         view.root.SetParent(parent, false);
         view.torso = JointMotion.Joint("Breathing and attack thorax", view.root, Vector3.zero);
-        MeshObject(
-            "Layered dermis and carapace",
-            view.torso,
-            FaunaMesh(species, glider || dragon ? 13 : 0),
-            chitin
-        );
+        if (glider)
+            MeshObject("Ray mantle", view.torso, FaunaMesh(species, 13), chitin);
+        else
+            AttachRig(view, dragon);
         view.skull = JointMotion.Joint("Cervical pivot", view.torso, new Vector3(0, .05f, .61f));
         MeshObject(
             "Brow, horns, palate and live eyes",
@@ -88,22 +86,8 @@ public sealed partial class SurfaceArt
                 : ice ? .54f
                 : .53f;
             var hip = JointMotion.Joint("Leg hip / IK", view.root, new Vector3(side * width, 0, z));
-            MeshObject("Dermal upper limb", hip, FaunaMesh(species, 1), chitin);
             var knee = JointMotion.Joint("Leg knee / IK", hip, Vector3.down * .72f);
-            MeshObject("Armored lower limb", knee, FaunaMesh(species, 2), chitin);
             var foot = JointMotion.Joint("Ground planted talons", knee, Vector3.down * .83f);
-            MeshObject("Weight bearing foot", foot, FaunaMesh(species, 3), chitin);
-            if (kind == 2)
-            {
-                // Only the rendered tissues broaden. The IK chain lengths stay unchanged.
-                float mass =
-                    dragon ? (j == 0 ? .91f : 1.03f)
-                    : j == 0 ? (ice ? 1.33f : 1.18f)
-                    : .98f;
-                hip.GetChild(0).localScale = new Vector3(mass, 1, mass);
-                knee.GetChild(0).localScale = new Vector3(mass, 1, mass);
-                foot.GetChild(0).localScale = new Vector3(mass, 1, mass);
-            }
             view.hips.Add(hip);
             view.knees.Add(knee);
             view.feet.Add(foot);
@@ -142,6 +126,10 @@ public sealed partial class SurfaceArt
                 view.pincers.Add(p);
             }
 
+        if (view.skin != null && view.skin.Count != view.hips.Count)
+            throw new System.IO.InvalidDataException(
+                "Mismatched articulated limbs on " + species.name
+            );
         if (!glider && !dragon)
             AddHinges(view);
         view.DetailCache(distant);

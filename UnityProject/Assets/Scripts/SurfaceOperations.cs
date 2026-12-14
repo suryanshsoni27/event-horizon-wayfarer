@@ -967,14 +967,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
     {
         if (pickups.Count >= 12)
             return;
-        var t = art.Piece(
-            "Field medgel / approach to restore 18 health",
-            root,
-            PrimitiveType.Cube,
-            Vector3.zero,
-            Vector3.one * .35f,
-            art.cyan
-        );
+        var t = art.FieldMedgel(root, Up(p));
         Vector3 local = GroundPoint(p, .5f) - Planet.body.P;
         t.localPosition = local;
         pickups.Add(new Pickup { local = local, view = t });
@@ -1575,7 +1568,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             p.age += dt;
             p.view.localPosition =
                 p.local + Up(Planet.body.P + p.local) * Mathf.Sin(Current.age * 3) * .1f;
-            p.view.Rotate(0, dt * 80, 0);
+            p.view.Rotate(0, 0, dt * 38);
             if (Vector3.Distance(ground.Focus, Planet.body.P + p.local) < 2.8f)
             {
                 game.GroundHeal(18);

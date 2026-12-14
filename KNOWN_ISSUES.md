@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Creature motion · v0.29
+
+The poses use anatomical approximations. Extreme twists can pinch the hide, armor can overlap, and some toe tips penetrate sloped ground. The camera can crop wings and horns. The visual test measures motion. Artistic quality still needs human review. Hands-on DualSense play, sustained frame pacing and first-load profiling remain open. The new rig decodes compressed geometry synchronously on first use. Debris stays cosmetic and resets with its arena.
+
 ## Aftershock · v0.28
 
 Joint-driven bulging and recoil only approximate tissue. Shoulder seams, sliding claws and overlapping wing membranes can still appear on extreme poses. Distant outcrops can look detached from the ridge. Huge horns can cross the HUD. Arena debris bounces against sampled terrain only. The pilot can cross rubble, scars reset on retry and free-roam terrain has no persistent fracture state. A passing daylight occlusion test cannot rule out every camera obstruction. Physical controller play and idle-machine frame pacing remain unverified.

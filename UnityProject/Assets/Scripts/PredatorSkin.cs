@@ -130,6 +130,12 @@ public sealed partial class SurfaceArt
             if ((seen & (1u << type)) != 0 || (type >= 16 && (seen & (1u << bone)) == 0))
                 throw new InvalidDataException("Unpaired predator mesh " + species.name);
             seen |= 1u << type;
+            // The connected mesh already contains these regions in both LODs.
+            if (bone is 0 or 1 or 2 or 3 || (bone == 13 && species.role == 2))
+            {
+                at += vertices * 32 + ((indices * 2 + 3) & ~3);
+                continue;
+            }
             var m = Own(new Mesh { name = species.name + " / anatomy " + type });
             m.SetVertexBufferParams(vertices, tissueLayout);
             var v = bytes.GetSubArray(at, vertices * 32).Reinterpret<PackedTissue>(1);

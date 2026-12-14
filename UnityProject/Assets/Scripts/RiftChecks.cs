@@ -128,6 +128,9 @@ public sealed partial class DefenseGame
             int flinch = 0;
             int first = -1;
             bool bound = false;
+            int plantedSteps = 0;
+            float settle = 0,
+                curl = 0;
             for (int i = 0; i < 1950; i++)
             {
                 // Let the first terrestrial signature move resolve. Subsequent moves
@@ -151,6 +154,9 @@ public sealed partial class DefenseGame
                 if (t.Locked && !t.Orbit && t.mark.kind == 2)
                 {
                     giant = t.mark;
+                    plantedSteps = Mathf.Max(plantedSteps, giant.view.StepsTaken);
+                    settle = Mathf.Max(settle, giant.view.PeakSettle);
+                    curl = Mathf.Max(curl, giant.view.PeakCurl);
                     if (!bound && giant.view.MaxFlex > .29f)
                         bound = giant.view.CheckBindings();
                     maxMonster = Mathf.Max(maxMonster, giant.view.root.lossyScale.y);
@@ -205,6 +211,11 @@ public sealed partial class DefenseGame
             }
             if (stage < 3)
             {
+                checks["ground_articulation_" + stage] =
+                    curl > 3 && settle > .09f && plantedSteps > 0;
+                Debug.Log(
+                    $"GROUND_SETTLE {stage} curl={curl} settle={settle} plants={plantedSteps} rebound={basin.Rebound}"
+                );
                 checks["ground_muscles_" + stage] = bound;
                 checks["ground_load_" + stage] = load > .29f && flinch > 0;
                 checks["ground_move_" + stage] =

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Creature motion · v0.29.0
+
+[Play the new encounters and compare captures](docs/CREATURE_MOTION.md). The nine ground forms and three dragons now have connected body and limb skin at both detail levels. The Mac player passed 235 scripted checks and 15 Unity tests. The measured scope is described in [the report](docs/validation/motion/report.json) and [frame timing notes](PERFORMANCE_BUDGET.md). The old app is preserved alongside the new version.
+
 ## Aftershock · v0.28.0
 
 [Six playable attacks and counters](docs/AFTERSHOCK.md) are live in Rift Trials and Dragon Realms. This pass changes movement, posing, damage footprints, recovery, sounds and the environment. Smaller stalkers, ranged wildlife and nest escorts also vary their behavior by habitat. The rig uses procedural deformation on existing jointed meshes. Arena scarring and fractured props are local to one encounter.

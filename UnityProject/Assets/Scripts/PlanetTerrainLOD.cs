@@ -472,9 +472,23 @@ public sealed class PlanetTerrainLOD : MonoBehaviour
         return changed;
     }
 
+    internal bool BasinCoversTerrain { get; private set; }
+
+    // An enclosed hunt supplies its own terrain sampled from this planet.
+    // Preserve the quadtree and native surface, including parent visibility.
+    internal void CoverWithBasin(bool covered)
+    {
+        if (roots == null || covered == BasinCoversTerrain)
+            return;
+        CollectLeaves();
+        foreach (var p in leaves)
+            p.go.GetComponent<MeshRenderer>().forceRenderingOff = covered;
+        BasinCoversTerrain = covered;
+    }
+
     public void RefineAt(Vector3 worldFocus, int frames = 1)
     {
-        if (roots == null)
+        if (roots == null || BasinCoversTerrain)
             return;
         Vector3 focus = worldFocus - transform.position;
         bool changed = false;

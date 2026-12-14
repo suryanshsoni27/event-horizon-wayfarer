@@ -19,19 +19,7 @@ Shader "Orbit/RiftMineral"
             "RenderPipeline" = "UniversalPipeline"
             "RenderType" = "Opaque"
         }
-        Pass
-        {
-            Tags
-            {
-                "LightMode" = "UniversalForward"
-            }
-            Cull Off
-            HLSLPROGRAM
-            #pragma vertex Vert
-            #pragma fragment Pixel
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
-            #pragma target 3.5
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_Scars);
@@ -48,35 +36,23 @@ Shader "Orbit/RiftMineral"
                 int _PadCount;
                 float4 _Pads[6];
             CBUFFER_END
+            #if defined(WF_FRAGMENTS)
+                float4 _ShardRotation[176];
+                float4 _ShardOffset[176];
+                float3 RotateSection(float4 q,float3 p)
+                {
+                    return p+2*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+                }
+            #endif
             struct A
             {
                 float3 p : POSITION;
                 float3 n : NORMAL;
                 float2 uv : TEXCOORD0;
+                #if defined(WF_FRAGMENTS)
+                    float2 part : TEXCOORD1;
+                #endif
             };
-            struct V
-            {
-                float4 clip : SV_POSITION;
-                float3 p : TEXCOORD0;
-                float3 world : TEXCOORD1;
-                float3 n : TEXCOORD2;
-                float2 uv : TEXCOORD3;
-            };
-            V Vert(A a)
-            {
-                V o;
-                if (a.uv.x > 5.5 && a.uv.x < 7.5)
-                {
-                    float w = sin(dot(a.p.xz,float2(.67,.31)) + _Time.y * 1.72);
-                    a.p.xz += w * float2(.075,.033) * a.uv.y;
-                }
-                o.world = TransformObjectToWorld(a.p);
-                o.clip = TransformWorldToHClip(o.world);
-                o.p = a.p;
-                o.n = a.n;
-                o.uv = a.uv;
-                return o;
-            }
             float hash(float2 p)
             {
                 float3 z = frac(p.xyx * float3(.1031, .11369, .13787));
@@ -89,6 +65,85 @@ Shader "Orbit/RiftMineral"
                 s = s * s * (3. - 2. * s);
                 return lerp(lerp(hash(i), hash(i + float2(1, 0)), s.x),
                             lerp(hash(i + float2(0, 1)), hash(i + 1), s.x), s.y);
+            }
+            void MoveMaterial(inout A a)
+            {
+                #if defined(WF_FRAGMENTS)
+                    uint index = (uint)round(a.part.x);
+                    float4 rotation=_ShardRotation[index];
+                    a.p=RotateSection(rotation,a.p)+_ShardOffset[index].xyz;
+                    a.n=RotateSection(rotation,a.n);
+                #endif
+                if (a.uv.x > 5.5 && a.uv.x < 7.5)
+                {
+                    float w = sin(dot(a.p.xz,float2(.67,.31)) + _Time.y * 1.72);
+                    a.p.xz += w * float2(.075,.033) * a.uv.y;
+                }
+            }
+            struct DepthV
+            {
+                float4 clip:SV_POSITION;
+                float3 rest:TEXCOORD0;
+                float3 world:TEXCOORD1;
+                float tag:TEXCOORD2;
+            };
+            float3 _LightDirection;
+            DepthV DepthVertex(A a)
+            {
+                DepthV o;
+                o.rest=a.p;
+                o.tag=a.uv.x;
+                MoveMaterial(a);
+                o.world=TransformObjectToWorld(a.p);
+                o.clip=TransformWorldToHClip(o.world);
+                return o;
+            }
+            half4 DepthPixel(DepthV i):SV_Target
+            {
+                if(i.tag>7.5)clip(distance(i.world,_WorldSpaceCameraPos)-1.25);
+                else if(i.tag>6.5)
+                {
+                    clip(.37-SAMPLE_TEXTURE2D(_Scars,sampler_Scars,i.rest.xz/80+.5).r);
+                    clip(distance(i.world,_WorldSpaceCameraPos)-lerp(2.68,1.37,hash(floor(i.rest.xz*16.))));
+                }
+                else if(i.tag>5.5)
+                    clip(lattice(i.rest.xz*2.7+i.rest.y*.54)+.58*lattice(i.rest.xz*13.71+i.rest.y*8.27)-.52);
+                return 0;
+            }
+        ENDHLSL
+        Pass
+        {
+            Tags
+            {
+                "LightMode" = "UniversalForward"
+            }
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma multi_compile_local_vertex _ WF_FRAGMENTS
+            #pragma fragment Pixel
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma target 3.5
+            struct V
+            {
+                float4 clip : SV_POSITION;
+                float3 p : TEXCOORD0;
+                float3 world : TEXCOORD1;
+                float3 n : TEXCOORD2;
+                float2 uv : TEXCOORD3;
+            };
+            V Vert(A a)
+            {
+                V o;
+                float3 rest=a.p;
+                MoveMaterial(a);
+                o.world = TransformObjectToWorld(a.p);
+                o.clip = TransformWorldToHClip(o.world);
+                o.p = rest;
+                o.n = a.n;
+                o.uv = a.uv;
+                return o;
             }
             half3 clouds(float3 d)
             {
@@ -256,7 +311,41 @@ Shader "Orbit/RiftMineral"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile_local_vertex _ WF_FRAGMENTS
+            #pragma vertex CastVertex
+            #pragma fragment DepthPixel
+            DepthV CastVertex(A a)
+            {
+                DepthV o=DepthVertex(a);
+                MoveMaterial(a);
+                float3 biased=ApplyShadowBias(o.world,TransformObjectToWorldNormal(a.n),_LightDirection);
+                o.clip=ApplyShadowClamping(TransformWorldToHClip(biased));
+                return o;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile_local_vertex _ WF_FRAGMENTS
+            #pragma vertex DepthVertex
+            #pragma fragment DepthPixel
+            ENDHLSL
+        }
     }
 }

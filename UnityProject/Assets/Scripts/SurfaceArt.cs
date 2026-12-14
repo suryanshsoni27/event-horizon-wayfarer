@@ -70,7 +70,11 @@ public sealed partial class SurfaceArt : IDisposable
             if (humanoid != null)
                 humanoid.Shift(d);
             for (int i = 0; i < plants.Count; i++)
+            {
                 plants[i] -= d;
+                if (steps != null && steps[i].moving)
+                    steps[i].from -= d;
+            }
         }
 
         public void Animate(float time, float speed, float windup, float hurt, bool dead)
@@ -108,11 +112,11 @@ public sealed partial class SurfaceArt : IDisposable
             brace = Mathf.MoveTowards(brace, windup, dt * (windup > 0 ? 5 : 3.8f));
             recoil = Mathf.MoveTowards(recoil, strike, dt * (strike > recoil ? 9 : 2.4f));
             windup = brace;
-            strike = recoil;
+            float impulse = recoil;
             float gait = phase * (2 * Mathf.PI);
             float sway = weight * Mathf.Sin(gait);
             float breathe = Mathf.Sin(time * (heavy ? 1.61f : 2.31f) + instinct * 6) * .029f;
-            float flare = Mathf.Clamp01(windup * 1.5f + strike * 0.42f);
+            float flare = Mathf.Clamp01(windup * 1.5f + impulse * 0.42f);
             float yaw =
                 Mathf.Lerp(59 + instinct * 11, 7, flare)
                 + 3.7f * Mathf.Sin(time * 3 + instinct * 5);
@@ -131,8 +135,8 @@ public sealed partial class SurfaceArt : IDisposable
                     + windup * (dune ? -.094f : .112f)
                     - collapse * .50f
                     - weight * .038f * Mathf.Cos(gait * 2)
-                    - strike * .084f,
-                strike * .27f - windup * .09f
+                    - impulse * .084f,
+                impulse * .27f - windup * .09f
             );
             torso.localRotation = Quaternion.Euler(
                 -windup
@@ -141,15 +145,15 @@ public sealed partial class SurfaceArt : IDisposable
                         : dune ? 6
                         : 16
                     )
-                    + strike * 21
+                    + impulse * 21
                     + sway * 2,
-                Mathf.Sin(time) * 1.5f + sway * 4 + (dune ? windup * 17 - strike * 14 : 0),
+                Mathf.Sin(time) * 1.5f + sway * 4 + (dune ? windup * 17 - impulse * 14 : 0),
                 collapse * 83 - sway * (frost ? 5 : 3)
             );
             if (jaw && skull)
             {
                 float gape =
-                    10 + 34 * windup + strike * 15 + Mathf.Sin(time * 2.8f + instinct) * 3.6f;
+                    10 + 34 * windup + impulse * 15 + Mathf.Sin(time * 2.8f + instinct) * 3.6f;
                 float beat = time + instinct * 4.3f;
                 float blink = Mathf.Abs(Mathf.Repeat(beat, 4.1f) - 2.05f);
                 jaw.localRotation = Quaternion.Euler(gape, 0, 0);
@@ -197,24 +201,28 @@ public sealed partial class SurfaceArt : IDisposable
             if (fins != null)
                 Swim(time, windup, collapse);
             else if (wings != null)
-                Soar(time, windup, strike, collapse);
+                Soar(time, windup, impulse, collapse);
             else
                 for (int j = 0; j < tail.Count; j++)
                     tail[j].localRotation = Quaternion.Euler(
                         (species != null && species.biome == SurfaceEcology.Biome.Arid ? 32 : 5)
                             + windup * 26
-                            - strike * 42,
+                            - impulse * 42,
                         Mathf.Sin(time * 1.8f - j * .6f) * 9 * (1 - collapse),
                         0
                     );
             for (int j = 0; j < pincers.Count; j++)
                 pincers[j].localRotation = Quaternion.Euler(
-                    -windup * 18 + strike * 25,
-                    (j == 0 ? -1 : 1) * (18 - windup * 22 + strike * 32),
+                    -windup * 18 + impulse * 25,
+                    (j == 0 ? -1 : 1) * (18 - windup * 22 + impulse * 32),
                     0
                 );
             WeightShift(Mathf.Min(.033f, dt), time, hurt, dead);
+            FollowThrough(dt, dead);
             footDown = -1;
+            var walk = root.InverseTransformDirection(travel);
+            walk.y = 0;
+            walk = walk.sqrMagnitude > .01f ? walk.normalized : Vector3.forward;
             KneeFlex = 0;
             for (int i = 0; i < hips.Count; i++)
             {
@@ -224,9 +232,12 @@ public sealed partial class SurfaceArt : IDisposable
                     i == 0 ? liftL
                     : i == 1 ? liftR
                     : 0;
-                var pivot = hips[i].localPosition;
-                pivot.z = home.z - .12f + rootLean + fore * .19f;
-                pivot.y = torso.localPosition.y * .74f + Mathf.Sign(home.x) * sway * .03f;
+                float shoulder = i < 2 ? .55f : .24f;
+                var origin = skin.rig.pivot[1 + i * 4];
+                var pivot = Vector3.Lerp(origin, torso.localRotation * origin, shoulder);
+                pivot.z += rootLean + fore * .19f + torso.localPosition.z * .43f;
+                pivot.x += torso.localPosition.x * .71f;
+                pivot.y += torso.localPosition.y * .74f + Mathf.Sign(home.x) * sway * .03f;
                 hips[i].localPosition = pivot;
                 float offset =
                         (i % 2) * .5f
@@ -242,10 +253,7 @@ public sealed partial class SurfaceArt : IDisposable
                 float step =
                     (t < .61f ? 1 - 2 * t / .61f : Mathf.SmoothStep(-1, 1, swing))
                     * (.305f * stride * weight);
-                var walk = root.InverseTransformDirection(travel);
-                walk.y = 0;
-                Vector3 target =
-                    home + (walk.sqrMagnitude > .01f ? walk.normalized : Vector3.forward) * step;
+                Vector3 target = home + walk * step;
                 float toeLift =
                     Mathf.Sin(swing * Mathf.PI)
                     * weight
@@ -256,7 +264,7 @@ public sealed partial class SurfaceArt : IDisposable
                     );
                 if (i < 2)
                 {
-                    target.x += sweep;
+                    target.x += sweep * (cast?.hand == Mathf.Sign(home.x) ? 1 : .12f);
                     target.z += fore * .47f;
                     toeLift += fore;
                 }
@@ -269,8 +277,9 @@ public sealed partial class SurfaceArt : IDisposable
                         collapse
                     );
                 Vector3 world = root.TransformPoint(target);
-                if (wings != null && !dead)
+                if (wings != null && !dead && flight > .002f)
                 {
+                    planted[i] = steps[i].moving = false;
                     float sign = homes[i].x > 0 ? 1 : -1;
                     var folded = new Vector3(
                         sign * .488f,
@@ -289,46 +298,29 @@ public sealed partial class SurfaceArt : IDisposable
                 }
                 else if (Contact != null && !dead)
                 {
-                    Vector3 grounded = Contact(world);
-                    world = grounded + root.up * toeLift * root.lossyScale.y;
-                    if (fore > .002f || Mathf.Abs(sweep) > .02f)
+                    if (fore > .002f || (i < 2 && Mathf.Abs(sweep) > .02f) || bound > .001f)
                     {
-                        planted[i] = false;
-                    }
-                    else if (bound > .001f)
-                    {
-                        planted[i] = false;
-                        world = grounded + root.up * (bound * root.lossyScale.y * .247f);
-                    }
-                    else if (stance || speed < .2f)
-                    {
-                        if (!planted[i])
-                        {
-                            if (heavy && stance && weight > .33f && time - contactAge > .23f)
-                            {
-                                footDown = i;
-                                contactAge = time;
-                            }
-                            plants[i] = grounded;
-                            planted[i] = true;
-                        }
-                        if (Vector3.Distance(plants[i], grounded) > .46f * root.lossyScale.y)
-                            plants[i] = Vector3.MoveTowards(
-                                plants[i],
-                                grounded,
-                                dt * root.lossyScale.y * 4
-                            );
-                        world = plants[i];
+                        planted[i] = steps[i].moving = false;
+                        toeLift += bound * .247f;
+                        world = Contact(world) + root.up * (toeLift * root.lossyScale.y);
                     }
                     else
-                        planted[i] = false;
+                        world = Support(
+                            i,
+                            world,
+                            stance || speed < .2f || windup > .001f,
+                            time,
+                            dt,
+                            speed,
+                            ref toeLift
+                        );
                 }
+                Reach(i, world);
                 Vector3 pole = root.TransformDirection(
                     new Vector3(homes[i].x > 0 ? 1 : -1, .15f, .12f)
                 );
                 JointMotion.Solve(root, hips[i], knees[i], feet[i], world, pole, .72f, .83f);
-                if (wings != null)
-                    feet[i].rotation = root.rotation * Quaternion.Euler(flight * 105, 0, 0);
+                AimPaw(i, flight, toeLift, fore, dt, dead);
                 float bend = Quaternion.Angle(hips[i].rotation, knees[i].rotation);
                 KneeFlex = Mathf.Max(KneeFlex, bend);
                 LoadLimb(i, dt, bend, toeLift, dead);
@@ -345,12 +337,17 @@ public sealed partial class SurfaceArt : IDisposable
             block.SetFloat("_Dissolve", dead ? Mathf.Clamp01((time - deathTime - 3) / 1.5f) : 0);
             for (int j = 0; j < renderers.Count; j++)
             {
-                if (!renderers[j])
+                if (!renderers[j] || (skin != null && renderers[j] == skin.surface))
                     continue;
                 if (tissue != null)
+                {
                     block.SetVector(FlexId, Tension(tissue[j]));
+                    if (tissue[j] <= -3)
+                        block.SetVector(Keel, KeelPlane(-3 - tissue[j]));
+                }
                 renderers[j].SetPropertyBlock(block);
             }
+            skin?.Upload(this, block, breath, cast?.Emphasis ?? brace);
         }
 
         float deathTime;

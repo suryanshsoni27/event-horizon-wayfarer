@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Watch the creature motion comparison](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.29.0/Wayfarer-v0.29-Creature-Motion-Compare.mp4)** · [Six attacks in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.29.0/Wayfarer-v0.29-Creature-Motion.mp4) · [What changed](docs/CREATURE_MOTION.md)
+
+[![The Thorn Matriarch raises a foreclaw in the forest arena](docs/media/motion/thorn.jpg)](docs/CREATURE_MOTION.md)
+
+**v0.29** connects the body, legs and paws across twelve creature forms. Watch the forearms load and release, toes close and spread, and wings gather during landing. Enter **Rift Trials** or **Dragon Realms** from the home screen.
+
 **[Watch Aftershock in 1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.28.0/Wayfarer-v0.28-Aftershock.mp4)** · [720p download](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.28.0/Wayfarer-v0.28-Aftershock-Mobile.mp4) · [How to fight all six](docs/AFTERSHOCK.md)
 
 [![The Glacier Titan rearing over the pilot before Twin Fall](docs/media/aftershock/glacier.jpg)](docs/AFTERSHOCK.md)

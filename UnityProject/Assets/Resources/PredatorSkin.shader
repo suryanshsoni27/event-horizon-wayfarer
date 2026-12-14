@@ -12,6 +12,8 @@ Shader "Orbit/PredatorSkin"
         _Camber ("Wing flex", Float) = 0
         _Pupil ("Pupil tracking and lid", Vector) = (0, 0, 0, 0)
         _Habitat ("Local key and climate", Vector) = (0,0,0,0)
+        _Keel ("Torso plane in wing coordinates", Vector) = (1,0,0,.41)
+        _Tuck ("Membrane gathering", Float) = 0
         _Flex ("Tissue, effort, span, bias",Vector) = (0,0,0,0)
         _Morph ("Strain", Vector) = (1, 1, 1, 0)
     }
@@ -20,7 +22,8 @@ Shader "Orbit/PredatorSkin"
     CBUFFER_START(UnityPerMaterial)
         float _Brood, _Hurt, _Dissolve, _Flare, _Breath, _Gape;
         float4 _Pupil, _Morph, _Habitat, _Flex;
-        float _Camber;
+        float4 _Keel;
+        float _Camber, _Tuck;
     CBUFFER_END
     struct A
     {
@@ -28,28 +31,23 @@ Shader "Orbit/PredatorSkin"
         float3 n : NORMAL;
         float4 c : COLOR;
         float4 uv : TEXCOORD0;
+        #if defined(WF_SKIN)
+            float4 ids : TEXCOORD1;
+            float4 weights : TEXCOORD2;
+            float4 offset : TEXCOORD3;
+        #endif
     };
+    #if defined(WF_SKIN)
+        #include "PredatorWeights.hlsl"
+    #endif
     // Use the identical pose for colour, depth and shadows. The lining belongs to the skull
     // mesh and follows both the jaw hinge and the skull without a per-frame mesh upload.
-    void pose(inout A a)
+    float4 pose(inout A a)
     {
-        // Analytical muscle bellies. Zero displacement at both ends of each
-        // joint. Apply the inverse-transpose of the warp to the rest normals.
-        if (_Flex.x == 1)
-        {
-            float u = saturate(-a.p.y / _Flex.z);
-            float belly = 16 * u*u * (1-u)*(1-u);
-            float gradient = -32*u*(1-u)*(1-2*u)/_Flex.z;
-            float effort = _Flex.y * (_Flex.w>0 ? .18 : .117);
-            float sx=1+effort*belly;
-            float sz=1+.83*effort*belly;
-            float2 derivative = gradient*effort*float2(a.p.x,.83*a.p.z+.076*_Flex.w);
-            a.p.xz = a.p.xz*float2(sx,sz)+float2(0,.076*_Flex.w*belly*effort);
-            a.n.xz /= float2(sx,sz);
-            a.n.y -= dot(a.n.xz,derivative);
-            a.n = normalize(a.n);
-        }
-        else if (_Flex.x == 2)
+        #if defined(WF_SKIN)
+        return MusclePose(a);
+        #else
+        if (_Flex.x == 2)
         {
             float z = a.p.z-.14;
             float band = exp(-3.85*z*z);
@@ -74,6 +72,15 @@ Shader "Orbit/PredatorSkin"
         if (a.uv.z > 9)
         {
             a.uv.z -= 10;
+            // Gather the trailing tissue between the wing fingers. Apply the
+            // inverse transpose to its surface normal before the wrist twist.
+            float stow = saturate(_Tuck);
+            float aft = min(0,a.p.z);
+            float pleat = sin(18*a.p.x)*.063*stow;
+            a.p.y += pleat*aft;
+            a.n.x -= a.n.y*(1.134*stow*cos(18*a.p.x)*aft);
+            a.n.z = (a.n.z - a.n.y*pleat*step(a.p.z,0))/(1-stow*step(a.p.z,0));
+            a.p.z -= aft*stow;
             // The wrist trails the main stroke. Fold a curved outer wing and rotate normals with it.
             float f = max(a.p.x - 1.45, 0);
             float s, c;
@@ -81,6 +88,12 @@ Shader "Orbit/PredatorSkin"
             a.p.xy = float2(1.45, 0) + mul(float2x2(c, -s, s, c), a.p.xy - float2(1.45, 0));
             sincos(_Camber * f * .78, s, c);
             a.n.xy = mul(float2x2(c, -s, s, c), a.n.xy);
+            float keel = dot(float4(a.p,1),_Keel) - .086;
+            float soft = sqrt(keel*keel+.012);
+            float3 gradient = _Keel.xyz/max(1.e-5,dot(_Keel.xyz,_Keel.xyz));
+            a.p += gradient*.5*(soft-keel);
+            float slope = max(.08, .5+.5*keel/soft);
+            a.n = normalize(a.n + gradient*(rcp(slope)-1)*dot(a.n,_Keel.xyz));
         }
         if (abs(a.uv.z - 6) < .1)
         {
@@ -93,6 +106,8 @@ Shader "Orbit/PredatorSkin"
         }
         if (abs(a.uv.z - 7) < .1)
             a.p.z += sin(_Breath * 4.3 + a.p.y * 9 + a.p.x * 5) * .047 * a.uv.w;
+        return float4(0,0,0,1);
+        #endif
     }
     void dissolve(float3 p)
     {
@@ -115,9 +130,10 @@ Shader "Orbit/PredatorSkin"
                 "LightMode" = "UniversalForward"
             }
             HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile_local _ WF_SKIN
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 3.5
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
@@ -133,15 +149,27 @@ Shader "Orbit/PredatorSkin"
                 float3 n : TEXCOORD2;
                 float4 uv : TEXCOORD3;
                 half4 c : COLOR;
+                #if defined(WF_SKIN)
+                    float4 rotation : TEXCOORD4;
+                    half2 compression : TEXCOORD5;
+                #endif
             };
             V vert(A a)
             {
-                pose(a);
                 V o;
                 o.local = a.p;
+                #if defined(WF_SKIN)
+                    o.n = a.n;
+                    o.rotation = pose(a);
+                    float3 strain = _Effort[(uint)round(a.offset.x)].xyz;
+                    o.compression = half2(saturate(abs(a.offset.z)*29) * (strain.y+.53),
+                                        saturate(a.offset.y*24)*strain.x);
+                #else
+                    pose(a);
+                    o.n = a.n;
+                #endif
                 o.world = TransformObjectToWorld(a.p);
                 o.p = TransformWorldToHClip(o.world);
-                o.n = a.n;
                 o.uv = a.uv;
                 o.c = a.c;
                 return o;
@@ -195,10 +223,23 @@ Shader "Orbit/PredatorSkin"
                 float rings = sin(i.uv.y * 179 + sin(i.uv.x * 31) * 1.5 + etch.a * 5);
                 float streak = sin(i.uv.x * 289 + sin(i.uv.y * 15) * .75 + etch.a * 2);
                 float relief = hide ? .56 : wet ? .106 : keratin ? .309 : .491;
-                float3 n = TransformObjectToWorldNormal(normalize(N + bumps * relief));
+                float3 mapped = normalize(N + bumps * relief);
+                #if defined(WF_SKIN)
+                    // Sample in bind space before rotating the detail normal. Avoid
+                    // swimming scales as the wrist pivots or the foreleg retracts.
+                    mapped = MoveAxis(normalize(i.rotation),mapped);
+                #endif
+                float3 n = TransformObjectToWorldNormal(mapped);
                 float3 color = i.c.rgb * _Morph.rgb;
                 float mottling = sin(dot(i.local, float3(11, 14, 21)) + 4 * h.a + _Brood * 11);
                 color *= .69 + .36 * wear + .127 * mottling;
+                #if defined(WF_SKIN)
+                // The moving crease mask fades back out on the extended side.
+                float groove = dot(i.local,float3(17,106,-24))+h.a*4;
+                float lined = .5+.5*sin(groove);
+                float wrinkles=i.compression.x*smoothstep(.63,.99,lined)*(1-smoothstep(.9,2.9,fwidth(groove)));
+                color*=1.-.24*wrinkles+.095*i.compression.y;
+                #endif
                 if (keratin)
                     color *= .948 + .07 * rings + .086 * streak;
                 if (layer == 1 || keratin)
@@ -270,6 +311,8 @@ Shader "Orbit/PredatorSkin"
             ColorMask 0
             ZWrite On
             HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile_local _ WF_SKIN
             #pragma vertex vert
             #pragma fragment frag
             struct V
@@ -279,10 +322,10 @@ Shader "Orbit/PredatorSkin"
             };
             V vert(A a)
             {
-                pose(a);
                 V o;
-                o.p = TransformObjectToHClip(a.p);
                 o.local = a.p;
+                pose(a);
+                o.p = TransformObjectToHClip(a.p);
                 return o;
             }
             half4 frag(V i) : SV_Target
@@ -302,6 +345,8 @@ Shader "Orbit/PredatorSkin"
             ZWrite On
             ColorMask 0
             HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile_local _ WF_SKIN
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
@@ -313,11 +358,11 @@ Shader "Orbit/PredatorSkin"
             };
             V vert(A a)
             {
-                pose(a);
                 V o;
+                o.local = a.p;
+                pose(a);
                 o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(
                     TransformObjectToWorld(a.p), TransformObjectToWorldNormal(a.n), _LightDirection)));
-                o.local = a.p;
                 return o;
             }
             half4 frag(V i) : SV_Target

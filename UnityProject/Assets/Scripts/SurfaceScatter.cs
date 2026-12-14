@@ -147,6 +147,11 @@ public sealed class SurfaceScatter : MonoBehaviour
     {
         positions.Clear();
         radii.Clear();
+        if (game.ArenaBattle)
+        {
+            BuildVisible();
+            return;
+        }
         Vector3[] normals =
         {
             Vector3.right,
@@ -192,15 +197,6 @@ public sealed class SurfaceScatter : MonoBehaviour
                 )
                     continue;
                 float r = .8f + (float)rng.NextDouble() * 3.6f;
-                // The basin supplies its own breakable formations over the
-                // archive. Reserve the floor and escarpments out to the outer ridge.
-                if (
-                    game.ArenaBattle
-                    && planet.storySite != null
-                    && (d * ((float)planet.body.radius + h) - planet.storySite.Center).sqrMagnitude
-                        < (129 + r) * (129 + r)
-                )
-                    continue;
                 var operations = expedition.GetComponent<SurfaceOperations>();
                 if (
                     operations != null
@@ -286,14 +282,15 @@ public sealed class SurfaceScatter : MonoBehaviour
             return;
         }
         Vector3 dir = (p - nearest.body.P).normalized;
-        string next =
-            nearest.key
-            + "/"
-            + Mathf.FloorToInt(dir.x * (float)nearest.body.radius / 15)
-            + "/"
-            + Mathf.FloorToInt(dir.y * (float)nearest.body.radius / 15)
-            + "/"
-            + Mathf.FloorToInt(dir.z * (float)nearest.body.radius / 15);
+        string next = game.ArenaBattle
+            ? "basin"
+            : nearest.key
+                + "/"
+                + Mathf.FloorToInt(dir.x * (float)nearest.body.radius / 15)
+                + "/"
+                + Mathf.FloorToInt(dir.y * (float)nearest.body.radius / 15)
+                + "/"
+                + Mathf.FloorToInt(dir.z * (float)nearest.body.radius / 15);
         if (next != cell || nearest != planet || field == null)
         {
             planet = nearest;

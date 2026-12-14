@@ -121,18 +121,44 @@ internal sealed partial class RiftBasin : IDisposable
         indices.Add(d);
     }
 
+    const int Cells = 142;
+    const float Spacing = .56f;
+    readonly float[] floorHeights = new float[(Cells + 1) * (Cells + 1)];
+
+    // Same diagonal split as Floor. Fragments hit the actual visible triangles
+    // without repeating the planet noise evaluation on every physics substep.
+    float SupportHeight(Vector3 local)
+    {
+        float x = local.x / Spacing + Cells / 2,
+            z = local.z / Spacing + Cells / 2;
+        if (x < 0 || z < 0 || x >= Cells || z >= Cells)
+            return Height(local);
+        int ix = (int)x,
+            iz = (int)z;
+        x -= ix;
+        z -= iz;
+        int k = iz * (Cells + 1) + ix;
+        float a = floorHeights[k],
+            b = floorHeights[k + 1],
+            c = floorHeights[k + Cells + 1],
+            d = floorHeights[k + Cells + 2];
+        return x <= z ? a + (d - c) * x + (c - a) * z : a + (b - a) * x + (d - b) * z;
+    }
+
     void Floor()
     {
-        const int span = 142;
+        const int span = Cells;
         for (int z = 0; z <= span; z++)
         for (int x = 0; x <= span; x++)
         {
-            var point = V((x - span / 2) * .56f, 0, (z - span / 2) * .56f);
+            var point = V((x - span / 2) * Spacing, 0, (z - span / 2) * Spacing);
             point.y = Height(point) + .068f;
+            floorHeights[z * (span + 1) + x] = point.y;
             int i = Add(point, 0, Range(.78f, 1.27f));
             if (x * z != 0)
                 Quad(i - span - 2, i - 1, i, i - span - 1);
         }
+        CloseRim();
         // Long faults fork as they descend from each impact ridge.
         for (int j = 0; j < (region == 1 ? 13 : 0); j++)
         {
@@ -149,6 +175,41 @@ internal sealed partial class RiftBasin : IDisposable
                 Add(p - side * w, 3, Range(.09f, .64f));
                 if (k > 0)
                     Quad(index - 2, index - 1, index + 1, index);
+            }
+        }
+    }
+
+    // Continue each edge into the inner wall of the distant mountain ring.
+    // Reuse the exact floor vertices so the reveal survives a high dive camera.
+    void CloseRim()
+    {
+        const int stride = Cells + 1;
+        for (int side = 0; side < 4; side++)
+        {
+            for (int j = 0; j <= Cells; j++)
+            {
+                int source = side switch
+                {
+                    0 => j,
+                    1 => j * stride + Cells,
+                    2 => stride * stride - 1 - j,
+                    _ => (Cells - j) * stride,
+                };
+                Vector3 edge = positions[source];
+                var ray = new Vector3(edge.x, 0, edge.z).normalized;
+                for (int row = 0; row <= 6; row++)
+                {
+                    float t = row / 6f;
+                    var p = edge + ray * t * 14;
+                    p.y =
+                        Mathf.Lerp(edge.y, -29, t * t)
+                        + Mathf.Sin(t * Mathf.PI)
+                            * Mathf.PerlinNoise(p.z * .34f, p.x * .34f)
+                            * 3.1f;
+                    int index = Add(p, 1, .76f);
+                    if (j > 0 && row > 0)
+                        Quad(index - 8, index - 1, index, index - 7);
+                }
             }
         }
     }
@@ -353,7 +414,7 @@ internal sealed partial class RiftBasin : IDisposable
             {
                 for (int k = 0; k < 2; k++)
                 {
-                    var trunk = radial * Range(35, 45) + side * Range(-7, 7);
+                    var trunk = radial * Range(32, 38) + side * Range(-7, 7);
                     trunk.y = Height(trunk) - 1.17f;
                     MarshTree(trunk, Range(9, 24));
                 }
@@ -447,6 +508,8 @@ internal sealed partial class RiftBasin : IDisposable
             Object.Destroy(clouds);
         if (scar)
             Object.Destroy(scar);
+        if (fragments)
+            Object.Destroy(fragments);
         if (fracture)
             Object.Destroy(fracture);
         if (debris)

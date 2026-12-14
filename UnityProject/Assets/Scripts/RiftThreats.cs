@@ -13,6 +13,12 @@ public sealed partial class DefenseGame
         fieldFX = null;
         courier?.Dispose();
         courier = null;
+        if (outsideFarPlane > 0 && cam)
+            cam.farClipPlane = outsideFarPlane;
+        outsideFarPlane = 0;
+        if (terrainBelowBasin)
+            terrainBelowBasin.CoverWithBasin(false);
+        terrainBelowBasin = null;
         basin?.Dispose();
         basin = null;
     }

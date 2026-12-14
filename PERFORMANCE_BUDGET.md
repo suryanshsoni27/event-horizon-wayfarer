@@ -1,5 +1,34 @@
 # Performance budget
 
+## Creature motion · v0.29
+
+Two passes per build on the same Apple M4, windowed 1920 × 1080 Metal player, Ultra, full scale, uncapped. Five older players were temporarily suspended and resumed for each run. The three openings used the same simulated controller timeline, no recording, and a 1.5 second warmup per encounter. They span flight, first impact, recovery and a short sidestep. The samples are end-of-frame wall intervals. They can arrive in bursts and do not measure display cadence.
+
+| Encounter | Build | Median ms | P95 ms | P99 ms | 1% low FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Briarwing | 0.28 | 3.22 / 3.27 | 40.10 / 39.46 | 52.59 / 50.49 | 18.76 / 19.32 |
+| Briarwing | 0.29 | 2.38 / 2.38 | 30.51 / 31.63 | 37.16 / 38.23 | 25.74 / 24.28 |
+| Caldera Rex | 0.28 | 3.43 / 3.50 | 42.42 / 39.60 | 52.83 / 47.75 | 17.71 / 18.84 |
+| Caldera Rex | 0.29 | 3.00 / 2.95 | 34.13 / 32.98 | 42.89 / 43.02 | 21.62 / 21.54 |
+| Veilfrost | 0.28 | 2.75 / 2.65 | 31.19 / 29.95 | 36.95 / 36.25 | 24.65 / 25.39 |
+| Veilfrost | 0.29 | 2.22 / 2.29 | 28.55 / 26.91 | 35.72 / 34.19 | 26.45 / 26.62 |
+
+Each cell lists the first and second run. All six P95 comparisons improved. Caldera Rex still exceeded 33.33 ms at P95 once, and every P99 exceeded that budget. This does not establish sustained 30 or 60 FPS. The fixed 24 Hz videos are separate.
+
+[0.28 run 1](docs/validation/motion/prior-1.csv) · [0.28 run 2](docs/validation/motion/prior-2.csv) · [0.29 run 1](docs/validation/motion/current-1.csv) · [0.29 run 2](docs/validation/motion/current-2.csv) · [Method](tools/predators/README.md)
+
+### Separate v0.29 profiler pass
+
+| Encounter | CPU ms | Draw calls | SetPass calls | Triangles | Shadow casters |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Briarwing | 7.73 | 192.8 | 84.1 | 2,283,544 | 77.7 |
+| Caldera Rex | 8.96 | 220.0 | 94.8 | 1,543,422 | 93.6 |
+| Veilfrost | 6.99 | 200.9 | 90.8 | 1,292,439 | 83.7 |
+
+The table reports per-frame means from a separate pass with counters enabled. GPU duration, GC allocations, batch count and render thread time were unavailable. [Counter totals](docs/validation/motion/report.json) · [Instrumented intervals](docs/validation/motion/instrumented.csv)
+
+The twelve WFS1 resources add 17,767,445 bytes before app packaging. One body renderer replaces the torso plus three pieces per leg. Its new geometry can increase near triangle count. Later impacts reuse the immutable fragment mesh with one rotation and translation per piece. The enclosed arena suspends overlapping planetary detail and restores it on departure.
+
 ## Aftershock · v0.28
 
 A separate run on the Apple M4 used the windowed 1920 × 1080 Metal player at Ultra, full render scale, with the frame cap and capture disabled. Five older game instances were still open. Each timed sequence covers the opening flight, strike and recovery with movement after 5.3 simulated seconds. Sampling skips the first 1.5 simulated seconds.

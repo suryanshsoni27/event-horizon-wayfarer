@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Creature motion · v0.29
+
+Twelve new compressed WFS1 resources contain the connected skin and armor at two detail levels. Their source lives in `tools/predators/fascia.py`. The medical pickup uses two shared procedural meshes. Remaining high-value artist work includes species-specific shoulder folds, compression around the paw pads, membrane contact correctives, close-up material variation and bespoke keyframed transitions.
+
 ## Aftershock · v0.28
 
 The original WFB2 meshes remain in use. New breakable branches, sandstone and ice sections, terrain marks and airborne dust are procedural. First specialist priority is a continuous shoulder, elbow, wrist and paw skin with artist-authored corrective shapes. Next come separate membrane fold corrections for the three dragon silhouettes, terrain contact animations, textured splinter interiors and recorded creature performances.

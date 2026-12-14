@@ -311,7 +311,9 @@ public sealed class SurfaceScenery : MonoBehaviour
             return;
         Vector3 focus = ground.OnFoot ? ground.Focus : Camera.main.transform.position;
         var p = ground.Nearest(focus);
-        if (p == null || p.root == null || ground.Alt(focus) > 150)
+        // The authored basin already covers its entire visible floor and
+        // horizon. Planetary trunks and rock scans sit on a different surface.
+        if (game.ArenaBattle || p == null || p.root == null || ground.Alt(focus) > 150)
         {
             if (stream != null)
                 CancelStream();
@@ -443,14 +445,6 @@ public sealed class SurfaceScenery : MonoBehaviour
                     if (h < 2.5f)
                         continue;
                     Vector3 pos = n * ((float)p.body.radius + h - .18f);
-                    // Locally generated mesas and tree trunks must not intersect
-                    // the authored hunt floor or its moving camera corridor.
-                    if (
-                        game.ArenaBattle
-                        && p.storySite != null
-                        && (pos - p.storySite.Center).sqrMagnitude < 41 * 41
-                    )
-                        continue;
                     if (
                         operations != null
                         && operations.ReservedApproach(
@@ -535,7 +529,7 @@ public sealed class SurfaceScenery : MonoBehaviour
                     contacts,
                     radii,
                     target.landmarks < 19,
-                    !game.ArenaBattle
+                    true
                 );
                 target.landmarks++;
                 continue;

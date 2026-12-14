@@ -1,5 +1,11 @@
 # Development roadmap
 
+## After v0.29
+
+1. Run an extended controller session on the seventh roost and two later mixed packs. Review slope contact, occlusion, lock switching and long stalls.
+2. Author asymmetric shoulder and membrane correctives at the limits of each species' range. Check close-up silhouette and jaw contact through a stagger.
+3. Profile first-use decompression and skin upload separately from sustained combat. Budget preloading against memory on the M4.
+
 ## Next combat milestone
 
 1. Replace the segmented shoulder and wrist transitions on Glacier Titan with a continuous skinned forequarter and two corrective poses. Recheck Twin Fall from front, flank and below.

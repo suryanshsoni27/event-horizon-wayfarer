@@ -4,11 +4,7 @@ import numpy as np
 from sculpt import Clay, Part, SKIN, SHELL, HORN, ENAMEL, FIN, GEM, arr, sin, cos, PI, grid, clamp
 
 
-def body(s):
-    out = Part()
-    w = (0.836 if s.dune else 0.67 if s.ice else 0.631) * (1.14 if s.large else 1)
-    h = (0.421 if s.dune else 0.627 if s.ice else 0.478) * (1.13 if s.large else 1)
-    clay = Clay((-1.15, -1, -1.62), (1.15, 1.13, 1.17), 0.023 if s.large else 0.033)
+def trunk(clay, w, h):
     clay.mass((0, 0.025, -0.341), (w, h, 1.121), 0.051, power=2.21)
     clay.mass((0.257, 0.02, 0.364), (w * 0.62, h * 0.91, 0.511), 0.17, pitch=-0.127)
     clay.mass((0, 0.026, 0.624), (0.448, 0.371, 0.415), 0.113)
@@ -23,6 +19,14 @@ def body(s):
     # Ventral folds flow back towards the pelvis.
     x, y, z = clay.x, clay.y, clay.z
     clay.d += 0.0067 * cos(48 * z + 12 * x + 6 * y) * clamp(-3 * y)
+
+
+def body(s):
+    out = Part()
+    w = (0.836 if s.dune else 0.67 if s.ice else 0.631) * (1.14 if s.large else 1)
+    h = (0.421 if s.dune else 0.627 if s.ice else 0.478) * (1.13 if s.large else 1)
+    clay = Clay((-1.15, -1, -1.62), (1.15, 1.13, 1.17), 0.023 if s.large else 0.033)
+    trunk(clay, w, h)
 
     def paint(x, y, z):
         pattern = 0.762 + 0.179 * sin(z * 16 + 3 * sin(y * 13) + x * 5)

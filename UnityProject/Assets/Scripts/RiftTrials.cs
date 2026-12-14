@@ -61,6 +61,8 @@ public sealed partial class DefenseGame
 
     Trial rift;
     RiftBasin basin;
+    float outsideFarPlane;
+    PlanetTerrainLOD terrainBelowBasin;
     RiftCourier courier;
     bool InTrial => rift != null;
     internal bool RealmBattle => rift != null && rift.realm > 0;
@@ -178,14 +180,18 @@ public sealed partial class DefenseGame
             t.forward = site.Forward;
             t.center = storyStation.World(new Vector2(0, -5), 1.15f);
             MoveSurveyCrew(storyStation.World(new Vector2(0, -13), 1.15f));
-            // Finish the near terrain before the first playable frame. Otherwise
-            // the old coarse patch briefly covers boots on steep Brindle slopes.
-            surface.Planet.lod?.RefineAt(expedition.Focus, 24);
             surface.PrepareHunt();
             storyStation.Root.gameObject.SetActive(false);
             foreach (var buddy in expedition.Companions)
                 buddy.gameObject.SetActive(false);
             basin = new RiftBasin(site, surface.Planet.body.P, t.round, t.realm);
+            // The closed sky is 154 metres from the basin origin. Allow room
+            // for bounds, the longest camera boom and a moving pilot.
+            terrainBelowBasin = surface.Planet.lod;
+            if (terrainBelowBasin)
+                terrainBelowBasin.CoverWithBasin(true);
+            outsideFarPlane = cam.farClipPlane;
+            cam.farClipPlane = Mathf.Min(outsideFarPlane, 238);
             SpawnWave(t);
             t.name = port.name;
             t.title =

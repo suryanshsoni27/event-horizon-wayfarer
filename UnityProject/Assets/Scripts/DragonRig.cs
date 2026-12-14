@@ -63,6 +63,19 @@ public sealed partial class SurfaceArt
         internal float BillReach => skull.localPosition.z + snout * skull.localScale.z;
         public Vector3 Mouth => skull.TransformPoint(new Vector3(0, -.14f, snout));
 
+        static readonly int Keel = Shader.PropertyToID("_Keel");
+
+        // The wings have mirrored attachment transforms. Express each animal's
+        // midline in the corresponding mesh coordinates after banking and flare.
+        Vector4 KeelPlane(int wing)
+        {
+            Transform hinge = wings[wing];
+            float sign = wing == 0 ? -1 : 1;
+            Vector3 row = Quaternion.Inverse(hinge.localRotation) * Vector3.right;
+            row = Vector3.Scale(row, hinge.localScale);
+            return new Vector4(row.x, row.y * sign, row.z * sign, hinge.localPosition.x * sign);
+        }
+
         void Soar(float time, float windup, float strike, float collapse)
         {
             bool frost = species.biome == SurfaceEcology.Biome.Frozen;
@@ -83,8 +96,12 @@ public sealed partial class SurfaceArt
             float air = flight * (1 - collapse);
             float since = Mathf.Clamp01((time - landTime) / .81f);
             float compress = Mathf.Sin(since * Mathf.PI) * (1 - since) * 1.73f;
-            float dihedral = Mathf.Lerp(54, 13 + lift * 31, air) + tuck * 22 + compress * 11;
-            float fold = Mathf.Lerp(72, 8 + Mathf.Cos(stroke) * 7 + tuck * 33, air);
+            float dihedral =
+                Mathf.Lerp(sand ? 39 : 47, 13 + lift * 31, air)
+                + tuck * Mathf.Lerp(7, 19, air)
+                + compress * 6;
+            float fold = Mathf.Lerp(sand ? 46 : 50, 8 + Mathf.Cos(stroke) * 7 + tuck * 25, air);
+            block.SetFloat("_Tuck", .48f * (1 - air) + .16f * tuck);
             for (int j = 0; j < 2; j++)
             {
                 float side = j == 0 ? -1 : 1;

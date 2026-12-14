@@ -107,8 +107,15 @@ public sealed partial class DefenseGame
         checks["all_fly"] = air;
         checks["camera_ground_clearance"] = floor;
         checks["stagger_lands"] = interrupt;
+        var covered = terrainBelowBasin;
+        bool inside = covered && covered.BasinCoversTerrain && cam.farClipPlane <= 238;
         if (InTrial)
             LeaveTrial();
+        checks["terrain_return"] =
+            inside
+            && !covered.BasinCoversTerrain
+            && terrainBelowBasin == null
+            && cam.farClipPlane > 238;
         StageEcology(0, "S6P0");
         var resident = surface.Current.foes.Find(f => f.kind == 2 && !f.dead);
         for (int i = 0; i < 174; i++)
@@ -144,6 +151,9 @@ public sealed partial class DefenseGame
         var samples = new double[8192];
         var clock = new float[8192];
         var impulses = new int[8192];
+        bool captureCounters =
+            Array.IndexOf(Environment.GetCommandLineArgs(), "--hunt-counters") >= 0;
+        var timing = new FrameTiming[1];
         var text = new System.Text.StringBuilder("realm,seconds,wall_ms,impacts\n");
         bool valid = true;
         for (int j = 1; j <= 3; j++)
@@ -156,6 +166,11 @@ public sealed partial class DefenseGame
                 break;
             }
             var boss = rift.mark;
+            using var counters = captureCounters ? new GlassCounters() : null;
+            double gpu = 0,
+                cpu = 0;
+            int gpuCount = 0,
+                cpuCount = 0;
             int n = 0;
             yield return eof;
             double prev = Time.realtimeSinceStartupAsDouble,
@@ -166,9 +181,28 @@ public sealed partial class DefenseGame
                 if (rift.age > 5.3f)
                     input.leftStick = new Vector2(.63f, -.36f);
                 InputSystem.QueueStateEvent(pad, input);
+                if (captureCounters)
+                    FrameTimingManager.CaptureFrameTimings();
                 yield return null;
                 yield return eof;
                 double now = Time.realtimeSinceStartupAsDouble;
+                if (captureCounters && rift.age >= 1.5f)
+                {
+                    counters.Sample();
+                    if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
+                    {
+                        if (timing[0].gpuFrameTime > 0)
+                        {
+                            gpu += timing[0].gpuFrameTime;
+                            gpuCount++;
+                        }
+                        if (timing[0].cpuFrameTime > 0)
+                        {
+                            cpu += timing[0].cpuFrameTime;
+                            cpuCount++;
+                        }
+                    }
+                }
                 samples[n] = 1000 * (now - prev);
                 clock[n] = rift.age;
                 impulses[n++] = basin.Impacts;
@@ -182,6 +216,15 @@ public sealed partial class DefenseGame
             Debug.Log(
                 $"HUNT_PROFILE realm={j} width={Screen.width} height={Screen.height} scale={preferences.PresentationScale} preset={preferences.DisplayPreset} seconds={rift.age} samples={n} released={boss.cast.releases} broken={basin.Broken} impacts={basin.Impacts}"
             );
+            if (captureCounters)
+            {
+                counters.Save(Path.Combine(EvidenceDir(), "render-" + j + ".csv"));
+                Debug.Log(
+                    FormattableString.Invariant(
+                        $"HUNT_TIMINGS realm={j} cpuSamples={cpuCount} cpuTotal={cpu:F3} gpuSamples={gpuCount} gpuTotal={gpu:F3}"
+                    )
+                );
+            }
             valid &= n > 10 && boss.cast.releases > 0 && basin.Impacts > 0;
             for (int i = 0; i < n; i++)
                 text.AppendLine(
@@ -285,6 +328,8 @@ public sealed partial class DefenseGame
             Vector3[] first = null;
             var start = dragon.view.wings[0].localRotation;
             bool bound = false;
+            float settle = 0,
+                curl = 0;
             Debug.Log($"REALM_START {level} {t.name} frame={atlasFrame}");
             for (int i = 0; i < 1800 && !t.finished; i++)
             {
@@ -313,6 +358,8 @@ public sealed partial class DefenseGame
                 if (dragon.view != null && !dragon.dead)
                 {
                     load = Mathf.Max(load, dragon.view.MaxFlex);
+                    settle = Mathf.Max(settle, dragon.view.PeakSettle);
+                    curl = Mathf.Max(curl, dragon.view.PeakCurl);
                     if (!bound && load > .29f)
                         bound = dragon.view.CheckBindings();
                     flinch = Mathf.Max(flinch, dragon.view.Responses);
@@ -355,6 +402,8 @@ public sealed partial class DefenseGame
             Debug.Log(
                 $"REALM_END {level} {t.name} peak={peak} stroke={spread} dives={dragon.dragon.dives} landed={landed} hp={health} clear={t.victory}"
             );
+            checks["air_articulation_" + level] = curl > 8 && settle > .09f;
+            Debug.Log($"AIR_SETTLE {level} curl={curl} settle={settle} rebound={basin.Rebound}");
             checks["air_muscles_" + level] = bound;
             checks["air_load_" + level] = load > .29f && flinch > 0;
             checks["air_fracture_" + level] =
@@ -388,6 +437,7 @@ public sealed partial class DefenseGame
         }
         if (RealmBattle && rift.finished)
             RescueButton(pad, GamepadButton.East);
+        checks["camera_restored"] = outsideFarPlane == 0 && cam.farClipPlane > 238;
         checks["return_home"] = !InTrial && voyagerPanel == VoyagerPanel.Home;
         checks["record_isolation"] =
             saved == PlayerPrefs.GetInt(DragonRecord, 0)

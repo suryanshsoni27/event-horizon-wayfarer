@@ -26,48 +26,36 @@ public sealed partial class SurfaceArt
         {
             tissue = new int[renderers.Count];
             tension = new float[hips.Count];
+            PrepareGait();
             for (int j = 0; j < renderers.Count; j++)
             {
                 var node = renderers[j].transform.parent;
                 if (node == torso)
                     tissue[j] = -1;
+                if (wings != null && node == wings[0])
+                    tissue[j] = -3;
+                if (wings != null && node == wings[1])
+                    tissue[j] = -4;
                 if (node == skull || node == jaw)
                     tissue[j] = -2;
-                for (int i = 0; i < hips.Count; i++)
-                {
-                    if (node == hips[i])
-                        tissue[j] = 1 + 2 * i;
-                    if (node == knees[i])
-                        tissue[j] = 2 + 2 * i;
-                }
             }
         }
 
         // QA samples the values on the actual renderer after posing.
         internal bool CheckBindings()
         {
-            bool jawLoad = false,
-                ribs = false,
-                thigh = false,
-                shin = false;
+            if (skin == null || !skin.CheckBindings())
+                return false;
             var data = new MaterialPropertyBlock();
             foreach (var r in renderers)
             {
+                if (r.transform.parent != jaw)
+                    continue;
                 r.GetPropertyBlock(data);
-                Vector4 flex = data.GetVector(FlexId);
-                if (flex.x == 3)
-                    jawLoad = true;
-                if (flex.x == 2)
-                    ribs = true;
-                if (flex.x == 1 && flex.y > .05f)
-                {
-                    if (flex.w > 0)
-                        thigh = true;
-                    else
-                        shin = true;
-                }
+                if (data.GetVector(FlexId).x == 3)
+                    return true;
             }
-            return jawLoad && ribs && thigh && shin;
+            return false;
         }
 
         internal void Flinch(float strength, bool weak)
@@ -97,13 +85,15 @@ public sealed partial class SurfaceArt
             }
             lastFront = root.forward;
             var alive = 1 - collapse;
-            float stress = cast?.Emphasis ?? brace;
+            Choreography(dt, dead);
             breath =
                 (.5f + .5f * Mathf.Sin(time * (kind == 2 ? 1.9f : 3.47f) + instinct * 5.8f))
                 * alive;
             float shrug = (hurt * .32f + reaction) * alive;
             var rib = torso.localPosition;
             rib.z -= shrug * .137f;
+            rib.y -= impactWeight * .131f;
+            rib.z += impactWeight * .079f;
             float pitch = -shrug * 7,
                 yawOffset = shrug * recoilSide * 9,
                 roll = -turn * 4;
@@ -112,10 +102,9 @@ public sealed partial class SurfaceArt
             liftL = liftR = sweep = rootLean = 0;
             if (cast != null && !dead)
             {
-                float wind = cast.Windup;
                 float recovery = cast.Follow;
-                float load = Ramp(.03f, .71f, wind) * (1 - Ramp(.71f, 1, wind));
-                float push = cast.armed ? Ramp(.69f, 1, wind) : 1 - Ramp(0, .47f, recovery);
+                float load = loadPulse,
+                    push = pushPulse;
                 float settle = Mathf.Sin(Mathf.PI * recovery) * (1 - recovery);
                 float hand = cast.hand;
                 switch (cast.move)
@@ -241,23 +230,18 @@ public sealed partial class SurfaceArt
                 load,
                 1 - Mathf.Exp(-dt * (load > tension[i] ? 19 : 8))
             );
+            skin.Load(i, tension[i], bend, contact, air + flight, dt, dead);
+            PeakCurl = Mathf.Max(PeakCurl, Mathf.Abs(skin.curl[i]));
             MaxFlex = Mathf.Max(MaxFlex, tension[i]);
         }
 
         Vector4 Tension(int part)
         {
-            if (part == 0)
+            if (part == 0 || part <= -3)
                 return Vector4.zero;
             if (part == -2)
                 return new Vector4(3, brace * .61f + recoil * .33f, breath, reaction);
-            if (part == -1)
-                return new Vector4(2, cast?.Emphasis ?? brace, breath, turn);
-            return new Vector4(
-                1,
-                tension[(part - 1) / 2],
-                part % 2 == 1 ? .72f : .83f,
-                part % 2 == 1 ? 1 : -1
-            );
+            return new Vector4(2, cast?.Emphasis ?? brace, breath, turn);
         }
     }
 }
