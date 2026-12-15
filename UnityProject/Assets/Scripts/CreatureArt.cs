@@ -72,27 +72,20 @@ public sealed partial class SurfaceArt
             GrowFins(view);
         if (dragon)
             GrowWings(view);
-        int pairs =
-            glider ? 0
-            : dragon ? 2
-            : desert ? (kind == 0 ? 4 : 3)
-            : ice ? 2
-            : kind == 0 ? 2
-            : 3;
-        for (int j = 0; j < pairs; j++)
-        for (int side = -1; side <= 1; side += 2)
+        // Scanned rest sockets and soles are the same pivots used by the Blender weights.
+        int limbs = view.skin?.Count ?? 0;
+        for (int i = 0; i < limbs; i++)
         {
-            float z = Mathf.Lerp(.62f, -.76f, j / (float)(pairs - 1)),
-                width = desert ? .67f
-                : ice ? .54f
-                : .53f;
-            var hip = JointMotion.Joint("Leg hip / IK", view.root, new Vector3(side * width, 0, z));
-            var knee = JointMotion.Joint("Leg knee / IK", hip, Vector3.down * .72f);
-            var foot = JointMotion.Joint("Ground planted talons", knee, Vector3.down * .83f);
+            var rig = view.skin.rig;
+            var bones = rig.limbs[i];
+            int j = i * 4 + 1;
+            var hip = JointMotion.Joint("Leg hip / IK", view.root, rig.pivot[j]);
+            var knee = JointMotion.Joint("Leg knee / IK", hip, Vector3.down * bones.upper);
+            var foot = JointMotion.Joint("Ground planted talons", knee, Vector3.down * bones.lower);
             view.hips.Add(hip);
             view.knees.Add(knee);
             view.feet.Add(foot);
-            view.homes.Add(new Vector3(side * (desert ? 1.3f : 1.07f), -1.08f, z + .12f));
+            view.homes.Add(rig.pivot[j + 2]);
             view.plants.Add(Vector3.zero);
             view.planted.Add(false);
         }
@@ -127,10 +120,6 @@ public sealed partial class SurfaceArt
                 view.pincers.Add(p);
             }
 
-        if (view.skin != null && view.skin.Count != view.hips.Count)
-            throw new System.IO.InvalidDataException(
-                "Mismatched articulated limbs on " + species.name
-            );
         if (!glider && !dragon)
             AddHinges(view);
         view.DetailCache(distant);

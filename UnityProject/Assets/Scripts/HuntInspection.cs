@@ -35,10 +35,10 @@ public sealed partial class DefenseGame
         ApplyPreferences();
         Time.captureDeltaTime = 1f / AtlasRate;
         var wait = new WaitForEndOfFrame();
-        var rest = new Vector4[33];
+        var rest = new Vector4[SurfaceArt.PredatorRig.Capacity];
         for (int i = 0; i < rest.Length; i++)
             rest[i].w = 1;
-        var zero = new Vector4[33];
+        var zero = new Vector4[SurfaceArt.PredatorRig.Capacity];
         for (int level = 0; level < 6; level++)
         {
             bool sky = level >= 3;
@@ -92,16 +92,32 @@ public sealed partial class DefenseGame
             skin.surface.GetPropertyBlock(neutral);
             neutral.SetVectorArray("_JointReal", rest);
             neutral.SetVectorArray("_JointDual", zero);
-            var still = new Texture2D[3];
+            var noPerformance = new MaterialPropertyBlock();
+            skin.surface.GetPropertyBlock(noPerformance);
+            var joints = noPerformance.GetVectorArray("_JointReal");
+            var offsets = noPerformance.GetVectorArray("_JointDual");
+            // Preserve the four-bone legs while neutralising only the Blender clip and shoulder glide.
+            for (int i = skin.rig.FirstMover; i < skin.rig.pivot.Length; i++)
+            {
+                joints[i] = rest[i];
+                offsets[i] = Vector4.zero;
+            }
+            noPerformance.SetVectorArray("_JointReal", joints);
+            noPerformance.SetVectorArray("_JointDual", offsets);
+            var still = new Texture2D[4];
             float savedTime = Time.timeScale;
             Time.timeScale = 0;
             // Two identical control frames measure any temporal rendering noise.
-            for (int j = -1; j < 3; j++)
+            for (int j = -1; j < still.Length; j++)
             {
                 yield return null;
                 cam.transform.SetPositionAndRotation(eye, look);
                 cam.fieldOfView = 47;
-                skin.surface.SetPropertyBlock(j == 2 ? neutral : original);
+                skin.surface.SetPropertyBlock(
+                    j == 3 ? noPerformance
+                    : j == 2 ? neutral
+                    : original
+                );
                 yield return wait;
                 if (j >= 0)
                     still[j] = ScreenCapture.CaptureScreenshotAsTexture();
@@ -111,6 +127,9 @@ public sealed partial class DefenseGame
             Time.timeScale = savedTime;
             int noise = ChangedPixels(still[0], still[1]),
                 change = ChangedPixels(still[1], still[2]);
+            int axial = ChangedPixels(still[1], still[3]);
+            tests["spine_" + level] =
+                axial > noise + Screen.width * Screen.height / 1600 && skin.rig.clip != null;
             tests["pixels_" + level] =
                 change > noise + Screen.width * Screen.height / 300
                 && matrix == q.localToWorldMatrix;
@@ -119,7 +138,7 @@ public sealed partial class DefenseGame
                 still[1].EncodeToJPG(96)
             );
             Debug.Log(
-                $"HUNT_SKIN {level} move={actor.cast.move} bones={skin.rig.pivot.Length} continuous={skin.rig.connected[0]} noise={noise} changed={change} stable={matrix == q.localToWorldMatrix}"
+                $"HUNT_SKIN {level} move={actor.cast.move} bones={skin.rig.pivot.Length} continuous={skin.rig.connected[0]} noise={noise} changed={change} axial={axial} stable={matrix == q.localToWorldMatrix}"
             );
             foreach (var frame in still)
                 Destroy(frame);

@@ -1,5 +1,7 @@
 # Next session
 
+Start with `Build/Wayfarer 0.31.0/Event Horizon.app`, the [Creature Atlas](docs/CREATURE_ATLAS.md) and [timings](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/visages-119d0c6`. Run `bodies.py --check` before editing the sources. Export changes with `--export-only`. Recheck the two creature inspections and compare close shots with the [saved player results](docs/validation/bodies/report.json). Next, measure individual claw clearance during mixed fights on steep terrain.
+
 Start with `Build/Wayfarer 0.30.0/Event Horizon.app`, [Primal Visages](docs/PRIMAL_VISAGES.md), [the validation report](docs/validation/visages/report.json) and [timing notes](PERFORMANCE_BUDGET.md). The recovery branch is `checkpoint/motion-b04914f`. Test the pilot sightline at multiple FOVs and capture a long mixed fight. The next art pass should separate the three shoulder and chest anatomies. Use `--export-only` when compiling artist edits from the Blender sources.
 
 Start with `Build/Wayfarer 0.29.0/Event Horizon.app`, the [creature motion comparison](docs/CREATURE_MOTION.md), [test report](docs/validation/motion/report.json) and [performance notes](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/aftershock-c962936`. Test a long mixed-pack encounter and profile the first skin decode. Recheck the shoulder views with `--voyager-qa --rig-check`. Keep the pose comparison and frame pacing runs separate.

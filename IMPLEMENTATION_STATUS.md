@@ -1,5 +1,9 @@
 # Implementation status
 
+## Creature Atlas · v0.31.0
+
+All 12 legged forms now use [Blender body sculpts](docs/CREATURE_ATLAS.md), articulated paws and joint lengths fitted to the species. Both mesh tiers and the authored torso curves load in the Apple Silicon standalone. The build passed 315 scripted checks across eight player suites, 14 Edit Mode tests and 1 Play Mode test. [Results](docs/validation/bodies/report.json) · [M4 timings](PERFORMANCE_BUDGET.md). Operator input was simulated. Endurance, physical controller and toe contact tests on extreme slopes are outstanding.
+
 ## Primal Visages · v0.30.0
 
 The Apple Silicon standalone integrates six [Blender portraits and nine props](docs/PRIMAL_VISAGES.md) in Rift Trials and Dragon Realms. The three arenas use the new shader and local particle field. The player passed 253 scripted checks in seven suites, plus 14 Edit Mode tests and one Play Mode test. [Recorded results](docs/validation/visages/report.json) · [Frame timing](PERFORMANCE_BUDGET.md). Physical controller testing, extended profiling and distinct full-body sculpts remain open.

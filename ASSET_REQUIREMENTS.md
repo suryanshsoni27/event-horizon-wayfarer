@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Creature assets · v0.31
+
+The [12 body files](ArtSource/Predators/Bodies) contain armatures, painted weights, a torso performance, shell parts and two mesh tiers. The head and flight references are for fitting only. Artist work still needed includes hand-shaped facial variants for the smaller species, individual claw contacts, production retopology around compressed shoulders and regional wear maps. The gliding sentries retain their fin meshes.
+
 ## Primal Visages · v0.30
 
 Four [Blender files](ArtSource/Predators) contain six ground and flight portraits and nine breakable designs. The [export tools](tools/predators/atelier) generate the runtime resources. Specialist work remains on creature-specific body topology, anatomical attachment of the wing roots, facial wrinkle and fur maps, physical grooming, and authored damage variants. The current mane uses mesh locks.

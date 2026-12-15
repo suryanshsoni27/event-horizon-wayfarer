@@ -396,6 +396,60 @@ Shader "Orbit/PredatorSkin"
                     sd.emission+=film*(.026+.148*sheen)*i.uv.w*(.6+.62*h.a);
                     sd.emission+=film*network*(.011+.071*_Flare);
                 }
+                #if defined(WF_SKIN)
+                if(layer==13 || layer==14)
+                {
+                    // Conforming belly and forearm shields. The seam bends with the
+                    // underlying joint. The weathered rim runs across the growth axis.
+                    float2 q=i.uv.xy;
+                    float shoulder=abs(2.*q.x-1.);
+                    float edge=q.y+.069*(h.a-.53)+.033*sin(32*q.x+11*i.local.z);
+                    float mid=1.-smoothstep(.018,.101,shoulder);
+                    float wear=smoothstep(.63,.862,edge)*(1.-smoothstep(.866,.983,edge));
+                    float divide=smoothstep(.036,.319,edge)*(1.-smoothstep(.826,1.,edge));
+                    float cut=abs(edge-.675);
+                    half seam=(1.-smoothstep(.006,.021+min(.064,fwidth(cut)),cut))*
+                               smoothstep(.064,.133,shoulder)*(1.-smoothstep(.73,.97,shoulder));
+                    half3 mineral=_Habitat.w>2.5 ? half3(.173,.708,1.16) : _Habitat.w>1.5 ?
+                        half3(1.71,.212,.029) : half3(.867,.196,.056);
+                    sd.albedo*=.54+.46*divide+.32*wear+.221*mid;
+                    sd.occlusion*=.68+.32*divide;
+                    sd.metallic=.127;
+                    sd.smoothness=.35+.226*wear;
+                    sd.emission=seam*mineral*(.187+1.17*_BodyLoad.y)*(.264+.86*h.a);
+                }
+                if(layer==9 || layer==10)
+                {
+                    float2 flow=i.uv.xy;
+                    float comb=flow.x*97.+4.*sin(5.*flow.y+i.local.x*7.)+2.45*h.a;
+                    float vein=(flow.y+.46*abs(flow.x-.5))*95.+5.3*h.b;
+                    float fibre=layer==10?comb:vein;
+                    float strand=sin(fibre)*(1.-smoothstep(1.3,3.2,fwidth(fibre)));
+                    half scatter=pow(saturate(dot(-v,_Habitat.xyz)),3.);
+                    half spine=1.-smoothstep(.007,.071,abs(flow.x-.5));
+                    sd.albedo*=.856+.198*strand+.15*spine;
+                    sd.smoothness=layer==10?.23+.11*strand:.47+.083*strand;
+                    sd.emission+=color*scatter*flow.y*.5;
+                }
+                if(layer==11)
+                {
+                    float fringe=saturate(1.-abs(dot(n,v)));
+                    half facet=smoothstep(.45,.93,etch.b+.16*etch.a);
+                    float seam=abs(h.a-.49+.082*sin(9*i.local.y+6*i.local.x));
+                    float fissure=(1.-smoothstep(.003,.077,seam))*smoothstep(.14,.74,i.uv.y);
+                    sd.albedo*=.44+.57*facet;
+                    sd.smoothness=.241+.346*facet;
+                    sd.metallic=.168;
+                    sd.emission+=color*(.102+.17*facet)*fringe*fringe;
+                    if (_Habitat.w>1.5 && _Habitat.w<2.5)
+                        sd.emission+=half3(1.573,.151,.021)*fissure*(.12+.89*_BodyLoad.y);
+                }
+                if(layer==12)
+                {
+                    half wave=.49+.31*sin(_BodyLoad.z*5.-i.local.z*11.+i.uv.y*4.);
+                    sd.emission=i.c.rgb*i.c.a*(.37+wave+1.98*_BodyLoad.y);
+                }
+                #endif
                 half4 col = UniversalFragmentPBR(input, sd);
                 // Cool sky edge and a warm bounce under the jaw keep the eye socket readable at night.
                 half rim = pow(1 - saturate(dot(n, v)), 3);

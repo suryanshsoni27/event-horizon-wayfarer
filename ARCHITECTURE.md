@@ -1,5 +1,11 @@
 # Architecture
 
+## Full body rigs · v0.31
+
+[Blender body sources](ArtSource/Predators/Bodies) contain two skin tiers and one action per form. [The exporter](tools/predators/README.md#blender-body-sculpts) packs rest landmarks, weights and five animation channels into WFS2. The runtime accepts the previous WFS1 format. Cached body meshes retain the existing resource paths and GUIDs.
+
+`CreatureArt` reads the sockets, `PredatorGait` maintains stance and `PredatorPerformance` follows combat timing. `PredatorWeights.hlsl` blends the 22, 30 or 38 joints in the same pose for lighting, depth and shadows. Heads and flight membranes retain their existing animation paths. No scene, save schema or native physics migration is required.
+
 ## Creature portraits and breakable scenery · v0.30
 
 The [Blender pipeline](tools/predators/README.md#blender-portraits-and-breakable-props) evaluates six heads and jaws at two detail levels. `PredatorSkin` selects the WFF1 pair for the requested form. `CreatureArt` attaches it to the existing cervical pivot and mandible. `PredatorPortrait` drives the shared material with per-actor values. Color, depth and shadow passes use the same shape keys.

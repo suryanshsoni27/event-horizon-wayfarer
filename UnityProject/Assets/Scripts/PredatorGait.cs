@@ -162,7 +162,14 @@ public sealed partial class SurfaceArt
                 float tolerance = size * (.38f + .04f * (i % 3));
                 var shift = Vector3.ProjectOnPlane(goal - plants[i], root.up);
                 bool displaced = shift.sqrMagnitude > tolerance * tolerance;
-                if (stance && !displaced)
+                // Start the step while there is still some travel in the scapula.
+                // On a steep ledge, lifting in place won't improve reach.
+                var limb = skin.rig.limbs[i];
+                float reach = (limb.upper + limb.lower + .155f) * size;
+                bool extended =
+                    (hips[i].position - plants[i]).sqrMagnitude > reach * reach
+                    && shift.sqrMagnitude > .0144f * size * size;
+                if (stance && !displaced && !extended)
                     return plants[i];
                 // Lead with the stepping limb, let the opposite side take weight.
                 step.from = plants[i];
@@ -181,7 +188,13 @@ public sealed partial class SurfaceArt
             if (t >= 1)
             {
                 if (stance || speed < .25f)
+                {
+                    // The gait oscillator can still be in swing when a windup interrupts it.
+                    // Commit the same ankle target to both the plant record and IK.
                     Pin(i, end, time, true);
+                    lift = 0;
+                    return end;
+                }
                 return end + root.up * (size * lift);
             }
             float path = Mathf.SmoothStep(0, 1, t);
@@ -196,7 +209,7 @@ public sealed partial class SurfaceArt
             var facing = planted[i] && !dead ? steps[i].rest : root.rotation;
             float side = homes[i].x > 0 ? 1 : -1;
             float draw = Ramp(.04f, .58f, fore);
-            float tip = airborne * 105 + Mathf.Min(lift * 55, 12) + draw * 16;
+            float tip = airborne * 105 + Mathf.Min(lift * 34, 9) + draw * 9;
             float lateral = draw * (cast?.move == HuntMove.Rake ? 23 : 9);
             var goal =
                 facing * Quaternion.Euler(tip, -side * lateral, side * (draw * 12 + airborne * 8));
@@ -226,9 +239,20 @@ public sealed partial class SurfaceArt
             var goal = root.InverseTransformPoint(world);
             var shoulder = hips[i].localPosition;
             var delta = goal - shoulder;
-            float excess = delta.magnitude - 1.543f;
-            if (excess > 0)
-                hips[i].localPosition = shoulder + delta.normalized * Mathf.Min(excess, .227f);
+            var limb = skin.rig.limbs[i];
+            float length = delta.magnitude;
+            float excess =
+                length
+                - Mathf.Clamp(
+                    length,
+                    Mathf.Abs(limb.upper - limb.lower) + .007f,
+                    limb.upper + limb.lower - .007f
+                );
+            if (excess == 0)
+                return;
+            float glide = planted[i] ? excess : Mathf.Clamp(excess, -.227f, .227f);
+            hips[i].localPosition =
+                shoulder + (length > .0001f ? delta / length : Vector3.down) * glide;
         }
     }
 }

@@ -1,5 +1,28 @@
 # Performance budget
 
+## Creature Atlas · v0.31
+
+Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.
+
+| Encounter | Build | Median ms | P95 ms | P99 ms | 1% low FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Briarwing | 0.30 | 0.98 / 1.01 | 33.44 / 32.75 | 39.45 / 40.03 | 24.39 / 24.52 |
+| Briarwing | 0.31 | 2.41 / 2.49 | 31.50 / 30.52 | 39.71 / 39.56 | 23.69 / 24.02 |
+| Caldera Rex | 0.30 | 3.00 / 3.24 | 34.85 / 34.69 | 46.03 / 44.64 | 20.78 / 20.66 |
+| Caldera Rex | 0.31 | 3.05 / 2.89 | 33.70 / 35.76 | 43.14 / 41.83 | 21.39 / 21.97 |
+| Veilfrost | 0.30 | 2.42 / 1.99 | 29.64 / 31.08 | 37.82 / 37.47 | 25.73 / 25.13 |
+| Veilfrost | 0.31 | 2.41 / 1.55 | 30.30 / 31.36 | 37.07 / 37.74 | 25.92 / 24.46 |
+
+[v0.30 run 1](docs/validation/bodies/prior-1.csv) · [v0.30 run 2](docs/validation/bodies/prior-2.csv) · [v0.31 run 1](docs/validation/bodies/current-1.csv) · [v0.31 run 2](docs/validation/bodies/current-2.csv) · [Checks and counters](docs/validation/bodies/report.json)
+
+An additional v0.31 run sampled CPU timing and render counters. Averages use only frames with a reported value. The GPU and per-frame allocation counters returned no samples. Long fights, loading spikes and sustained frame rates remain unmeasured.
+
+| Encounter | Mean CPU ms | Draw calls | SetPass | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Briarwing | 7.72 | 194 | 85 | 2,501,813 |
+| Caldera Rex | 9.00 | 221 | 96 | 1,711,995 |
+| Veilfrost | 7.26 | 202 | 93 | 1,500,357 |
+
 ## Primal Visages · v0.30
 
 Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.

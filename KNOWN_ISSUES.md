@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Creature Atlas · v0.31
+
+Ankle targets and limb lengths pass the short live inspection. Individual toe tips can still intersect steep terrain and overlapping plates can intersect under deep flexion. Similar facial structures remain visible in the smaller packs. Wing tips and other creatures can pass across the inspection frame. The tests cover the scripted sightlines and short dragon openings. Physical controller testing, long mixed fights and sustained GPU timing remain open.
+
 ## Primal Visages · v0.30
 
 * The Titan’s shorter central ruff clears the pilot in the tested Twin Fall opening. Extreme jaw poses can still intersect the chest or ground. Side cameras and narrow FOV need more coverage.

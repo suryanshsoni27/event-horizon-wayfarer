@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Creature Atlas · v0.31
+
+Twelve legged forms now run from Blender sources. Next, record prolonged mixed encounters across slopes. Use those recordings to correct claw penetration at the individual toe tips and test leg silhouettes at the LOD switch. Then give the smaller packs a dedicated facial and asymmetry pass.
+
 ## After Primal Visages
 
 1. Record the playable chase camera from both sides of Twin Fall and the interrupted dive. Measure occlusion at the narrowest supported FOV.

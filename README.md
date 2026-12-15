@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Meet all 12 creatures in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Bodies-Mobile.mp4)** · [1080p tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Bodies.mp4) · [Six battles](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Mobile.mp4) · [Compare v0.30 and v0.31](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Compare.mp4)
+
+[![Glacier Titan in the ice basin](docs/media/bodies/form-8-58.jpg)](docs/CREATURE_ATLAS.md)
+
+**v0.31** brings twelve [editable Blender sculpts](ArtSource/Predators/Bodies) into the game. Try **Rift Trials** for the ground packs or **Dragon Realms** for the flying hunts. [Creature Atlas](docs/CREATURE_ATLAS.md) · [M4 measurements](PERFORMANCE_BUDGET.md)
+
 **[Compare v0.29 and v0.30 in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages-Compare.mp4)** · [1080p gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages.mp4) · [Mobile](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.30.0/Wayfarer-v0.30-Primal-Visages-Mobile.mp4)
 
 [![Veilfrost banks above the ice field](docs/media/visages/veilfrost.jpg)](docs/PRIMAL_VISAGES.md)

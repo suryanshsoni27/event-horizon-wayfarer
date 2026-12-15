@@ -1,5 +1,7 @@
 # Event Horizon / Wayfarer
 
+Make an attack readable in silhouette. The Matriarch should reach with one side, Sunbreaker should compress into its charge and the Titan should leave a moment of daylight under both foreclaws. Keep a human figure or a familiar landmark in the shot to convey scale.
+
 Each creature should give a recognizable warning through its face and posture. Keep the pilot and escape path visible through the most dramatic part of the attack.
 
 The player should feel an attack coming before it lands. Watch which claw leaves the ground, where the opposite shoulder takes the load, and when the wings flare. The end of the movement should reveal a chance to strike back.

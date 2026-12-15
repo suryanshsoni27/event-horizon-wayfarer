@@ -11,16 +11,17 @@ using UnityEngine.Rendering;
 // rib space keeps the pose independent of planet position, scale and origin shifts.
 public sealed partial class SurfaceArt
 {
-    internal sealed class PredatorRig
+    internal sealed partial class PredatorRig
     {
         internal readonly Vector3[] pivot;
         internal readonly Quaternion[] inverseRest;
         internal readonly Mesh[] shapes = new Mesh[2];
         internal readonly int[] connected = new int[2];
 
-        internal PredatorRig(int joints)
+        internal PredatorRig(int joints, int legs)
         {
             pivot = new Vector3[joints];
+            limbs = new Limb[legs];
             inverseRest = new Quaternion[joints];
         }
     }
@@ -79,20 +80,23 @@ public sealed partial class SurfaceArt
         }
     }
 
-    // WFS1 contains parent-space pivots, two cooked mesh tiers and no per-frame geometry.
+    // WFS2 adds the animated spine and shoulder sample bank before both mesh tiers.
     PredatorRig DecodeRig(byte[] bytes, int size, SurfaceEcology.Species species, bool flying)
     {
         using var reader = new BinaryReader(new MemoryStream(bytes, 0, size, false));
+        uint magic = reader.ReadUInt32();
+        bool animated = magic == 0x32534657;
         if (
-            reader.ReadUInt32() != 0x31534657
+            (!animated && magic != 0x31534657)
             || reader.ReadInt32() != species.Id
             || reader.ReadInt32() != (flying ? 1 : 0)
         )
             throw new InvalidDataException("Mismatched tissue " + species.name);
         int joints = reader.ReadInt32();
-        if (joints < 17 || joints > 33 || (joints - 1) % 8 != 0)
+        int limbEnd = joints - (animated ? PredatorRig.ExtraBones : 0);
+        if (limbEnd < 17 || limbEnd > 33 || (limbEnd - 1) % 8 != 0)
             throw new InvalidDataException("Invalid joint count");
-        var rig = new PredatorRig(joints);
+        var rig = new PredatorRig(joints, (limbEnd - 1) / 4);
         for (int i = 0; i < joints; i++)
         {
             rig.pivot[i] = new Vector3(
@@ -113,6 +117,7 @@ public sealed partial class SurfaceArt
                 throw new InvalidDataException("Invalid rest pose");
             rig.inverseRest[i] = Quaternion.Inverse(q);
         }
+        rig.BindBody(reader, animated);
         using var raw = new NativeArray<byte>(
             size,
             Allocator.TempJob,
@@ -183,7 +188,7 @@ public sealed partial class SurfaceArt
         view.skin = new MusclePalette(rig, body.GetComponent<MeshRenderer>());
     }
 
-    internal sealed class MusclePalette
+    internal sealed partial class MusclePalette
     {
         static readonly int Real = Shader.PropertyToID("_JointReal"),
             Dual = Shader.PropertyToID("_JointDual"),
@@ -196,8 +201,8 @@ public sealed partial class SurfaceArt
             Hurt = Shader.PropertyToID("_Hurt"),
             Dissolve = Shader.PropertyToID("_Dissolve");
         readonly MaterialPropertyBlock pose = new();
-        readonly Vector4[] real = new Vector4[33],
-            dual = new Vector4[33],
+        readonly Vector4[] real = new Vector4[PredatorRig.Capacity],
+            dual = new Vector4[PredatorRig.Capacity],
             force = new Vector4[9];
         internal readonly MeshRenderer surface;
         internal readonly PredatorRig rig;
@@ -208,7 +213,7 @@ public sealed partial class SurfaceArt
         {
             this.rig = rig;
             this.surface = surface;
-            curl = new float[(rig.pivot.Length - 1) / 4];
+            curl = new float[rig.limbs.Length];
             // The torso is the mesh parent and therefore identity in this palette.
             for (int i = 0; i < real.Length; i++)
                 real[i] = new Vector4(0, 0, 0, 1);
@@ -236,7 +241,13 @@ public sealed partial class SurfaceArt
             float angle = dead
                 ? 20
                 : Mathf.Lerp(-5.8f * contact, 35 + folded * 14, Mathf.Clamp01(lift * 4.2f));
-            curl[i] = Mathf.Lerp(curl[i], angle, 1 - Mathf.Exp(-14 * dt));
+            // A long claw needs vertical clearance before it can curl beneath a forepaw.
+            float length = rig.pivot[4 * i + 4].z - rig.pivot[4 * i + 3].z;
+            float room = Mathf.Clamp01(lift / (length * 6.4f));
+            float limit = Mathf.Lerp(-4.4f, 33, room);
+            if (!dead)
+                angle = Mathf.Min(angle, limit);
+            curl[i] = Mathf.Lerp(curl[i], angle, 1 - Mathf.Exp(-dt * (angle < curl[i] ? 31 : 14)));
         }
 
         void Write(int j, Vector3 joint, Quaternion orientation)
@@ -275,7 +286,7 @@ public sealed partial class SurfaceArt
             pose.SetVectorArray(Real, real);
             pose.SetVectorArray(Dual, dual);
             pose.SetVectorArray(Effort, force);
-            pose.SetVector(Body, new Vector4(breath, effort, 0, 0));
+            pose.SetVector(Body, new Vector4(breath, effort, clock, actor.flight));
             pose.SetVector(Habitat, appearance.GetVector(Habitat));
             pose.SetVector(Paint, actor.wings != null ? appearance.GetVector(Paint) : Vector4.one);
             pose.SetFloat(Flare, appearance.GetFloat(Flare));
@@ -293,8 +304,8 @@ public sealed partial class SurfaceArt
             var duals = actual.GetVectorArray(Dual);
             var strain = actual.GetVectorArray(Effort);
             if (
-                transform?.Length != 33
-                || duals?.Length != 33
+                transform?.Length != PredatorRig.Capacity
+                || duals?.Length != PredatorRig.Capacity
                 || strain?.Length != 9
                 || !surface.sharedMaterial.IsKeywordEnabled("WF_SKIN")
             )

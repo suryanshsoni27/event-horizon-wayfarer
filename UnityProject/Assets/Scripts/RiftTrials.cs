@@ -581,7 +581,8 @@ public sealed partial class DefenseGame
             {
                 // The forest crown extends well in front of the lock point.
                 float near = 1 - Mathf.InverseLerp(11, 21, gap);
-                boom += near * (t.round == 0 ? 6.45f : 4.37f);
+                // Include the sculpted shoulder span and the extended forepaws.
+                boom += near * ((t.round == 0 ? 6.45f : 4.37f) + .34f * size);
                 target += up * near * (t.round == 1 ? .46f : 1.48f);
             }
             eye =

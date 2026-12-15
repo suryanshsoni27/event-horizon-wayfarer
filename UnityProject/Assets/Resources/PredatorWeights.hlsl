@@ -1,7 +1,7 @@
 // Four-way dual quaternion blend, with sign correction for the two equivalent
 // quaternion representations. The body and armor share the same rest coordinates.
-float4 _JointReal[33];
-float4 _JointDual[33];
+float4 _JointReal[38];
+float4 _JointDual[38];
 float4 _Effort[9];
 float4 _BodyLoad;
 
@@ -39,6 +39,18 @@ float4 MusclePose(inout A a)
     float torso = dot(a.weights,1 - saturate((float4)bone));
     float chest = torso * exp(-3.85 * (a.p.z-.14)*(a.p.z-.14));
     a.p.xy *= 1 + chest * (float2(.046,.071)*_BodyLoad.x + float2(.063,.038)*_BodyLoad.y);
+    // Anchor the base of each lock. Its painted tip follows the turn of
+    // the load-bearing joint, including in shadow and depth passes.
+    if (a.uv.w>0)
+    {
+        float lag=a.uv.w;
+        float wave=sin(4.93*_BodyLoad.z + a.p.z*9.1 + a.p.x*4.3);
+        float flow=sin(2.41*_BodyLoad.z + a.p.y*5.71 + a.p.x*3.);
+        float3 drift=float3(.022*flow,.017*wave,-.057*_BodyLoad.w+.032*wave);
+        drift.y+=.043*_BodyLoad.y;
+        a.p+=lag*drift;
+        a.n=normalize(a.n+float3(0,dot(a.n,drift)*lag,0));
+    }
     float3 offset = 2 * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz,d.xyz));
     a.p = MoveAxis(q,a.p) + offset;
     a.n = MoveAxis(q,a.n);

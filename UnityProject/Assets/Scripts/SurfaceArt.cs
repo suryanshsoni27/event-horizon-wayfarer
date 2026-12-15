@@ -221,6 +221,7 @@ public sealed partial class SurfaceArt : IDisposable
             FollowThrough(dt, dead);
             if (heavy)
                 PosePortrait(dt, dead, beat: time + instinct * 4.3f);
+            skin?.Perform(time, dt, cast, brace, recoil, dead);
             footDown = -1;
             var walk = root.InverseTransformDirection(travel);
             walk.y = 0;
@@ -318,10 +319,18 @@ public sealed partial class SurfaceArt : IDisposable
                         );
                 }
                 Reach(i, world);
-                Vector3 pole = root.TransformDirection(
-                    new Vector3(homes[i].x > 0 ? 1 : -1, .15f, .12f)
+                var limb = skin.rig.limbs[i];
+                var pole = root.TransformDirection(limb.pole);
+                JointMotion.Solve(
+                    root,
+                    hips[i],
+                    knees[i],
+                    feet[i],
+                    world,
+                    pole,
+                    limb.upper,
+                    limb.lower
                 );
-                JointMotion.Solve(root, hips[i], knees[i], feet[i], world, pole, .72f, .83f);
                 AimPaw(i, flight, toeLift, fore, dt, dead);
                 float bend = Quaternion.Angle(hips[i].rotation, knees[i].rotation);
                 KneeFlex = Mathf.Max(KneeFlex, bend);
