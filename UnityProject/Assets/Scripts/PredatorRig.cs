@@ -145,6 +145,8 @@ public sealed partial class SurfaceArt
                 || start + vertices * 48 + indices * 4 > size
             )
                 throw new InvalidDataException("Invalid tissue topology");
+            if (lod == 0)
+                rig.FindToes(bytes, start, vertices);
             int id = (flying ? 13 : 0) + lod * 16;
             var mesh = Own(new Mesh { name = species.name + " / anatomy " + id });
             mesh.SetVertexBufferParams(vertices, weightedLayout);

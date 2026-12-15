@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Momentum · v0.33
+
+The next experiment is to split forest entry into measured mesh generation, resource loading and first-frame work. Then reuse immutable data while keeping scars, vegetation movement and attack state isolated between retries. Verify on the same Mac with both a cold start and a retry.
+
 ## Wild Canopy · v0.32
 
 The first forest arena, six small creature faces, three regional ground treatments and hunt instruments are integrated. Next, profile encounter entry and sustained combat. Separate the forest into reusable terrain patches and author a recognizable setting outside the circular arena. Record a player-controlled approach and exit as part of the next acceptance run.

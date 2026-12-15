@@ -42,7 +42,7 @@ Shader "Orbit/RiftMineral"
             TEXTURE2D(_RockNormal);
             SAMPLER(sampler_RockNormal);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Vein, _Atmosphere, _Stone, _Zenith;
+                float4 _Vein, _Atmosphere, _Stone, _Zenith, _Rim;
                 float _Field;
                 int _PadCount;
                 float4 _Pads[6];
@@ -465,6 +465,16 @@ Shader "Orbit/RiftMineral"
                         : _Field<1.5 ? float3(1.18,.125,.016) : float3(.201,.418,.63);
                     col=lerp(col,crust*(.44+grain*2.21+fine),damage*.89)+seam*fracture;
                     col*=1.-.61*occlusion*occlusion;
+                    // A broken seam only in the outer ground near the pilot.
+                    if (_Rim.w>0.)
+                    {
+                        float2 nearEdge=p.xz-_Rim.xy;
+                        float trace=abs(length(p.xz)-_Rim.z+.17*(sediment-.5));
+                        float width=.06+fwidth(trace);
+                        float reach=saturate(1.-dot(nearEdge,nearEdge)*.017);
+                        float marking=1.-smoothstep(.02,width,trace);
+                        col+=(_Vein.rgb+.24)*marking*reach*_Rim.w*(.51+fine.r);
+                    }
                 }
                 if (i.uv.x > 1.5)
                     col += _Vein.rgb * (.16 + rim * .81 + grain * .92) * saturate(.24 + p.y * .074);

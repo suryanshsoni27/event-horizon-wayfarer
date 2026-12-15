@@ -134,6 +134,11 @@ internal sealed class RiftEffects : System.IDisposable
         Vertex(a + cross * wa, 1, tips ? 0 : .5f, tint);
         Vertex(b - cross * wb, -1, tips ? 1 : .5f, tint);
         Vertex(b + cross * wb, 1, tips ? 1 : .5f, tint);
+        Quad(start);
+    }
+
+    void Quad(int start)
+    {
         indices.Add(start);
         indices.Add(start + 1);
         indices.Add(start + 2);
@@ -148,39 +153,22 @@ internal sealed class RiftEffects : System.IDisposable
         Stroke(a, b, w, .72f * w, color, fade, true);
     }
 
+    // One radial sprite in the existing batch. Keep the impact centre hot
+    // without the old seven intersecting strips blanking out the face.
     void Star(Vector3 p, float size, Color col, float opacity)
     {
-        Stroke(
-            p - right * size,
-            p + right * size,
-            size * .25f,
-            size * .25f,
-            col,
-            opacity * .6f,
-            true
-        );
-        Stroke(
-            p - up * size * .65f,
-            p + up * size * .65f,
-            size * .08f,
-            size * .08f,
-            col,
-            opacity * .55f,
-            true
-        );
-        for (int i = -2; i <= 2; i++)
-        {
-            Vector3 dir = (right + up * (i * .47f)).normalized;
-            Stroke(
-                p - dir * size * .41f,
-                p + dir * size * .41f,
-                size * .49f,
-                size * .49f,
-                col,
-                .13f * opacity,
-                true
-            );
-        }
+        if (verts.Count >= 24572 || opacity < .003f)
+            return;
+        int start = verts.Count;
+        col.a = opacity;
+        var dx = right * (size * .61f);
+        var dy = up * (size * .56f);
+        // y in [2,4] selects radial falloff. The other ribbons use [0,1].
+        Vertex(p - dx - dy, -1, 2, col);
+        Vertex(p + dx - dy, 1, 2, col);
+        Vertex(p - dx + dy, -1, 4, col);
+        Vertex(p + dx + dy, 1, 4, col);
+        Quad(start);
     }
 
     static void Basis(Vector3 axis, out Vector3 x, out Vector3 y)

@@ -36,7 +36,7 @@ public sealed partial class DefenseGame
             );
             FlightText(new Rect(60, 69, 362, 54), t.title, 32, fieldIvory, true);
         }
-        if (t.Locked)
+        if (t.Locked && t.swing.linger <= 0)
         {
             var foe = t.mark;
             float fraction = t.Orbit
@@ -63,7 +63,12 @@ public sealed partial class DefenseGame
             );
             FlightText(
                 new Rect(1295, 35, 178, 38),
-                tell ? (foe.omen > 0 && foe.cast != null ? foe.cast.title : "DODGE")
+                tell
+                        ? (
+                            foe.omen > 0 && foe.cast != null
+                                ? (foe.cast.read.Lead != 0 ? "INTERCEPT" : foe.cast.title)
+                                : "DODGE"
+                        )
                     : echo != null && echo.Active ? echo.Name
                     : dragon != null ? (dragon.height > .9f ? "AIRBORNE" : "GROUNDED")
                     : t.foeCount + "    IN RANGE",
@@ -135,6 +140,29 @@ public sealed partial class DefenseGame
                 TextAnchor.MiddleCenter
             );
         }
+        if (!t.Orbit && t.Locked && t.streak > 0 && t.charge <= 0 && t.guard <= 0 && !cover)
+        {
+            // Three strokes show landed hits. The next stroke turns amber
+            // when the next press is queued. The smaller rail shows expiry.
+            for (int i = 0; i < 3; i++)
+            {
+                var rect = new Rect(70 + 47 * i, 720, 39, 5);
+                VBox(rect, bg);
+                if (i < t.combo)
+                    VBox(rect, mint);
+                else if (i == t.combo && t.swing.queued > 0)
+                    VBox(rect, fieldAmber);
+            }
+            if (t.combo == 2 && !t.mark.glider && t.mark.dragon == null)
+                FlightText(
+                    new Rect(213, 707, 278, 32),
+                    PadMode ? "SQUARE    Drive into stone" : "J    Drive into stone",
+                    17,
+                    fieldIvory,
+                    true,
+                    TextAnchor.MiddleLeft
+                );
+        }
         if (t.talk > 0 || t.charge > .015f)
         {
             ShadeFlight(new Rect(-24, 639, 495, 102));
@@ -146,7 +174,11 @@ public sealed partial class DefenseGame
                 true,
                 TextAnchor.MiddleLeft
             );
-            VBox(new Rect(68, 705, 320 * (t.charge > 0 ? t.charge : t.talk / 1.2f), 3), fieldAmber);
+            float remaining =
+                t.charge > 0 ? t.charge
+                : !t.Orbit && t.streak > 0 && t.combo < 3 && t.guard <= 0 ? t.streak / .94f
+                : t.talk / 1.2f;
+            VBox(new Rect(68, 705, 320 * remaining, 3), fieldAmber);
         }
         if (t.omen > 0)
         {

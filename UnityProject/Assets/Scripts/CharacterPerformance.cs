@@ -5,7 +5,7 @@ using UnityEngine.Playables;
 
 // A manually evaluated animation graph keeps packaged gameplay, photo mode and capture in sync.
 // Humanoid retargeting drives skinning. Contact IK and weapon constraints run after the clips.
-public sealed class CharacterPerformance : MonoBehaviour
+public sealed partial class CharacterPerformance : MonoBehaviour
 {
     public sealed class Chain
     {

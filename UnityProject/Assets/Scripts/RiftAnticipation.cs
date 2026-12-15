@@ -144,7 +144,8 @@ public sealed class RiftAnticipation
             next = SurfaceScatter.Current.Clearance(next, 1.15f);
         next = surface.GroundPoint(next, level);
         if (
-            Vector3.ProjectOnPlane(next - center, up).sqrMagnitude > 22 * 22
+            Vector3.ProjectOnPlane(next - center, up).sqrMagnitude
+                > RiftBasin.Radius * RiftBasin.Radius
             || Mathf.Abs(Vector3.Dot(next - current, up)) > 0.65f
             || (next - current).sqrMagnitude > 1.95f
         )

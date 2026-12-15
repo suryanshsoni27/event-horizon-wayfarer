@@ -1,5 +1,9 @@
 # Architecture
 
+## Momentum · v0.33
+
+`RiftArts` buffers a single input. `TidalChain` stores a target and tangent and resolves contact after movement and `TidalPose` arm IK. The final impulse enters the existing native step. `SkidContact` tests the resulting segment against intact formations. `HuntRead` tracks per-actor displacement on missed attacks. `HuntStrike` owns the immutable warning geometry and contact clock. `PredatorContact` takes three rigid support vertices per foot from WFS and adjusts ankle pitch against the rendered triangle mesh. No save schema, package or native ABI changes.
+
 ## Wild Canopy · v0.32
 
 `RiftBasin` owns the local light, depth-based mist pass and static vegetation sectors. The basin projects the generated tree crowns onto a 512² map along its sun direction. Leaves, stone, soil and the mist pass share that map. Only the forest uses the extra pass, beginning at display preset 2. The previous light orientation, color and shadow distance are restored on basin disposal. Vegetation uses a private random stream for new details. Ground contact uses the surface triangle cache.

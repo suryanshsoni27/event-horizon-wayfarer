@@ -10,6 +10,7 @@ public sealed partial class DefenseGame
     // staged trial into one of the pilot's three campaign slots.
     sealed class Trial
     {
+        internal readonly TidalChain swing = new();
         public int realm;
         public bool empowered,
             reinforced;
@@ -19,7 +20,8 @@ public sealed partial class DefenseGame
             combo,
             total,
             perfect;
-        public float approachLens;
+        public float approachLens,
+            duelLens;
         public float age,
             charge,
             guard,
@@ -400,9 +402,13 @@ public sealed partial class DefenseGame
         simSeconds += dt;
         invulnerable = Mathf.Max(0, invulnerable - dt);
         flash = Mathf.Max(0, flash - dt * 4);
-        Acquire(t, PadDown(Key.R3) || GameKeyDown(KeyCode.Tab));
-        var planar = t.Locked
-            ? PlanetExpedition.SurfaceTangent(t.up, TrackingPoint - PilotPoint)
+        bool next = PadDown(Key.R3) || GameKeyDown(KeyCode.Tab);
+        Acquire(t, next);
+        t.swing.linger = next ? 0 : Mathf.Max(0, t.swing.linger - dt);
+        var planar =
+            t.swing.linger > 0
+                ? PlanetExpedition.SurfaceTangent(t.up, t.swing.breakPoint - PilotPoint)
+            : t.Locked ? PlanetExpedition.SurfaceTangent(t.up, TrackingPoint - PilotPoint)
             : t.look;
         t.look = Vector3.Slerp(t.look, planar, 1 - Mathf.Exp(-11 * dt));
         var side = Vector3.Cross(t.up, t.look).normalized;
@@ -414,16 +420,19 @@ public sealed partial class DefenseGame
                 ),
             1
         );
+        if (move.sqrMagnitude > .04f)
+            t.swing.linger = 0;
         var walk = side * move.x + t.look * move.y;
         TrialActions(t, dt, walk);
         if (t.realm > 0)
             Reinforce(t);
         TrialHazards(t, dt);
         Vector3 boundary = Vector3.ProjectOnPlane(t.center - PilotPoint, t.up);
-        float limit = t.Orbit ? 260 : 17;
-        if (boundary.magnitude > limit)
+        if (!t.Orbit)
+            walk = RiftBasin.FollowRim(boundary, walk);
+        else if (boundary.magnitude > 260)
             walk = Vector3.ClampMagnitude(
-                walk + boundary.normalized * (boundary.magnitude - limit) * 1.24f,
+                walk + boundary.normalized * (boundary.magnitude - 260) * 1.24f,
                 1
             );
         if (t.Orbit)
@@ -467,9 +476,11 @@ public sealed partial class DefenseGame
             expedition.Sprinting = move.magnitude > .62f;
             expedition.CombatPose(false, 0, false, Vector3.zero);
             accumulator += dt;
+            bool posed = accumulator >= .01f;
             while (accumulator >= .01f)
             {
                 accumulator -= .01f;
+                expedition.BrakeAtRim(t.center, t.up);
                 expedition.FootStep(.01f);
                 if (
                     t.mark != null
@@ -484,9 +495,25 @@ public sealed partial class DefenseGame
                         surface.HuntSize(t.mark)
                         * (t.mark.dragon == null ? 1.33f : t.mark.view.BillReach - .18f);
                     if (away.sqrMagnitude < clearance * clearance && away.sqrMagnitude > .001f)
-                        expedition.ResolveStructure(
-                            surface.GroundPoint(center + away.normalized * clearance, 1.15f)
-                        );
+                    {
+                        var projected = center + away.normalized * clearance;
+                        // The player can be between a landing creature and the
+                        // edge. Share the correction instead of pinning them
+                        // against the outer cliffs or snapping them sideways.
+                        var outward = Vector3.ProjectOnPlane(projected - t.center, t.up);
+                        float excess = outward.magnitude - RiftBasin.Radius;
+                        if (excess > 0)
+                        {
+                            var correction = outward.normalized * excess;
+                            projected -= correction;
+                            var moved = surface.GroundPoint(
+                                center - correction,
+                                1.15f + (t.mark.dragon?.height ?? 0)
+                            );
+                            t.mark.local = moved - surface.Planet.body.P;
+                        }
+                        expedition.ResolveStructure(surface.GroundPoint(projected, 1.15f));
+                    }
                 }
                 foreach (var enemy in surface.Current.foes)
                     enemy.anticipation?.Step(surface, enemy, t.center, 0.01f);
@@ -494,7 +521,12 @@ public sealed partial class DefenseGame
             }
             surface.Tick(dt, true);
             expedition.CombatPose(false, 0, false, Vector3.zero);
-            PoseRiftHands(t);
+            if (t.swing.Active && (t.swing.target != t.mark || !t.Locked))
+                t.swing.Cancel();
+            if (t.swing.Active)
+                PlaySwing(t, posed);
+            else if (posed)
+                PoseRiftHands(t);
             basin?.Tick(
                 expedition.Focus,
                 cam.transform.position,
@@ -552,7 +584,9 @@ public sealed partial class DefenseGame
         Vector3 up = t.up,
             side = Vector3.Cross(up, t.look).normalized;
         Vector3 a = PilotPoint,
-            b = t.Locked ? TrackingPoint : a + t.look * (t.Orbit ? 175 : 8);
+            b = t.swing.linger > 0 ? t.swing.breakPoint
+            : t.Locked ? TrackingPoint
+            : a + t.look * (t.Orbit ? 175 : 8);
         var sight = (b - a).normalized;
         bool lively = preferences == null || preferences.motion;
         var attack = !t.Orbit && t.Locked ? t.mark.cast : null;
@@ -575,6 +609,17 @@ public sealed partial class DefenseGame
                 - t.look * (5.45f + kick * .69f)
                 + side * Mathf.Lerp(3.3f, 1.75f, Mathf.InverseLerp(3, 19, gap))
                 + up * 1.83f;
+        // Open a side angle on a close exchange without moving the aim axis.
+        float duel =
+            lively && !giant && !t.Orbit && t.Locked && t.swing.Active
+                ? 1 - Mathf.InverseLerp(4, 7, gap)
+                : 0;
+        t.duelLens = Mathf.Lerp(t.duelLens, duel, cut ? 1 : 1 - Mathf.Exp(-6 * dt));
+        if (!giant && !t.Orbit)
+        {
+            eye += (t.look * 2.45f + side * 1.23f - up * .86f) * t.duelLens;
+            target -= up * .23f * t.duelLens;
+        }
         if (giant)
         {
             float size = surface.HuntSize(t.mark);
@@ -609,7 +654,7 @@ public sealed partial class DefenseGame
                 a
                 - t.look * (boom + kick * .55f)
                 + side * (size * .53f + 1.17f)
-                + up * (1.66f + lift * .58f);
+                + up * (t.mark.dragon == null ? 3.16f : 1.66f + lift * .58f);
             target += up * (size * .135f - 2.03f * lift);
             // An unbroken over-shoulder shot. The attack drives the framing
             // without touching the player's heading, world clock or controls.
@@ -675,7 +720,11 @@ public sealed partial class DefenseGame
             {
                 float u = k / 8f;
                 Vector3 test = Vector3.Lerp(a, eye, u);
-                lift = Mathf.Max(lift, Vector3.Dot(surface.GroundPoint(test, .57f) - test, up) / u);
+                lift = Mathf.Max(
+                    lift,
+                    Vector3.Dot(surface.GroundPoint(test, Mathf.Lerp(.63f, 1.58f, u)) - test, up)
+                        / u
+                );
             }
             eye += up * Mathf.Min(lift, 8);
         }
@@ -761,6 +810,22 @@ public sealed partial class SurfaceOperations
 
 public sealed partial class PlanetExpedition
 {
+    internal void BrakeAtRim(Vector3 center, Vector3 up)
+    {
+        // Account for inertia when traction drops crossing the crest of a hill.
+        // Never remove tangential motion or vertical launch velocity.
+        var radial = Vector3.ProjectOnPlane(Focus - center, up);
+        float distance = radial.magnitude;
+        if (distance < RiftBasin.Radius - 2)
+            return;
+        var outward = radial / distance;
+        var velocity = FootVelocity;
+        float speed = Vector3.Dot(velocity, outward);
+        float limit = Mathf.Max(0, (RiftBasin.Radius - distance) * 5.5f);
+        if (speed > limit)
+            TrialImpulse(velocity - outward * (speed - limit));
+    }
+
     public void TrialImpulse(Vector3 impulse)
     {
         foot.vx = impulse.x;

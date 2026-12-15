@@ -1,0 +1,1124 @@
+{
+  "version": "0.33.0",
+  "scope": "Unity 6000.6.10f1, M4 and Metal. Scripted gamepad input. Live standalone player and QA cameras. Separate performance runs.",
+  "suites": {
+    "watch": {
+      "duration": true,
+      "pack": true,
+      "bounds": true,
+      "finite": true,
+      "contacts": true,
+      "clearance": true,
+      "frame": true,
+      "surviving_casts": true
+    },
+    "arc": {
+      "contact_0": true,
+      "queue_0": true,
+      "transfer_0": true,
+      "contact_1": true,
+      "queue_1": true,
+      "transfer_1": true,
+      "contact_2": true,
+      "queue_2": true,
+      "transfer_2": true,
+      "cadence_15": true,
+      "cadence_30": true,
+      "cadence_60": true,
+      "cadence_120": true,
+      "whiff": true,
+      "guard_cancel": true,
+      "retarget_cancel": true,
+      "rim_strafe": true,
+      "sweep_Rake": true,
+      "commit_Rake": true,
+      "cancel_Rake": true,
+      "sweep_Breach": true,
+      "commit_Breach": true,
+      "cancel_Breach": true,
+      "sweep_Quake": true,
+      "commit_Quake": true,
+      "cancel_Quake": true,
+      "sweep_Scissor": true,
+      "commit_Scissor": true,
+      "cancel_Scissor": true,
+      "sweep_Furnace": true,
+      "commit_Furnace": true,
+      "cancel_Furnace": true,
+      "sweep_Whiteout": true,
+      "commit_Whiteout": true,
+      "cancel_Whiteout": true
+    },
+    "body": {
+      "actor_0": true,
+      "assembly_0": true,
+      "bone_lengths_0": true,
+      "contact_0": true,
+      "pack_live_6": true,
+      "portrait_tiers_6": true,
+      "snarl_6": true,
+      "blink_6": true,
+      "actor_1": true,
+      "assembly_1": true,
+      "bone_lengths_1": true,
+      "contact_1": true,
+      "pack_live_7": true,
+      "portrait_tiers_7": true,
+      "snarl_7": true,
+      "blink_7": true,
+      "actor_2": true,
+      "assembly_2": true,
+      "bone_lengths_2": true,
+      "contact_2": true,
+      "attack_motion_2": true,
+      "actor_2d": true,
+      "assembly_2d": true,
+      "bone_lengths_2d": true,
+      "contact_2d": true,
+      "attack_motion_2d": true,
+      "actor_3": true,
+      "assembly_3": true,
+      "bone_lengths_3": true,
+      "contact_3": true,
+      "pack_live_8": true,
+      "portrait_tiers_8": true,
+      "snarl_8": true,
+      "blink_8": true,
+      "actor_4": true,
+      "assembly_4": true,
+      "bone_lengths_4": true,
+      "contact_4": true,
+      "pack_live_9": true,
+      "portrait_tiers_9": true,
+      "snarl_9": true,
+      "blink_9": true,
+      "actor_5": true,
+      "assembly_5": true,
+      "bone_lengths_5": true,
+      "contact_5": true,
+      "attack_motion_5": true,
+      "actor_5d": true,
+      "assembly_5d": true,
+      "bone_lengths_5d": true,
+      "contact_5d": true,
+      "attack_motion_5d": true,
+      "actor_6": true,
+      "assembly_6": true,
+      "bone_lengths_6": true,
+      "contact_6": true,
+      "pack_live_10": true,
+      "portrait_tiers_10": true,
+      "snarl_10": true,
+      "blink_10": true,
+      "actor_7": true,
+      "assembly_7": true,
+      "bone_lengths_7": true,
+      "contact_7": true,
+      "pack_live_11": true,
+      "portrait_tiers_11": true,
+      "snarl_11": true,
+      "blink_11": true,
+      "actor_8": true,
+      "assembly_8": true,
+      "bone_lengths_8": true,
+      "contact_8": true,
+      "attack_motion_8": true,
+      "actor_8d": true,
+      "assembly_8d": true,
+      "bone_lengths_8d": true,
+      "contact_8d": true,
+      "attack_motion_8d": true,
+      "all_frames": true,
+      "no_errors": true
+    },
+    "earth": {
+      "menu_entry": true,
+      "pause_freezes": true,
+      "scenery_0": true,
+      "ground_articulation_0": true,
+      "ground_muscles_0": true,
+      "ground_load_0": true,
+      "ground_move_0": true,
+      "ground_fracture_0": true,
+      "boss_frames_0": true,
+      "round_0": true,
+      "patterns_0": true,
+      "plasma_0": true,
+      "giant_0": true,
+      "scenery_1": true,
+      "ground_articulation_1": true,
+      "ground_muscles_1": true,
+      "ground_load_1": true,
+      "ground_move_1": true,
+      "ground_fracture_1": true,
+      "boss_frames_1": true,
+      "round_1": true,
+      "patterns_1": true,
+      "plasma_1": true,
+      "giant_1": true,
+      "scenery_2": true,
+      "ground_articulation_2": true,
+      "ground_muscles_2": true,
+      "ground_load_2": true,
+      "ground_move_2": true,
+      "ground_fracture_2": true,
+      "boss_frames_2": true,
+      "round_2": true,
+      "patterns_2": true,
+      "plasma_2": true,
+      "giant_2": true,
+      "lighting_restored": true,
+      "round_3": true,
+      "patterns_3": true,
+      "plasma_3": true,
+      "all_seven_actions": true,
+      "reversal": true,
+      "slot_protection": true,
+      "back_home": true,
+      "orbital_target_hud_drawn": true,
+      "no_runtime_errors": true
+    },
+    "air": {
+      "thirty_wild_worlds_each_circuit": true,
+      "controller_starts_realm": true,
+      "freeze": true,
+      "knockout": true,
+      "retry_same_roost": true,
+      "world_1": true,
+      "air_anatomy_1": true,
+      "air_articulation_1": true,
+      "air_muscles_1": true,
+      "air_load_1": true,
+      "air_fracture_1": true,
+      "air_move_1": true,
+      "regional_impacts_1": true,
+      "anchored_echo_1": true,
+      "echo_complete_1": true,
+      "wrist_span_1": true,
+      "real_flight_1": true,
+      "dive_lands_1": true,
+      "nest_guard_1": true,
+      "clear_1": true,
+      "world_2": true,
+      "pact_2": true,
+      "air_anatomy_2": true,
+      "air_articulation_2": true,
+      "air_muscles_2": true,
+      "air_load_2": true,
+      "air_fracture_2": true,
+      "air_move_2": true,
+      "regional_impacts_2": true,
+      "anchored_echo_2": true,
+      "echo_complete_2": true,
+      "wrist_span_2": true,
+      "real_flight_2": true,
+      "dive_lands_2": true,
+      "nest_guard_2": true,
+      "clear_2": true,
+      "world_3": true,
+      "pact_3": true,
+      "air_anatomy_3": true,
+      "air_articulation_3": true,
+      "air_muscles_3": true,
+      "air_load_3": true,
+      "air_fracture_3": true,
+      "air_move_3": true,
+      "regional_impacts_3": true,
+      "anchored_echo_3": true,
+      "echo_complete_3": true,
+      "wrist_span_3": true,
+      "real_flight_3": true,
+      "dive_lands_3": true,
+      "nest_guard_3": true,
+      "clear_3": true,
+      "camera_restored": true,
+      "return_home": true,
+      "record_isolation": true
+    },
+    "realm-sweep": {
+      "sentry_lod_7": true,
+      "sentry_lod_8": true,
+      "sentry_lod_9": true,
+      "all_thirty_instantiated": true,
+      "formation": true,
+      "ray_escorts": true,
+      "all_fly": true,
+      "camera_ground_clearance": true,
+      "stagger_lands": true,
+      "terrain_return": true,
+      "expedition_dragon": true,
+      "restored_flight": true
+    },
+    "rig-check": {
+      "found_0": true,
+      "distant_0": true,
+      "connected_0": true,
+      "portrait_tiers_0": true,
+      "snarl_0": true,
+      "blink_0": true,
+      "spine_0": true,
+      "pixels_0": true,
+      "found_1": true,
+      "distant_1": true,
+      "connected_1": true,
+      "portrait_tiers_1": true,
+      "snarl_1": true,
+      "blink_1": true,
+      "spine_1": true,
+      "pixels_1": true,
+      "found_2": true,
+      "distant_2": true,
+      "connected_2": true,
+      "portrait_tiers_2": true,
+      "snarl_2": true,
+      "blink_2": true,
+      "spine_2": true,
+      "pixels_2": true,
+      "found_3": true,
+      "distant_3": true,
+      "connected_3": true,
+      "portrait_tiers_3": true,
+      "snarl_3": true,
+      "blink_3": true,
+      "spine_3": true,
+      "pixels_3": true,
+      "found_4": true,
+      "distant_4": true,
+      "connected_4": true,
+      "portrait_tiers_4": true,
+      "snarl_4": true,
+      "blink_4": true,
+      "spine_4": true,
+      "pixels_4": true,
+      "found_5": true,
+      "distant_5": true,
+      "connected_5": true,
+      "portrait_tiers_5": true,
+      "snarl_5": true,
+      "blink_5": true,
+      "spine_5": true,
+      "pixels_5": true
+    },
+    "mind-check": {
+      "outside_atmosphere": true,
+      "responded_to_danger": true,
+      "routes_logged": true,
+      "orion_escaped": true,
+      "online_risk_update": true,
+      "pass_1": true,
+      "pass_2": true,
+      "pass_3": true,
+      "pass_4": true,
+      "pass_5": true,
+      "survives_repeat": true,
+      "campaign_isolation": true
+    },
+    "ecology-qa": {
+      "native_planet_has_correct_ecology_temperate": true,
+      "vegetation_matches_climate_temperate": true,
+      "combined_ecology_mesh_has_bounded_geometry_temperate": true,
+      "actual_spawn_uses_destination_species_temperate": true,
+      "species_geometry_and_normals_are_finite_temperate": true,
+      "species_have_grounded_articulated_animation_temperate": true,
+      "checkpoint_retains_hurt_species_and_contract_temperate": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_temperate": true,
+      "actual_load_recreates_same_planet_species_temperate": true,
+      "species_survives_floating_origin_temperate": true,
+      "biome_melee_windup_deals_damage_temperate": true,
+      "biome_telegraph_can_be_dodged_temperate": true,
+      "biome_ranged_windup_launches_native_projectile_temperate": true,
+      "native_species_motion_executes_temperate": true,
+      "native_planet_has_correct_ecology_arid": true,
+      "vegetation_matches_climate_arid": true,
+      "combined_ecology_mesh_has_bounded_geometry_arid": true,
+      "actual_spawn_uses_destination_species_arid": true,
+      "species_geometry_and_normals_are_finite_arid": true,
+      "species_have_grounded_articulated_animation_arid": true,
+      "checkpoint_retains_hurt_species_and_contract_arid": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_arid": true,
+      "actual_load_recreates_same_planet_species_arid": true,
+      "species_survives_floating_origin_arid": true,
+      "biome_melee_windup_deals_damage_arid": true,
+      "biome_telegraph_can_be_dodged_arid": true,
+      "biome_ranged_windup_launches_native_projectile_arid": true,
+      "native_species_motion_executes_arid": true,
+      "native_planet_has_correct_ecology_frozen": true,
+      "vegetation_matches_climate_frozen": true,
+      "combined_ecology_mesh_has_bounded_geometry_frozen": true,
+      "actual_spawn_uses_destination_species_frozen": true,
+      "species_geometry_and_normals_are_finite_frozen": true,
+      "species_have_grounded_articulated_animation_frozen": true,
+      "checkpoint_retains_hurt_species_and_contract_frozen": true,
+      "loaded_terrain_and_ecology_share_the_live_planet_frozen": true,
+      "actual_load_recreates_same_planet_species_frozen": true,
+      "species_survives_floating_origin_frozen": true,
+      "biome_melee_windup_deals_damage_frozen": true,
+      "biome_telegraph_can_be_dodged_frozen": true,
+      "biome_ranged_windup_launches_native_projectile_frozen": true,
+      "native_species_motion_executes_frozen": true,
+      "packaged_renderer_has_postprocessing_resources": true,
+      "contact_occlusion_follows_actual_quality_setting": true,
+      "color_grading_changes_actual_rendered_pixels": true,
+      "nine_distinct_species_are_spawned": true,
+      "creature_pbr_depth_and_dissolve_shadows_supported": true,
+      "climate_rock_shader_has_supported_depth_and_shadows": true,
+      "qa_preserves_private_checkpoint": true
+    },
+    "cinematic-art-qa": {
+      "landscape_is_anchored_to_live_planet_temperate": true,
+      "scenery_surface_normals_face_the_visible_side_temperate": true,
+      "landscape_geometry_and_contacts_are_bounded_temperate": true,
+      "creature_has_continuous_body_and_head_surface_temperate": true,
+      "uvs_and_normals_match_actual_mesh_winding_temperate": true,
+      "generated_skin_art_is_bound_to_actual_encounters_temperate": true,
+      "native_crew_contact_rejects_solid_landmark_temperate": true,
+      "camera_clearance_uses_same_landmark_envelope_temperate": true,
+      "scenery_rebuild_preserves_planet_relative_placement_temperate": true,
+      "review_camera_has_clear_sight_to_creature_temperate": true,
+      "material_art_changes_rendered_creature_pixels_temperate": true,
+      "large_scenery_survives_origin_rebase_temperate": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_temperate": true,
+      "landscape_is_anchored_to_live_planet_arid": true,
+      "scenery_surface_normals_face_the_visible_side_arid": true,
+      "landscape_geometry_and_contacts_are_bounded_arid": true,
+      "creature_has_continuous_body_and_head_surface_arid": true,
+      "uvs_and_normals_match_actual_mesh_winding_arid": true,
+      "generated_skin_art_is_bound_to_actual_encounters_arid": true,
+      "native_crew_contact_rejects_solid_landmark_arid": true,
+      "camera_clearance_uses_same_landmark_envelope_arid": true,
+      "scenery_rebuild_preserves_planet_relative_placement_arid": true,
+      "review_camera_has_clear_sight_to_creature_arid": true,
+      "material_art_changes_rendered_creature_pixels_arid": true,
+      "large_scenery_survives_origin_rebase_arid": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_arid": true,
+      "landscape_is_anchored_to_live_planet_frozen": true,
+      "scenery_surface_normals_face_the_visible_side_frozen": true,
+      "landscape_geometry_and_contacts_are_bounded_frozen": true,
+      "creature_has_continuous_body_and_head_surface_frozen": true,
+      "uvs_and_normals_match_actual_mesh_winding_frozen": true,
+      "generated_skin_art_is_bound_to_actual_encounters_frozen": true,
+      "native_crew_contact_rejects_solid_landmark_frozen": true,
+      "camera_clearance_uses_same_landmark_envelope_frozen": true,
+      "scenery_rebuild_preserves_planet_relative_placement_frozen": true,
+      "review_camera_has_clear_sight_to_creature_frozen": true,
+      "material_art_changes_rendered_creature_pixels_frozen": true,
+      "large_scenery_survives_origin_rebase_frozen": true,
+      "checkpoint_rebuilds_landmarks_against_new_planet_frozen": true,
+      "packaged_art_has_mipmaps_xeno_scutes_v1": true,
+      "packaged_art_has_mipmaps_alien_bark_v1": true,
+      "packaged_art_has_mipmaps_alien_leaf_v1": true
+    }
+  },
+  "recorded_observations": [
+    "WATCH_SAMPLE elapsed=60.05 max_range=22.01 releases=9 framed=299/299",
+    "WATCH_SAMPLE elapsed=120.05 max_range=22.02 releases=18 framed=599/599",
+    "WATCH_SAMPLE elapsed=180.06 max_range=22.02 releases=28 framed=899/899",
+    "WATCH_SAMPLE elapsed=240.06 max_range=22.02 releases=37 framed=1199/1199",
+    "WATCH_SAMPLE elapsed=300.05 max_range=22.02 releases=46 framed=1499/1499",
+    "WATCH_SAMPLE elapsed=360.04 max_range=22.02 releases=55 framed=1799/1799",
+    "WATCH_SAMPLE elapsed=420.02 max_range=22.02 releases=65 framed=2099/2099",
+    "WATCH_SAMPLE elapsed=480.01 max_range=22.02 releases=74 framed=2399/2399",
+    "WATCH_SAMPLE elapsed=539.99 max_range=22.02 releases=83 framed=2699/2699",
+    "WATCH_SAMPLE elapsed=599.98 max_range=22.02 releases=92 framed=2999/2999",
+    "HUNT_WATCH seconds=600.03 passes=12001 samples=3000 framed=3000 group=3000 edge=1289 radius=22.019 probes=52839 buried=0 raised=401 min=-0.009 releases=92",
+    "MOMENTUM stage=0 contact=13 hp=108->0 landed=3 queued=2 misses=0 travel=2.820 closest=1.674 broken=1 crashes=1",
+    "MOMENTUM stage=1 contact=13 hp=129.6->15.59999 landed=3 queued=2 misses=0 travel=3.532 closest=0.968 broken=1 crashes=1",
+    "MOMENTUM stage=2 contact=13 hp=147.6->33.59999 landed=3 queued=2 misses=0 travel=3.261 closest=1.381 broken=1 crashes=1",
+    "BODY_INSPECT 0 motion=0.07872768 contact_error=0.0001166093 skeleton=22 valid=True",
+    "HUNT_FACE 6 tension=1 eyelid=0 noise=4961 snarl=88265 blink=11041",
+    "BODY_INSPECT 1 motion=0.07465334 contact_error=0.0001489534 skeleton=30 valid=True",
+    "HUNT_FACE 7 tension=1 eyelid=0 noise=4214 snarl=115281 blink=7973",
+    "BODY_INSPECT 2 motion=0.08884073 contact_error=3.30588E-05 skeleton=30 valid=True",
+    "BODY_INSPECT 2d motion=0.09262143 contact_error=5.663985E-05 skeleton=22 valid=True",
+    "BODY_INSPECT 3 motion=0.07645183 contact_error=9.061217E-05 skeleton=38 valid=True",
+    "HUNT_FACE 8 tension=1 eyelid=0 noise=3427 snarl=136871 blink=10219",
+    "BODY_INSPECT 4 motion=0.05304096 contact_error=9.381379E-05 skeleton=30 valid=True",
+    "HUNT_FACE 9 tension=1 eyelid=0 noise=3012 snarl=98798 blink=8975",
+    "BODY_INSPECT 5 motion=0.09923331 contact_error=2.359874E-05 skeleton=30 valid=True",
+    "BODY_INSPECT 5d motion=0.1178537 contact_error=4.139901E-05 skeleton=22 valid=True",
+    "BODY_INSPECT 6 motion=0.07149837 contact_error=8.680762E-05 skeleton=22 valid=True",
+    "HUNT_FACE 10 tension=1 eyelid=0 noise=10157 snarl=114077 blink=18507",
+    "BODY_INSPECT 7 motion=0.0553511 contact_error=9.276112E-05 skeleton=22 valid=True",
+    "HUNT_FACE 11 tension=1 eyelid=0 noise=11343 snarl=233354 blink=20941",
+    "BODY_INSPECT 8 motion=0.1481216 contact_error=2.227432E-05 skeleton=22 valid=True",
+    "BODY_INSPECT 8d motion=0.1097868 contact_error=2.476692E-05 skeleton=22 valid=True",
+    "HUNT_FLORA field=0 tier=3 blades=171275 sectors=12 vertices=989352 triangles=794027 shafts=10",
+    "GROUND_SETTLE 0 curl=25.58856 settle=0.2983655 plants=38 rebound=174",
+    "GROUND_PROOF 0 move=Rake peak=0.9919484 lifted=0.55 recoil=10 frame=216 releases=2 broken=6 bounce=1041 scar=5031",
+    "HUNT_FLORA field=1 tier=3 blades=9048 sectors=4 vertices=57252 triangles=42852 shafts=0",
+    "GROUND_SETTLE 1 curl=5.8 settle=0.5687593 plants=51 rebound=175",
+    "GROUND_PROOF 1 move=Breach peak=0.9997149 lifted=0 recoil=16 frame=294 releases=2 broken=12 bounce=1673 scar=8144",
+    "HUNT_FLORA field=2 tier=3 blades=6035 sectors=4 vertices=30175 triangles=18105 shafts=0",
+    "GROUND_SETTLE 2 curl=32.99508 settle=0.9323923 plants=22 rebound=217",
+    "GROUND_PROOF 2 move=Quake peak=0.9999993 lifted=0.78 recoil=14 frame=399 releases=2 broken=12 bounce=1565 scar=8170",
+    "HUNT_RESTORE angle=0 tint=True range=360 previous=360",
+    "AIR_SETTLE 1 curl=32.99999 settle=0.2983655 rebound=76",
+    "AIR_PROOF 1 move=Scissor peak=0.8545341 recoil=8 broken=9 bounce=960 scar=7895",
+    "AIR_SETTLE 2 curl=32.99999 settle=0.2983655 rebound=74",
+    "AIR_PROOF 2 move=Furnace peak=0.9472905 recoil=10 broken=9 bounce=985 scar=6360",
+    "AIR_SETTLE 3 curl=32.99999 settle=0.7738856 rebound=161",
+    "AIR_PROOF 3 move=Whiteout peak=0.9982516 recoil=13 broken=12 bounce=1567 scar=10603",
+    "HUNT_FACE 0 tension=0.8216834 eyelid=0 noise=248 snarl=177336 blink=6200",
+    "HUNT_SKIN 0 move=Rake bones=30 continuous=17712 noise=163 changed=484092 axial=155089 stable=True",
+    "HUNT_FACE 1 tension=0.8311631 eyelid=0 noise=1579 snarl=82833 blink=4340",
+    "HUNT_SKIN 1 move=Breach bones=30 continuous=17712 noise=260 changed=287705 axial=25722 stable=True",
+    "HUNT_FACE 2 tension=0.8475518 eyelid=0 noise=658 snarl=251801 blink=15445",
+    "HUNT_SKIN 2 move=Quake bones=22 continuous=16742 noise=409 changed=563739 axial=74991 stable=True",
+    "HUNT_FACE 3 tension=0.8061488 eyelid=0 noise=405 snarl=159762 blink=5677",
+    "HUNT_SKIN 3 move=Scissor bones=22 continuous=16742 noise=312 changed=301911 axial=69094 stable=True",
+    "HUNT_FACE 4 tension=0.8488212 eyelid=0 noise=196 snarl=142371 blink=6421",
+    "HUNT_SKIN 4 move=Furnace bones=22 continuous=16736 noise=254 changed=312640 axial=56517 stable=True",
+    "HUNT_FACE 5 tension=0.8552125 eyelid=0 noise=847 snarl=151777 blink=7372",
+    "HUNT_SKIN 5 move=Whiteout bones=22 continuous=16740 noise=912 changed=406931 axial=84418 stable=True"
+  ],
+  "unity_tests": {
+    "EditMode": 14,
+    "PlayMode": 1
+  },
+  "packaged_checks": 386,
+  "combat_stills": {
+    "thorn": "earth/000015.jpg",
+    "sunbreaker": "earth/000168.jpg",
+    "glacier": "earth/000340.jpg",
+    "briarwing": "air/000112.jpg",
+    "caldera": "air/000387.jpg",
+    "veilfrost": "air/000584.jpg",
+    "arc": "arc/000021.jpg",
+    "break": "arc/000031.jpg",
+    "cinder": "arc/000112.jpg",
+    "ice": "arc/000186.jpg"
+  },
+  "test_iterations": {
+    "neutral": "HUNT_WATCH seconds=32.05 passes=640 samples=160 framed=160 group=160 edge=59 radius=23.735 probes=2814 buried=272 raised=46 min=-0.520 releases=5",
+    "toe": "HUNT_WATCH seconds=32.05 passes=640 samples=160 framed=160 group=160 edge=59 radius=23.735 probes=2814 buried=184 raised=17 min=-0.206 releases=5",
+    "foothold": "HUNT_WATCH seconds=32.05 passes=640 samples=160 framed=160 group=160 edge=59 radius=23.735 probes=2814 buried=0 raised=14 min=0.000 releases=5",
+    "endurance": "HUNT_WATCH seconds=600.03 passes=12001 samples=3000 framed=3000 group=3000 edge=1050 radius=25.376 probes=52764 buried=0 raised=348 min=0.000 releases=92",
+    "rim": "HUNT_WATCH seconds=600.03 passes=12001 samples=3000 framed=3000 group=3000 edge=1289 radius=22.019 probes=52839 buried=0 raised=401 min=-0.009 releases=92"
+  },
+  "movies": {
+    "Wayfarer-v0.33-Momentum-Combo-Mobile.mp4": {
+      "sha256": "55d0f8248bdf234de6d1928c7cb4e71bac1983ee797e240c9456358fec09946f",
+      "bytes": 4250218,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "duration": "9.000000",
+          "nb_frames": "216"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "9.002000",
+          "nb_frames": "423"
+        }
+      ],
+      "chapters": []
+    },
+    "Wayfarer-v0.33-Momentum-Combo.mp4": {
+      "sha256": "d8da475612f487b41ff7f1bae93bebd67d0d358be153eed92b3f6a13cfa5f9c9",
+      "bytes": 37821820,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "duration": "9.000000",
+          "nb_frames": "216"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "9.000000",
+          "nb_frames": "423"
+        }
+      ],
+      "chapters": []
+    },
+    "Wayfarer-v0.33-Momentum-Compare.mp4": {
+      "sha256": "647561dd03d98cd9efd5a60a2d78f77ab4b822ac54aa22f9834c7d2e9a026b1d",
+      "bytes": 51906514,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1080,
+          "height": 1440,
+          "duration": "24.000000",
+          "nb_frames": "576"
+        }
+      ],
+      "chapters": []
+    },
+    "Wayfarer-v0.33-Momentum-Mobile.mp4": {
+      "sha256": "34e52f6087ae472d2f24aed1336827646b5530db8cb12cbfd6a3dfe611efd8fd",
+      "bytes": 19270154,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "duration": "36.000000",
+          "nb_frames": "864"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "36.000000",
+          "nb_frames": "1689"
+        },
+        {
+          "codec_name": "bin_data",
+          "duration": "36.000000",
+          "nb_frames": "6"
+        }
+      ],
+      "chapters": [
+        "Thorn Matriarch",
+        "Briarwing",
+        "Sunbreaker",
+        "Caldera Rex",
+        "Glacier Titan",
+        "Veilfrost"
+      ]
+    },
+    "Wayfarer-v0.33-Momentum.mp4": {
+      "sha256": "5f76d6b0569887e502091004fdd08ab1656e9406a6b4bcb1335973529e1d498b",
+      "bytes": 173875159,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "duration": "36.000000",
+          "nb_frames": "864"
+        },
+        {
+          "codec_name": "aac",
+          "duration": "36.000000",
+          "nb_frames": "1689"
+        },
+        {
+          "codec_name": "bin_data",
+          "duration": "36.000000",
+          "nb_frames": "6"
+        }
+      ],
+      "chapters": [
+        "Thorn Matriarch",
+        "Briarwing",
+        "Sunbreaker",
+        "Caldera Rex",
+        "Glacier Titan",
+        "Veilfrost"
+      ]
+    }
+  },
+  "timing": {
+    "prior-1": {
+      "summary": {
+        "Briarwing": {
+          "encounter": {
+            "samples": 747,
+            "median_ms": 1.1,
+            "p95_ms": 39.2,
+            "p99_ms": 45.24,
+            "worst_ms": 59.04,
+            "one_percent_low_fps": 20.53,
+            "slower_than_30fps": 134
+          },
+          "first_second_of_impact": {
+            "samples": 107,
+            "median_ms": 1.09,
+            "p95_ms": 39.02,
+            "p99_ms": 44.01,
+            "worst_ms": 45.7,
+            "one_percent_low_fps": 22.29,
+            "slower_than_30fps": 17
+          },
+          "first_impact_s": 4.6073
+        },
+        "Caldera Rex": {
+          "encounter": {
+            "samples": 752,
+            "median_ms": 3.09,
+            "p95_ms": 36.56,
+            "p99_ms": 44.81,
+            "worst_ms": 51.84,
+            "one_percent_low_fps": 20.48,
+            "slower_than_30fps": 53
+          },
+          "first_second_of_impact": {
+            "samples": 100,
+            "median_ms": 4.17,
+            "p95_ms": 36.02,
+            "p99_ms": 43.78,
+            "worst_ms": 49.31,
+            "one_percent_low_fps": 20.28,
+            "slower_than_30fps": 7
+          },
+          "first_impact_s": 4.7135
+        },
+        "Veilfrost": {
+          "encounter": {
+            "samples": 959,
+            "median_ms": 2.4,
+            "p95_ms": 30.01,
+            "p99_ms": 38.88,
+            "worst_ms": 46.74,
+            "one_percent_low_fps": 24.9,
+            "slower_than_30fps": 29
+          },
+          "first_second_of_impact": {
+            "samples": 122,
+            "median_ms": 2.63,
+            "p95_ms": 31.2,
+            "p99_ms": 37.46,
+            "worst_ms": 46.74,
+            "one_percent_low_fps": 23.75,
+            "slower_than_30fps": 4
+          },
+          "first_impact_s": 4.9037
+        }
+      },
+      "settings": [
+        "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.605789 samples=916 released=1 broken=5 impacts=14",
+        "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.621887 samples=960 released=1 broken=5 impacts=16",
+        "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.6216 samples=1193 released=1 broken=5 impacts=15"
+      ],
+      "entry": []
+    },
+    "current-1": {
+      "summary": {
+        "Briarwing": {
+          "encounter": {
+            "samples": 753,
+            "median_ms": 1.06,
+            "p95_ms": 38.77,
+            "p99_ms": 46.17,
+            "worst_ms": 48.85,
+            "one_percent_low_fps": 21.04,
+            "slower_than_30fps": 129
+          },
+          "first_second_of_impact": {
+            "samples": 102,
+            "median_ms": 1.58,
+            "p95_ms": 45.42,
+            "p99_ms": 47.93,
+            "worst_ms": 48.23,
+            "one_percent_low_fps": 20.8,
+            "slower_than_30fps": 15
+          },
+          "first_impact_s": 4.5857
+        },
+        "Caldera Rex": {
+          "encounter": {
+            "samples": 760,
+            "median_ms": 1.25,
+            "p95_ms": 40.76,
+            "p99_ms": 43.91,
+            "worst_ms": 49.56,
+            "one_percent_low_fps": 21.23,
+            "slower_than_30fps": 111
+          },
+          "first_second_of_impact": {
+            "samples": 106,
+            "median_ms": 1.2,
+            "p95_ms": 38.26,
+            "p99_ms": 38.76,
+            "worst_ms": 39.11,
+            "one_percent_low_fps": 25.69,
+            "slower_than_30fps": 22
+          },
+          "first_impact_s": 4.7166
+        },
+        "Veilfrost": {
+          "encounter": {
+            "samples": 959,
+            "median_ms": 2.48,
+            "p95_ms": 29.4,
+            "p99_ms": 38.87,
+            "worst_ms": 47.73,
+            "one_percent_low_fps": 24.48,
+            "slower_than_30fps": 29
+          },
+          "first_second_of_impact": {
+            "samples": 129,
+            "median_ms": 2.78,
+            "p95_ms": 30.85,
+            "p99_ms": 40.78,
+            "worst_ms": 41.5,
+            "one_percent_low_fps": 24.31,
+            "slower_than_30fps": 6
+          },
+          "first_impact_s": 4.9112
+        }
+      },
+      "settings": [
+        "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.623696 samples=921 released=1 broken=5 impacts=14",
+        "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.606311 samples=968 released=1 broken=5 impacts=16",
+        "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.626473 samples=1191 released=1 broken=5 impacts=15"
+      ],
+      "entry": [
+        "HUNT_ENTRY realm=1 setup_ms=469.89 through_frame_ms=521.63",
+        "HUNT_ENTRY realm=2 setup_ms=198.17 through_frame_ms=232.83",
+        "HUNT_ENTRY realm=3 setup_ms=279.44 through_frame_ms=312.95"
+      ]
+    },
+    "prior-2": {
+      "summary": {
+        "Briarwing": {
+          "encounter": {
+            "samples": 747,
+            "median_ms": 1.06,
+            "p95_ms": 39.15,
+            "p99_ms": 44.04,
+            "worst_ms": 49.94,
+            "one_percent_low_fps": 21.68,
+            "slower_than_30fps": 140
+          },
+          "first_second_of_impact": {
+            "samples": 108,
+            "median_ms": 1.06,
+            "p95_ms": 38.95,
+            "p99_ms": 40.8,
+            "worst_ms": 43.38,
+            "one_percent_low_fps": 23.76,
+            "slower_than_30fps": 19
+          },
+          "first_impact_s": 4.5831
+        },
+        "Caldera Rex": {
+          "encounter": {
+            "samples": 748,
+            "median_ms": 2.09,
+            "p95_ms": 40.57,
+            "p99_ms": 47.84,
+            "worst_ms": 50.61,
+            "one_percent_low_fps": 20.37,
+            "slower_than_30fps": 100
+          },
+          "first_second_of_impact": {
+            "samples": 105,
+            "median_ms": 1.25,
+            "p95_ms": 38.92,
+            "p99_ms": 39.21,
+            "worst_ms": 39.24,
+            "one_percent_low_fps": 25.49,
+            "slower_than_30fps": 21
+          },
+          "first_impact_s": 4.7271
+        },
+        "Veilfrost": {
+          "encounter": {
+            "samples": 956,
+            "median_ms": 1.61,
+            "p95_ms": 32.75,
+            "p99_ms": 36.58,
+            "worst_ms": 44.76,
+            "one_percent_low_fps": 24.44,
+            "slower_than_30fps": 32
+          },
+          "first_second_of_impact": {
+            "samples": 127,
+            "median_ms": 1.09,
+            "p95_ms": 32.72,
+            "p99_ms": 41.11,
+            "worst_ms": 44.76,
+            "one_percent_low_fps": 23.29,
+            "slower_than_30fps": 4
+          },
+          "first_impact_s": 4.9085
+        }
+      },
+      "settings": [
+        "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.609076 samples=918 released=1 broken=5 impacts=14",
+        "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.604694 samples=960 released=1 broken=5 impacts=16",
+        "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.608306 samples=1193 released=1 broken=5 impacts=15"
+      ],
+      "entry": []
+    },
+    "current-2": {
+      "summary": {
+        "Briarwing": {
+          "encounter": {
+            "samples": 748,
+            "median_ms": 1.05,
+            "p95_ms": 39.08,
+            "p99_ms": 46.22,
+            "worst_ms": 47.83,
+            "one_percent_low_fps": 21.27,
+            "slower_than_30fps": 131
+          },
+          "first_second_of_impact": {
+            "samples": 107,
+            "median_ms": 1.06,
+            "p95_ms": 39.29,
+            "p99_ms": 46.16,
+            "worst_ms": 46.65,
+            "one_percent_low_fps": 21.55,
+            "slower_than_30fps": 19
+          },
+          "first_impact_s": 4.5899
+        },
+        "Caldera Rex": {
+          "encounter": {
+            "samples": 753,
+            "median_ms": 3.16,
+            "p95_ms": 35.26,
+            "p99_ms": 45.31,
+            "worst_ms": 53.67,
+            "one_percent_low_fps": 20.63,
+            "slower_than_30fps": 50
+          },
+          "first_second_of_impact": {
+            "samples": 105,
+            "median_ms": 3.44,
+            "p95_ms": 36.44,
+            "p99_ms": 41.27,
+            "worst_ms": 45.31,
+            "one_percent_low_fps": 23.1,
+            "slower_than_30fps": 9
+          },
+          "first_impact_s": 4.7103
+        },
+        "Veilfrost": {
+          "encounter": {
+            "samples": 963,
+            "median_ms": 1.19,
+            "p95_ms": 32.85,
+            "p99_ms": 39.59,
+            "worst_ms": 41.94,
+            "one_percent_low_fps": 24.43,
+            "slower_than_30fps": 37
+          },
+          "first_second_of_impact": {
+            "samples": 127,
+            "median_ms": 1.09,
+            "p95_ms": 31.81,
+            "p99_ms": 39.52,
+            "worst_ms": 39.59,
+            "one_percent_low_fps": 25.28,
+            "slower_than_30fps": 5
+          },
+          "first_impact_s": 4.9069
+        }
+      },
+      "settings": [
+        "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.605575 samples=918 released=1 broken=5 impacts=14",
+        "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.604698 samples=960 released=1 broken=5 impacts=16",
+        "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.608291 samples=1196 released=1 broken=5 impacts=15"
+      ],
+      "entry": [
+        "HUNT_ENTRY realm=1 setup_ms=464.74 through_frame_ms=509.62",
+        "HUNT_ENTRY realm=2 setup_ms=197.88 through_frame_ms=232.44",
+        "HUNT_ENTRY realm=3 setup_ms=288.18 through_frame_ms=321.19"
+      ]
+    },
+    "instrumented": {
+      "summary": {
+        "Briarwing": {
+          "encounter": {
+            "samples": 733,
+            "median_ms": 2.89,
+            "p95_ms": 38.02,
+            "p99_ms": 42.81,
+            "worst_ms": 48.84,
+            "one_percent_low_fps": 22.12,
+            "slower_than_30fps": 93
+          },
+          "first_second_of_impact": {
+            "samples": 100,
+            "median_ms": 3.37,
+            "p95_ms": 36.75,
+            "p99_ms": 40.83,
+            "worst_ms": 45.84,
+            "one_percent_low_fps": 21.82,
+            "slower_than_30fps": 8
+          },
+          "first_impact_s": 4.5915
+        },
+        "Caldera Rex": {
+          "encounter": {
+            "samples": 752,
+            "median_ms": 1.33,
+            "p95_ms": 40.42,
+            "p99_ms": 47.99,
+            "worst_ms": 53.54,
+            "one_percent_low_fps": 19.85,
+            "slower_than_30fps": 107
+          },
+          "first_second_of_impact": {
+            "samples": 106,
+            "median_ms": 1.18,
+            "p95_ms": 37.89,
+            "p99_ms": 44.05,
+            "worst_ms": 47.18,
+            "one_percent_low_fps": 21.92,
+            "slower_than_30fps": 19
+          },
+          "first_impact_s": 4.7106
+        },
+        "Veilfrost": {
+          "encounter": {
+            "samples": 964,
+            "median_ms": 2.43,
+            "p95_ms": 31.61,
+            "p99_ms": 39.19,
+            "worst_ms": 45.72,
+            "one_percent_low_fps": 23.7,
+            "slower_than_30fps": 39
+          },
+          "first_second_of_impact": {
+            "samples": 125,
+            "median_ms": 2.72,
+            "p95_ms": 30.19,
+            "p99_ms": 41.86,
+            "worst_ms": 44.72,
+            "one_percent_low_fps": 23.1,
+            "slower_than_30fps": 6
+          },
+          "first_impact_s": 4.9014
+        }
+      },
+      "settings": [
+        "HUNT_PROFILE realm=1 width=1920 height=1080 scale=1 preset=3 seconds=8.601398 samples=903 released=1 broken=5 impacts=14",
+        "HUNT_PROFILE realm=2 width=1920 height=1080 scale=1 preset=3 seconds=8.621891 samples=966 released=1 broken=5 impacts=16",
+        "HUNT_PROFILE realm=3 width=1920 height=1080 scale=1 preset=3 seconds=8.602802 samples=1191 released=1 broken=5 impacts=15"
+      ],
+      "entry": [
+        "HUNT_ENTRY realm=1 setup_ms=464.23 through_frame_ms=509.43",
+        "HUNT_ENTRY realm=2 setup_ms=199.91 through_frame_ms=233.80",
+        "HUNT_ENTRY realm=3 setup_ms=279.84 through_frame_ms=312.62"
+      ],
+      "counters": [
+        "HUNT_TIMINGS realm=1 cpuSamples=733 cpuTotal=7095.332 gpuSamples=0 gpuTotal=0.000",
+        "HUNT_TIMINGS realm=2 cpuSamples=752 cpuTotal=7096.848 gpuSamples=0 gpuTotal=0.000",
+        "HUNT_TIMINGS realm=3 cpuSamples=964 cpuTotal=7115.671 gpuSamples=0 gpuTotal=0.000"
+      ],
+      "render-1": [
+        {
+          "counter": "Draw Calls Count",
+          "reportedFrames": "733",
+          "total": "178781"
+        },
+        {
+          "counter": "SetPass Calls Count",
+          "reportedFrames": "733",
+          "total": "83553"
+        },
+        {
+          "counter": "Triangles Count",
+          "reportedFrames": "733",
+          "total": "2678818092"
+        },
+        {
+          "counter": "GC Allocated In Frame",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Batches Count",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Main Thread",
+          "reportedFrames": "733",
+          "total": "7104400915"
+        },
+        {
+          "counter": "Render Thread",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Shadow Casters Count",
+          "reportedFrames": "733",
+          "total": "65912"
+        }
+      ],
+      "render-2": [
+        {
+          "counter": "Draw Calls Count",
+          "reportedFrames": "752",
+          "total": "201999"
+        },
+        {
+          "counter": "SetPass Calls Count",
+          "reportedFrames": "752",
+          "total": "93950"
+        },
+        {
+          "counter": "Triangles Count",
+          "reportedFrames": "752",
+          "total": "1316068992"
+        },
+        {
+          "counter": "GC Allocated In Frame",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Batches Count",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Main Thread",
+          "reportedFrames": "752",
+          "total": "7122143496"
+        },
+        {
+          "counter": "Render Thread",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Shadow Casters Count",
+          "reportedFrames": "752",
+          "total": "83618"
+        }
+      ],
+      "render-3": [
+        {
+          "counter": "Draw Calls Count",
+          "reportedFrames": "964",
+          "total": "234217"
+        },
+        {
+          "counter": "SetPass Calls Count",
+          "reportedFrames": "964",
+          "total": "116159"
+        },
+        {
+          "counter": "Triangles Count",
+          "reportedFrames": "964",
+          "total": "1502212044"
+        },
+        {
+          "counter": "GC Allocated In Frame",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Batches Count",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Main Thread",
+          "reportedFrames": "964",
+          "total": "7103575767"
+        },
+        {
+          "counter": "Render Thread",
+          "reportedFrames": "0",
+          "total": "0"
+        },
+        {
+          "counter": "Shadow Casters Count",
+          "reportedFrames": "964",
+          "total": "92358"
+        }
+      ]
+    }
+  }
+}

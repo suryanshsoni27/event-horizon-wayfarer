@@ -477,6 +477,22 @@ internal sealed partial class RiftBasin : IDisposable
         }
     }
 
+    // Outer stone clusters start at 25 m. Ease off only the outward part
+    // of a stride. Keep strafing at full speed and let a dash settle back.
+    internal const float Radius = 22f;
+    static readonly int Rim = Shader.PropertyToID("_Rim");
+
+    internal static Vector3 FollowRim(Vector3 inward, Vector3 move)
+    {
+        float gap = inward.magnitude - Radius;
+        if (gap < -1.4f)
+            return move;
+        var normal = inward.normalized;
+        float along = Vector3.Dot(normal, move);
+        float desired = Mathf.Max(along, Mathf.Clamp(gap * .72f, -1, .95f));
+        return Vector3.ClampMagnitude(move + normal * (desired - along), 1);
+    }
+
     readonly Vector4[] pads = new Vector4[6];
 
     public void Tick(
@@ -492,6 +508,16 @@ internal sealed partial class RiftBasin : IDisposable
         Drift(age);
         Inhale(age, foes);
         MoveGrove(player, foes);
+        var pilot = root.transform.InverseTransformPoint(player);
+        material.SetVector(
+            Rim,
+            new Vector4(
+                pilot.x,
+                pilot.z,
+                Radius,
+                Mathf.InverseLerp(Radius - 4, Radius - 1, new Vector2(pilot.x, pilot.z).magnitude)
+            )
+        );
         FocusShadows();
         int used = 0;
         foreach (var foe in foes)

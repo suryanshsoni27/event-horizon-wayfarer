@@ -33,6 +33,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
 
         [NonSerialized]
         public bool glider;
+
+        [NonSerialized]
+        internal float skid;
         public int kind,
             contractId,
             burst;
@@ -663,7 +666,9 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         );
         float size = HuntSize(f);
         float sole = Species(f).humanoid ? .005f : .061f * size;
-        f.view.Contact = p => GroundPoint(p, sole);
+        var floor = game.PawSurface;
+        f.view.floor = floor;
+        f.view.Contact = floor == null ? p => GroundPoint(p, sole) : p => floor.Footing(p, sole);
         f.view.root.localScale = Vector3.one * size;
         f.view.root.position = Thorax(f);
         f.warning = NewLine("Alien attack telegraph", new Color(1, .22f, .05f), .06f);
@@ -914,17 +919,23 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         return true;
     }
 
-    public void Damage(Foe f, float amount, bool headshot = false)
+    public void Damage(
+        Foe f,
+        float amount,
+        bool headshot = false,
+        Vector3? contact = null,
+        Vector3 incoming = default
+    )
     {
         if (f.dead)
             return;
         f.hp = Mathf.Max(0, f.hp - amount);
         f.hurt = .18f;
         if (!Species(f).humanoid)
-            f.view?.Flinch(amount, headshot);
+            f.view?.Flinch(amount, headshot, incoming);
         if (!Species(f).humanoid)
         {
-            var point = World(f);
+            var point = contact ?? World(f);
             game.Plasma.Emit(
                 f.hp <= 0 ? RiftEffects.Shape.Break : RiftEffects.Shape.Impact,
                 point,
@@ -1314,6 +1325,8 @@ public sealed partial class SurfaceOperations : MonoBehaviour
                 f.cast.releaseAge += dt;
                 if (f.stun > 0 || (f.cast.armed && f.omen <= 0))
                     f.cast.Cancel();
+                else if (f.cast.Travelling)
+                    AdvanceSweep(f, up);
             }
             if (f.echo != null)
                 AdvanceEcho(f, dt);
@@ -1476,6 +1489,13 @@ public sealed partial class SurfaceOperations : MonoBehaviour
             NativeSteps++;
             f.local = DefenseGame.Pos(state) - Planet.body.P;
             f.velocity = DefenseGame.Vel(state);
+            if (f.skid > 0)
+            {
+                f.skid -= dt;
+                game.SkidContact(f, p, World(f));
+                if (f.dead)
+                    continue;
+            }
             if (f.view != null)
             {
                 f.view.root.position = Thorax(f);

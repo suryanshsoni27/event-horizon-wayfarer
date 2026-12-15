@@ -82,7 +82,7 @@ def assemble(source, dest, scratch):
     air, air_fmt = check_source(source / "air", 828, "realm-checks.json")
     if air_fmt != fmt:
         raise ValueError("Different audio formats")
-    timing = [";FFMETADATA1", "title=Wayfarer / Wild Canopy"]
+    timing = [";FFMETADATA1", "title=Wayfarer / Momentum"]
     samples = fmt[2] * SHOT // FPS
     with wave.open(str(scratch / "fx.wav"), "wb") as mix:
         mix.setparams((*fmt, 0, "NONE", "not compressed"))

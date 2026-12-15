@@ -111,7 +111,7 @@ public sealed partial class SurfaceArt
         Quaternion GroundPivot(Vector3 foot)
         {
             var rotation = root.rotation;
-            if (Contact == null || coarse)
+            if (Contact == null || coarse && floor == null)
                 return rotation;
             float radius = root.lossyScale.y * .22f;
             Vector3 forward = Contact(foot + root.forward * radius) - foot;

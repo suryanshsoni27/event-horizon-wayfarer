@@ -335,6 +335,7 @@ public sealed partial class SurfaceArt : IDisposable
                 float bend = Quaternion.Angle(hips[i].rotation, knees[i].rotation);
                 KneeFlex = Mathf.Max(KneeFlex, bend);
                 LoadLimb(i, dt, bend, toeLift, dead);
+                FitDigits(i, dt, dead);
             }
             ApplyDamage(time, hurt, dead);
         }

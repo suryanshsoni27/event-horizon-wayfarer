@@ -66,7 +66,7 @@ public sealed partial class DefenseGame
 
 public sealed partial class SurfaceOperations
 {
-    static Color Strain(SurfaceEcology.Species s) =>
+    internal static Color Strain(SurfaceEcology.Species s) =>
         s.biome switch
         {
             SurfaceEcology.Biome.Frozen => Fx.Cyan,

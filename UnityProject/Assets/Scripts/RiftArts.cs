@@ -38,6 +38,9 @@ public sealed partial class DefenseGame
 
     void TrialCaption(string message, int mask)
     {
+        rift.swing.linger = 0;
+        if (mask != 1)
+            rift.swing.queued = 0;
         rift.last = message;
         rift.talk = 1.2f;
         rift.attacks |= mask;
@@ -60,7 +63,12 @@ public sealed partial class DefenseGame
         rift.flux = Mathf.Clamp(rift.flux + n, 0, 100);
     }
 
-    void StrikeMark(float damage, float stagger = 0)
+    void StrikeMark(
+        float damage,
+        float stagger = 0,
+        Vector3? contact = null,
+        Vector3 incoming = default
+    )
     {
         if (!rift.Locked)
             return;
@@ -73,10 +81,10 @@ public sealed partial class DefenseGame
         else
         {
             var f = rift.mark;
-            surface.Damage(f, rift.empowered ? damage * 1.23f : damage);
+            surface.Damage(f, rift.empowered ? damage * 1.23f : damage, false, contact, incoming);
             if (!f.dead && stagger > 0)
             {
-                f.stun = stagger;
+                f.stun = Mathf.Max(f.stun, stagger);
                 f.attacking = false;
                 f.windup = f.omen = f.surge = 0;
             }
@@ -117,6 +125,22 @@ public sealed partial class DefenseGame
 
     void TrialActions(Trial t, float dt, Vector3 walk)
     {
+        var swing = t.swing;
+        bool tap = PadDown(Key.Square) || GameKeyDown(KeyCode.J);
+        if (tap || Controls.R2 > .32f || GameMouse(0))
+            swing.linger = 0;
+        swing.queued = Mathf.Max(0, swing.queued - dt);
+        if (swing.Active)
+        {
+            swing.age += dt;
+            if (!t.Locked || swing.target != t.mark)
+            {
+                swing.Cancel();
+                t.lockout = 0;
+            }
+            else if (swing.age >= swing.Length && swing.resolved)
+                swing.target = null;
+        }
         t.evade = Mathf.Max(0, t.evade - dt);
         t.hitPose = Mathf.Max(0, t.hitPose - dt);
         t.guard = Mathf.Max(0, t.guard - dt);
@@ -131,6 +155,7 @@ public sealed partial class DefenseGame
         var palm = p + t.look * (.76f * size);
         if ((PadDown(Key.Circle) || GameKeyDown(KeyCode.Q)) && t.guardDelay <= 0)
         {
+            swing.Cancel();
             t.guard = .61f;
             t.guardDelay = 1.7f;
             TrialCaption("MIRROR GUARD", 8);
@@ -139,6 +164,7 @@ public sealed partial class DefenseGame
             Plasma.Emit(Kind.Shield, p, p, t.up, Fx.Jade, 1.5f * size, dt);
         if ((PadDown(Key.Cross) || GameKeyDown(KeyCode.Space)) && t.travel <= 0)
         {
+            swing.Cancel();
             t.dash =
                 walk.sqrMagnitude > .14f ? walk.normalized : side * (t.combo % 2 == 0 ? 1 : -1);
             t.evade = .3f;
@@ -169,10 +195,15 @@ public sealed partial class DefenseGame
         }
         var b = LockPoint;
         var gap = Vector3.Distance(p, b);
-        if (t.lockout > 0)
+        if (t.lockout > 0 || swing.Active)
+        {
+            if (tap && swing.Active && t.lockout <= .17f)
+                swing.queued = .2f;
             return;
+        }
         if (Controls.R2 > .32f || GameMouse(0))
         {
+            swing.queued = 0;
             if (!t.Orbit && !surface.Species(t.mark).humanoid)
             {
                 if (!t.rayHeld || t.mark != t.chargeWitness)
@@ -284,19 +315,17 @@ public sealed partial class DefenseGame
             TrialCaption("ZENITH FALL", 64);
             return;
         }
-        if (!PadDown(Key.Square) && !GameKeyDown(KeyCode.J))
+        if (!t.Orbit)
+        {
+            WindUp(t, tap, gap);
+            return;
+        }
+        if (!tap)
             return;
         t.combo = t.streak > 0 ? (t.combo % 3) + 1 : 1;
         t.streak = .94f;
         t.lockout = .245f;
         bool last = t.combo == 3;
-        if (!t.Orbit && gap > (t.mark.kind == 2 ? 10 + ReachAllowance(t) : 7))
-        {
-            expedition.TrialImpulse(t.look * 13 + t.up * .8f);
-            Plasma.Emit(Kind.Bolt, p - t.look, palm + t.look * 4, t.up, Fx.Jade, .68f, .21f);
-            TrialCaption("CLOSE THE GAP", 1);
-            return;
-        }
         Plasma.Emit(
             last ? Kind.Spiral : Kind.Conduit,
             palm + side * (t.combo % 2 == 1 ? 1 : -1) * size,

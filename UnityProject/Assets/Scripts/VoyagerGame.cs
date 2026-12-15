@@ -181,6 +181,8 @@ public sealed partial class DefenseGame
             StartCoroutine(
                 Array.IndexOf(args, "--stellar-check") >= 0 ? StellarChecks()
                 : Array.IndexOf(args, "--mind-check") >= 0 ? MindCapture()
+                : Array.IndexOf(args, "--hunt-watch") >= 0 ? HuntWatch()
+                : Array.IndexOf(args, "--momentum-check") >= 0 ? MomentumChecks()
                 : Array.IndexOf(args, "--body-check") >= 0 ? InspectBodies()
                 : Array.IndexOf(args, "--rig-check") >= 0 ? StudyHunts()
                 : Array.IndexOf(args, "--hunt-profile") >= 0 ? HuntProfile()

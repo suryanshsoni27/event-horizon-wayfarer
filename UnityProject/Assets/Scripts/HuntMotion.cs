@@ -58,9 +58,15 @@ public sealed partial class SurfaceArt
             return false;
         }
 
-        internal void Flinch(float strength, bool weak)
+        internal void Flinch(float strength, bool weak, Vector3 incoming)
         {
-            if (reaction < .06f)
+            if (incoming.sqrMagnitude > .00001f)
+                recoilSide = Mathf.Clamp(
+                    Vector3.Dot(root.right, incoming.normalized) * 2.8f,
+                    -1,
+                    1
+                );
+            else if (reaction < .06f)
                 recoilSide = -recoilSide;
             reactionVelocity = Mathf.Min(
                 21,

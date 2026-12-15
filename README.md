@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Nine-second combo](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.33.0/Wayfarer-v0.33-Momentum-Combo-Mobile.mp4)** · [Six boss fights](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.33.0/Wayfarer-v0.33-Momentum-Mobile.mp4) · [Before and after](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.33.0/Wayfarer-v0.33-Momentum-Compare.mp4) · [1080p](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.33.0/Wayfarer-v0.33-Momentum.mp4)
+
+[![The pilot sets up the finisher in the thorn court](docs/media/momentum/arc.jpg)](docs/MOMENTUM.md)
+
+**v0.33 · Momentum** brings timed strikes, breakable scenery collisions and bosses that learn repeated escape routes to Rift Trials and Dragon Realms. Line up a creature with an outcrop and tap Square or J three times. [How to play](docs/MOMENTUM.md) · [Checks](docs/validation/momentum/report.json) · [M4 measurements](PERFORMANCE_BUDGET.md)
+
 **[Compare the fights in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Compare.mp4)** · [Mobile gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Mobile.mp4) · [1080p combat](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy.mp4) · [All 12 creatures](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Bodies-Mobile.mp4)
 
 [![Briarwing over the new forest](docs/media/grove/briarwing.jpg)](docs/WILD_CANOPY.md)

@@ -1,5 +1,38 @@
 # Performance budget
 
+## Momentum · v0.33
+
+Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.
+
+| Encounter | Build | Median ms | P95 ms | P99 ms | 1% low FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Briarwing | 0.32 | 1.10 / 1.06 | 39.20 / 39.15 | 45.24 / 44.04 | 20.53 / 21.68 |
+| Briarwing | 0.33 | 1.06 / 1.05 | 38.77 / 39.08 | 46.17 / 46.22 | 21.04 / 21.27 |
+| Caldera Rex | 0.32 | 3.09 / 2.09 | 36.56 / 40.57 | 44.81 / 47.84 | 20.48 / 20.37 |
+| Caldera Rex | 0.33 | 1.25 / 3.16 | 40.76 / 35.26 | 43.91 / 45.31 | 21.23 / 20.63 |
+| Veilfrost | 0.32 | 2.40 / 1.61 | 30.01 / 32.75 | 38.88 / 36.58 | 24.90 / 24.44 |
+| Veilfrost | 0.33 | 2.48 / 1.19 | 29.40 / 32.85 | 38.87 / 39.59 | 24.48 / 24.43 |
+
+[v0.32 run 1](docs/validation/momentum/prior-1.csv) · [v0.32 run 2](docs/validation/momentum/prior-2.csv) · [v0.33 run 1](docs/validation/momentum/current-1.csv) · [v0.33 run 2](docs/validation/momentum/current-2.csv) · [Checks and counters](docs/validation/momentum/report.json)
+
+An additional v0.33 run sampled CPU timing and render counters. Averages use only frames with a reported value. The GPU and per-frame allocation counters returned no samples. The ten-minute accelerated route measures correctness. Sustained display cadence needs a real-time trace.
+
+| Encounter | Mean CPU ms | Draw calls | SetPass | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Briarwing | 9.68 | 244 | 114 | 3,654,595 |
+| Caldera Rex | 9.44 | 269 | 125 | 1,750,092 |
+| Veilfrost | 7.38 | 243 | 120 | 1,558,311 |
+
+The following durations use the wall clock around StartTrial and the end of its first frame. The first forest visit in each player includes initialization shared with later visits. These values exclude application startup.
+
+| Encounter | Setup ms | Through first frame ms |
+| --- | ---: | ---: |
+| Briarwing | 469.89 / 464.74 | 521.63 / 509.62 |
+| Caldera Rex | 198.17 / 197.88 | 232.83 / 232.44 |
+| Veilfrost | 279.44 / 288.18 | 312.95 / 321.19 |
+
+The previous player did not record entry timing. The first forest visit remains the slowest setup in these short runs.
+
 ## Wild Canopy · v0.32
 
 Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.

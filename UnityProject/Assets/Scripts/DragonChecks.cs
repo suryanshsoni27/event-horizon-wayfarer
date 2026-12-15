@@ -158,7 +158,9 @@ public sealed partial class DefenseGame
         bool valid = true;
         for (int j = 1; j <= 3; j++)
         {
+            double beforeEntry = Time.realtimeSinceStartupAsDouble;
             StartTrial(realm: j);
+            double afterEntry = Time.realtimeSinceStartupAsDouble;
             Application.targetFrameRate = -1;
             if (!RealmBattle || basin == null)
             {
@@ -175,6 +177,9 @@ public sealed partial class DefenseGame
             yield return eof;
             double prev = Time.realtimeSinceStartupAsDouble,
                 startTime = prev;
+            Debug.Log(
+                $"HUNT_ENTRY realm={j} setup_ms={1000 * (afterEntry - beforeEntry):F2} through_frame_ms={1000 * (prev - beforeEntry):F2}"
+            );
             while (rift.age < 8.6f && n < samples.Length && !rift.finished)
             {
                 GamepadState input = default;

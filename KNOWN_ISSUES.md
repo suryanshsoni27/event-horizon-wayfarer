@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Momentum · v0.33
+
+Only designated outcrops split on creature contact. Chain attacks use a timed reach and angle check with a hand-to-shell energy effect. Toe fitting uses one ankle pitch, so some individual toes still float on broken ground. Foreground roots can obscure the pilot despite the viewport checks. Forest entry still blocks and Ultra misses some 33 ms frames. The stress route uses simulated time and synthetic input. Physical DualSense testing remains open.
+
 ## Wild Canopy · v0.32
 
 The forest still has repeated tree forms and distant cliff silhouettes. The crowns use a soft projected light mask. The ground cover bends and clips away over damage, without physical collisions. Bright sky and foreground vegetation can still obscure a passing wing. The natural motion is procedural and shares the existing jaw hinge. Check individual claw contacts on long, steep traversals. The evidence covers staged Mac runs with simulated gamepad input. Other hardware, sustained sessions and a physical controller remain unverified.

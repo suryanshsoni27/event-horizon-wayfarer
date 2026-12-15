@@ -31,6 +31,20 @@ internal sealed class HuntStrike
     internal float age,
         releaseAge = 20;
     internal bool armed;
+    internal readonly HuntRead read = new();
+    internal int fired;
+    internal bool struck;
+    internal bool Travelling => !armed && fired < count && releaseAge < recovery;
+    internal float Interval =>
+        move switch
+        {
+            HuntMove.Rake => .064f,
+            HuntMove.Breach => .055f,
+            HuntMove.Quake => .23f,
+            HuntMove.Scissor => .048f,
+            HuntMove.Furnace => .082f,
+            _ => 0,
+        };
     internal float Windup => armed ? Mathf.Clamp01(age / duration) : 0;
     internal float Follow => Mathf.Clamp01(releaseAge / recovery);
     internal float Emphasis => armed ? Mathf.Sin(Mathf.PI * .86f * Windup) : 1 - Follow;
@@ -52,6 +66,9 @@ internal sealed class HuntStrike
     internal void Begin(SurfaceOperations surface, Vector3 at, Vector3 direction, Vector3 up)
     {
         armed = true;
+        struck = false;
+        fired = 0;
+        releaseAge = 20;
         age = 0;
         hand = (casts++ & 1) == 0 ? 1 : -1;
         forward = PlanetExpedition.SurfaceTangent(up, direction);
@@ -84,6 +101,7 @@ internal sealed class HuntStrike
     internal void Cancel()
     {
         armed = false;
+        fired = count;
         releaseAge = 20;
     }
 
@@ -110,15 +128,16 @@ internal sealed class HuntStrike
     internal bool Contains(Vector3 local, Vector3 up)
     {
         for (int i = 0; i < count; i++)
-        {
-            var d = local - points[i];
-            if (
-                Mathf.Abs(Vector3.Dot(d, up)) < 3.55f
-                && Vector3.ProjectOnPlane(d, up).sqrMagnitude < reach * reach
-            )
+            if (Touches(i, local, up))
                 return true;
-        }
         return false;
+    }
+
+    internal bool Touches(int i, Vector3 local, Vector3 up)
+    {
+        var d = local - points[i];
+        return Mathf.Abs(Vector3.Dot(d, up)) < 3.55f
+            && Vector3.ProjectOnPlane(d, up).sqrMagnitude < reach * reach;
     }
 }
 
@@ -127,6 +146,13 @@ public sealed partial class SurfaceOperations
     void CommitHunt(Foe f, Vector3 at, Vector3 direction, Vector3 up)
     {
         var cast = f.cast;
+        // Freeze the lead before showing the first warning ring.
+        if (game.ArenaBattle)
+            at += cast.read.Commit(
+                at - Planet.body.P,
+                PlanetExpedition.SurfaceTangent(up, direction),
+                up
+            );
         cast.Begin(this, at, direction, up);
         f.omen = cast.duration;
         f.mark = GroundPoint(at, .17f) - Planet.body.P;
@@ -142,7 +168,16 @@ public sealed partial class SurfaceOperations
         for (int i = 0; i < cast.count; i++)
         {
             var point = cast.points[i] + Planet.body.P;
-            game.Plasma.Emit(Shape.Boundary, point, point, Up(point), color, cast.reach, .24f);
+            float bright = i == 0 ? 1.26f : .74f;
+            game.Plasma.Emit(
+                Shape.Boundary,
+                point,
+                point,
+                Up(point),
+                color * bright,
+                cast.reach,
+                .24f
+            );
         }
         if (cast.Windup > .57f)
             game.Plasma.Emit(
@@ -159,9 +194,6 @@ public sealed partial class SurfaceOperations
     void ReleaseHunt(Foe f, Vector3 up)
     {
         var cast = f.cast;
-        var s = Species(f);
-        var point = f.mark + Planet.body.P;
-        var tint = Strain(s);
         f.omen = 0;
         cast.armed = false;
         cast.releases++;
@@ -170,37 +202,69 @@ public sealed partial class SurfaceOperations
         f.cooldown = cast.recovery;
         f.nextOmen = cast.recovery + 2.61f;
         CallBeast(f, true);
-        for (int i = 0; i < cast.count; i++)
+        AdvanceSweep(f, up);
+    }
+
+    // Each impact tests its own warning circle on its own fixed step. A single
+    // guard or evade cannot be consumed more than once by overlapping circles.
+    void AdvanceSweep(Foe f, Vector3 up)
+    {
+        var cast = f.cast;
+        var s = Species(f);
+        var tint = Strain(s);
+        var origin = Planet.body.P;
+        while (cast.Travelling && cast.releaseAge >= cast.fired * cast.Interval)
         {
-            Vector3 p = Planet.body.P + cast.points[i];
-            game.StrikeTerrain(p, Up(p), cast.reach);
+            int i = cast.fired++;
+            Vector3 at = origin + cast.points[i];
+            game.StrikeTerrain(at, Up(at), cast.reach);
             if (cast.move == HuntMove.Furnace || cast.move == HuntMove.Whiteout)
                 game.Plasma.Emit(
                     Shape.Conduit,
                     f.view.Mouth,
-                    p,
+                    at,
                     up,
                     tint,
                     cast.count == 1 ? 1.3f : .52f,
                     .38f
                 );
             else if (i > 0)
-                game.Plasma.Emit(
-                    Shape.Bolt,
-                    p,
-                    Planet.body.P + cast.points[i - 1],
-                    up,
-                    tint,
-                    .37f,
-                    .24f
-                );
-        }
-        game.Plasma.Emit(Shape.Break, point + up * .21f, point, up, tint, cast.reach, .49f);
-        BeginEcho(f, point, cast.forward, up);
-        if (cast.Contains(ground.Focus - Planet.body.P, up))
-        {
-            cast.hits++;
-            game.GroundDamage(s.damage * (f.dragon == null ? .86f : .83f));
+                game.Plasma.Emit(Shape.Bolt, at, origin + cast.points[i - 1], up, tint, .37f, .24f);
+            if (i == 0)
+            {
+                game.Plasma.Emit(Shape.Break, at + up * .21f, at, up, tint, cast.reach, .49f);
+                // Keep later circles visible up to their own strike.
+                for (int j = 1; j < cast.count; j++)
+                {
+                    var remaining = origin + cast.points[j];
+                    game.Plasma.Emit(
+                        Shape.Boundary,
+                        remaining,
+                        remaining,
+                        Up(remaining),
+                        tint,
+                        cast.reach,
+                        j * cast.Interval + .05f
+                    );
+                }
+            }
+            if (!cast.struck && cast.Touches(i, ground.Focus - origin, up))
+            {
+                cast.struck = true;
+                cast.hits++;
+                game.GroundDamage(s.damage * (f.dragon == null ? .86f : .83f));
+                if (f.stun > 0 || f.dead)
+                {
+                    cast.Cancel();
+                    return;
+                }
+            }
+            if (cast.fired == cast.count)
+            {
+                if (game.ArenaBattle)
+                    cast.read.Observe(ground.Focus - origin, cast.forward, up, cast.struck);
+                BeginEcho(f, f.mark + origin, cast.forward, up);
+            }
         }
     }
 

@@ -1,5 +1,9 @@
 # Implementation status
 
+## Momentum · v0.33.0
+
+The Apple Silicon development build passed 386 standalone assertions across ten suites, 14 Edit Mode tests and one Play Mode test. The staged finisher broke a formation in each biome. In a ten-minute simulation with an invulnerable pilot, five enemies remained active across 3,000 samples and the dragon released 92 attacks. The maximum pilot radius was 22.019 m. Among 52,839 toe samples, none went more than 6 cm below the drawn floor and 401 rose over 22 cm. These are probe counts, not independent steps. [Gallery, controls and limits](docs/MOMENTUM.md) · [Report](docs/validation/momentum/report.json)
+
 ## Wild Canopy · v0.32.0
 
 The standalone Apple Silicon player uses the revised forest, regional lighting, six new facial rigs, airborne framing and hunt HUD. A controlled ground fight counted 171,275 foliage elements and 794,027 foliage triangles. [Visual comparisons](docs/WILD_CANOPY.md) · [M4 timings](PERFORMANCE_BUDGET.md).

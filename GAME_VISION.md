@@ -1,5 +1,9 @@
 # Event Horizon / Wayfarer
 
+## Momentum · v0.33
+
+A good fight rewards reading the terrain and changing tactics. Each hit should have a visible preparation, contact and recovery. Let the player bait a sweep and use nearby scenery to turn a fight around.
+
 The ground should tell the player what just happened. In the thorn court, look for grass pressed away from a creature, torn roots in the path of its last attack and sunlight moving across the clearing. Keep the pilot, eyes and danger zones readable through the action.
 
 Make an attack readable in silhouette. The Matriarch should reach with one side, Sunbreaker should compress into its charge and the Titan should leave a moment of daylight under both foreclaws. Keep a human figure or a familiar landmark in the shot to convey scale.

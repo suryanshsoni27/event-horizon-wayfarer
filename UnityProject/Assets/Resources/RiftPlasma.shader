@@ -42,6 +42,16 @@ Shader "Orbit/RiftPlasma"
             }
             half4 frag(Varyings i) : SV_Target
             {
+                if (i.uv.y > 1.5)
+                {
+                    float2 flareUV = i.uv - float2(0,3);
+                    float d2 = dot(flareUV,flareUV);
+                    half envelope = saturate(1.-d2);
+                    half3 halo = i.tint.rgb * exp2(-6.4*d2) * .86;
+                    half3 flare = lerp(i.tint.rgb, half3(1.,.96,.84),.74)
+                        * (2.1*exp2(-78.*d2)+.28*exp2(-6.*flareUV.x*flareUV.x-176.*flareUV.y*flareUV.y));
+                    return half4((halo+flare)*envelope*i.tint.a,0);
+                }
                 float w = saturate(1 - abs(i.uv.x));
                 float cap = saturate(min(i.uv.y, 1 - i.uv.y) * 13);
                 float glow = w * w * (.14 + .59 * w);

@@ -75,6 +75,8 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 
 | Switch | Coverage |
 |---|---|
+| `--momentum-check` | Tests three staged finishers, buffering, four input rates, misses, guard and retarget cancels, rim motion and all six attack paths. Add `--momentum-film` to record 216 frames and effects. |
+| `--hunt-watch` | Ten simulated minutes of movement in realm seven with an invulnerable pilot and both pairs of escorts present from the start. Add `--watch-short` for a 32-second probe. |
 | `--rift-check` | Scripted fights, fleet HUD, input, save isolation, vegetation budgets and light restoration on reaching orbit |
 | `--realm-check` | Menu, pause, loss, retry, three controller clears, both pacts, exit |
 | `--realm-sweep` | Thirty planetary landings and two repeat stops, forced interruption, grounded recovery, escort detail swaps and campaign restoration |
@@ -84,14 +86,14 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 | `--ecology-qa` | Species, finite meshes, native surface contacts and saves |
 | `--cinematic-art-qa` | Connected sculpts, face orientation, actual texture binding and rendered pixel response |
 
-Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.32.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.33.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
 
 ## Six Hunts
 
 Use a fresh directory for each run. Replace the app path if needed. This exports the six encounters from the QA player, checks the outcomes, and interleaves six seconds per creature in a 1080p video. Requires Python 3, FFmpeg and ffprobe.
 
 ```sh
-app="$PWD/Build/Wayfarer 0.32.0/Event Horizon.app/Contents/MacOS/Event Horizon"
+app="$PWD/Build/Wayfarer 0.33.0/Event Horizon.app/Contents/MacOS/Event Horizon"
 out="$PWD/evidence/new-six-hunts"
 mkdir -p "$out/air" "$out/earth"
 BH_EVIDENCE="$out/air" "$app" --voyager-qa --realm-check --realm-film -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/air/player.log"

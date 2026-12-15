@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Momentum · v0.33
+
+This pass reuses the Blender bodies, existing pilot skeleton and fracture kit. Specialist work remains on finger articulation, authored whole-body attack and recovery clips, independent digit contacts and more breakable tree and rock silhouettes. [Foot placement and strike tests](docs/MOMENTUM.md)
+
 ## Wild Canopy · v0.32
 
 Six [pack portraits](ArtSource/Predators/Pack) and a rebuilt [ember willow](ArtSource/Predators/RiftBotany.blend) are editable in Blender. Branches, roots, ground cover and impact coils are generated as meshes in the player. Further production work needs individual creature retopology, distinct bark and botanical scans or hand-painted equivalents, authored cliff assemblies and performance animation. The forest kit currently belongs to the two hunt modes.

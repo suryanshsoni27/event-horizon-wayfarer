@@ -57,6 +57,18 @@ Shader "Orbit/BasinGrove"
                 float bent=saturate(.77*gust+.89*foot);
                 p.xz+=offset.xz*root*(.135+.04*wave);
                 p.y-=root*bent*.114;
+
+                // Part fronds along the camera-to-pilot corridor. Preserve
+                // planted roots, depth and the canopy beyond the actor.
+                float3 camera=TransformWorldToObject(_WorldSpaceCameraPos);
+                float3 boom=camera-_Footfall.xyz;
+                float along=saturate(dot(gap,boom)/max(dot(boom,boom),.001));
+                float3 crossway=gap-boom*along;
+                float width=lerp(.92,1.42,along);
+                float clear=(1.-smoothstep(.03,width*width,dot(crossway,crossway)))*
+                    smoothstep(0.,.14,along);
+                p.y-=min(1.33,max(.0,p.y-_Footfall.y+1.06))*clear*t;
+                p.xz+=crossway.xz*clear*t*.74;
             }
             o.leaf=a.leaf;
             o.p=a.p;
