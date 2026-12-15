@@ -26,7 +26,7 @@ internal sealed partial class RiftBasin : IDisposable
 
     static Vector3 Ray(float a) => V(Mathf.Cos(a), 0, Mathf.Sin(a));
 
-    public RiftBasin(StoryLanding landing, Vector3 planet, int field, int realm = 0)
+    public RiftBasin(StoryLanding landing, Vector3 planet, int field, int realm, int quality)
     {
         site = landing;
         region = field;
@@ -60,14 +60,23 @@ internal sealed partial class RiftBasin : IDisposable
             "_Zenith",
             field == 1 ? new Color(.13f, .142f, .236f)
                 : field == 2 ? new Color(.083f, .177f, .34f)
-                : new Color(.085f, .211f, .32f)
+                : new Color(.052f, .166f, .256f)
         );
         material.SetColor(
             "_Atmosphere",
             field == 1 ? new Color(1.11f, .627f, .352f)
                 : field == 2 ? new Color(.644f, .81f, 1.02f)
-                : new Color(.65f, .806f, .834f)
+                : new Color(.45f, .637f, .645f)
         );
+        fidelity = quality;
+        BeginGrove(realm);
+        material.SetTexture("_RockNormal", Resources.Load<Texture2D>("Surfaces/bedrock_normal"));
+        material.SetTexture("_Bark", Resources.Load<Texture2D>("Surfaces/alien_bark_v1"));
+        string detail =
+            region == 0 ? "grass_normal"
+            : region == 1 ? "riverbed_surface"
+            : "wind_snow_surface";
+        material.SetTexture("_SoilNormal", Resources.Load<Texture2D>("Surfaces/" + detail));
         Floor();
         Escarpments();
         Sky();
@@ -86,6 +95,9 @@ internal sealed partial class RiftBasin : IDisposable
         indices.Clear();
         indices.TrimExcess();
         BuildFractures();
+        Meadows();
+        FinishGrove();
+        PrepareSun();
         PrepareWake();
         PrepareCurrent();
         root.AddComponent<MeshFilter>().sharedMesh = rock;
@@ -479,6 +491,8 @@ internal sealed partial class RiftBasin : IDisposable
         UpdateFractures(age);
         Drift(age);
         Inhale(age, foes);
+        MoveGrove(player, foes);
+        FocusShadows();
         int used = 0;
         foreach (var foe in foes)
         {
@@ -502,6 +516,8 @@ internal sealed partial class RiftBasin : IDisposable
 
     public void Dispose()
     {
+        RestoreSun();
+        DisposeGrove();
         if (root)
             Object.Destroy(root);
         if (current)

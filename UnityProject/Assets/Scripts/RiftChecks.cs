@@ -63,6 +63,13 @@ public sealed partial class DefenseGame
         preferences.music = 0;
         preferences.quality = 2;
         ApplyPreferences();
+        var key = GameObject.Find("Warm key").GetComponent<Light>();
+        var originalRotation = key.transform.rotation;
+        var originalTint = key.color;
+        var pipeline =
+            UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline
+            as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+        float originalRange = pipeline.shadowDistance;
         int row = Array.IndexOf(HomeRows(), HomeAction.Trials);
         for (int j = 0; j < row; j++)
             RescueButton(pad, GamepadButton.DpadDown);
@@ -117,6 +124,19 @@ public sealed partial class DefenseGame
                 break;
             }
             Debug.Log($"RIFT_MARK {atlasFrame} {t.name} / {t.title}");
+            if (stage < 3)
+                checks["scenery_" + stage] = basin != null && basin.CheckGrove(stage);
+            else
+            {
+                checks["lighting_restored"] =
+                    basin == null
+                    && Quaternion.Angle(key.transform.rotation, originalRotation) < .1f
+                    && key.color == originalTint
+                    && Mathf.Approximately(pipeline.shadowDistance, originalRange);
+                Debug.Log(
+                    $"HUNT_RESTORE angle={Quaternion.Angle(key.transform.rotation, originalRotation)} tint={key.color == originalTint} range={pipeline.shadowDistance} previous={originalRange}"
+                );
+            }
             atlasLine = "WAYFARER    /    RIFT TRIALS     +     0" + (stage + 1);
             atlasSubject = t.title;
             int total = 0;

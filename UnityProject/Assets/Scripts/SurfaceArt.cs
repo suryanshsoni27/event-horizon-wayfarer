@@ -219,7 +219,7 @@ public sealed partial class SurfaceArt : IDisposable
                 );
             WeightShift(Mathf.Min(.033f, dt), time, hurt, dead);
             FollowThrough(dt, dead);
-            if (heavy)
+            if (heavy || !coarse)
                 PosePortrait(dt, dead, beat: time + instinct * 4.3f);
             skin?.Perform(time, dt, cast, brace, recoil, dead);
             footDown = -1;

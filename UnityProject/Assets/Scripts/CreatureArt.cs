@@ -23,7 +23,7 @@ public sealed partial class SurfaceArt
         bool desert = species.biome == SurfaceEcology.Biome.Arid,
             ice = species.biome == SurfaceEcology.Biome.Frozen;
         var chitin = Hide();
-        var face = FaceMaterial(kind);
+        var face = FaceMaterial();
         var view = new CreatureView { kind = kind, species = species };
         view.root = new GameObject(species.name).transform;
         view.root.SetParent(parent, false);

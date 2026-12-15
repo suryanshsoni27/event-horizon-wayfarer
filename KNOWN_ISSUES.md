@@ -1,5 +1,9 @@
 # Known issues and scope
 
+## Wild Canopy · v0.32
+
+The forest still has repeated tree forms and distant cliff silhouettes. The crowns use a soft projected light mask. The ground cover bends and clips away over damage, without physical collisions. Bright sky and foreground vegetation can still obscure a passing wing. The natural motion is procedural and shares the existing jaw hinge. Check individual claw contacts on long, steep traversals. The evidence covers staged Mac runs with simulated gamepad input. Other hardware, sustained sessions and a physical controller remain unverified.
+
 ## Creature Atlas · v0.31
 
 Ankle targets and limb lengths pass the short live inspection. Individual toe tips can still intersect steep terrain and overlapping plates can intersect under deep flexion. Similar facial structures remain visible in the smaller packs. Wing tips and other creatures can pass across the inspection frame. The tests cover the scripted sightlines and short dragon openings. Physical controller testing, long mixed fights and sustained GPU timing remain open.

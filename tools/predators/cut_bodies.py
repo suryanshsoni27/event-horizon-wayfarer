@@ -26,7 +26,7 @@ def cut(source, output):
     checks = json.loads((source / "body-checks.json").read_text())
     if not checks.get("all_frames") or not all(v is True for v in checks.values()):
         raise ValueError("The capture failed body verification")
-    metadata = [";FFMETADATA1", "title=Wayfarer / Creature Atlas / Twelve Forms"]
+    metadata = [";FFMETADATA1", "title=Wayfarer / Wild Canopy / Twelve Forms"]
     count = 0
     for i, name in enumerate(CAST):
         family, slot = divmod(i, 4)

@@ -42,7 +42,7 @@ class Cages:
                 eyes.extend(
                     [(0.394, 0.216, 1.291, 0.053, 0.432), (0.442, 0.251, 1.231, 0.038, 0.432)]
                 )
-            for x0, y0, z0, size, tilt in eyes:
+            for x0, y0, z0, size, tilt in eyes[: getattr(s, "eye_pairs", 3)]:
                 center = np.array([side * x0, y0, z0])
                 u = normalize(np.array([side, tilt, -0.54]))
                 w = normalize(np.array([side * 0.54, 0, 1]))

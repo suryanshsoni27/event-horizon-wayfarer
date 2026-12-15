@@ -1,5 +1,32 @@
 # Performance budget
 
+## Wild Canopy · v0.32
+
+Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.
+
+| Encounter | Build | Median ms | P95 ms | P99 ms | 1% low FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Briarwing | 0.31 | 1.09 / 1.03 | 32.35 / 32.06 | 39.64 / 39.95 | 25.00 / 24.27 |
+| Briarwing | 0.32 | 1.10 / 1.06 | 39.20 / 39.15 | 45.24 / 44.04 | 20.53 / 21.68 |
+| Caldera Rex | 0.31 | 1.30 / 2.78 | 39.94 / 37.79 | 45.37 / 47.35 | 21.28 / 20.58 |
+| Caldera Rex | 0.32 | 3.09 / 2.09 | 36.56 / 40.57 | 44.81 / 47.84 | 20.48 / 20.37 |
+| Veilfrost | 0.31 | 2.38 / 1.22 | 27.17 / 32.04 | 36.50 / 37.97 | 25.93 / 25.29 |
+| Veilfrost | 0.32 | 2.40 / 1.61 | 30.01 / 32.75 | 38.88 / 36.58 | 24.90 / 24.44 |
+
+[v0.31 run 1](docs/validation/grove/prior-1.csv) · [v0.31 run 2](docs/validation/grove/prior-2.csv) · [v0.32 run 1](docs/validation/grove/current-1.csv) · [v0.32 run 2](docs/validation/grove/current-2.csv) · [Checks and counters](docs/validation/grove/report.json)
+
+An additional v0.32 run sampled CPU timing and render counters. Averages use only frames with a reported value. The GPU and per-frame allocation counters returned no samples. Long fights, loading spikes and sustained frame rates remain unmeasured.
+
+| Encounter | Mean CPU ms | Draw calls | SetPass | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Briarwing | 9.50 | 244 | 114 | 3,660,856 |
+| Caldera Rex | 9.38 | 268 | 125 | 1,750,804 |
+| Veilfrost | 7.44 | 243 | 121 | 1,559,515 |
+
+The forest has the clearest regression. Briarwing P95 rose from 32.35 / 32.06 ms to 39.20 / 39.15 ms. The new canopy, ground cover, shadow pass and lighting changed together. These measurements cannot isolate their individual costs.
+
+A separate [culling experiment](docs/validation/grove/experimental-sectors.csv) increased the forest from 12 to at most 52 sectors. In one instrumented run, mean triangles fell from 3.66 million to 3.55 million, but draw calls rose from 244 to 272. P95 moved from 39.18 to 39.09 ms. That small difference did not justify the extra draw calls, so the release keeps 12 sectors. Measure the cost of the depth pass and vegetation overdraw separately next.
+
 ## Creature Atlas · v0.31
 
 Apple M4, windowed 1920 × 1080, Metal, Ultra, full render scale, uncapped. Each build ran the same three scripted dragon openings twice. Five other historical game instances were suspended only during sampling and resumed after each run. Each pair shows run 1 and run 2. Samples are end-of-frame wall intervals after 1.5 seconds of warmup. Bursty submission makes these intervals different from displayed frame cadence. The separate 24 Hz video capture is excluded.

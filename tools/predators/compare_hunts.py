@@ -35,7 +35,7 @@ def labels(path, j, font):
 
     title(34, 44, NAMES[j], 46, primary)
     title(1046, 44, MOVES[j].upper(), 27, active, True)
-    for y, label, value, color in [(104, "BEFORE", "0.30", faint), (772, "AFTER", "0.31", active)]:
+    for y, label, value, color in [(104, "BEFORE", "0.31", faint), (772, "AFTER", "0.32", active)]:
         draw.rectangle((34, y - 10, 41, y + 10), color)
         title(56, y, label, 23, color)
         title(1046, y, "WAYFARER   /   " + value, 23, color, True)

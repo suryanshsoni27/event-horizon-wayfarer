@@ -40,15 +40,14 @@ def validate(key):
     if movers:
         report.update(samples=ticks, contact=contact, limbs=(end - 1) // 4)
     # Hero faces supersede the corresponding legacy head and jaw buffers.
-    if idx % 3 == 2:
-        src = (DEST / f"visage{idx}.bytes").read_bytes()
-        at = 12
-        for _ in range(8):
-            key_id, n, tri = struct.unpack_from("<3I", src, at)
-            at += 12 + n * 48 + ((tri * 2 + 3) & ~3)
-            if key_id % 16 in ((14, 15) if air else (8, 4)):
-                old["far" if key_id >= 16 else "near"] += tri // 3 - parts[key_id]
-        assert at == len(src)
+    src = (DEST / f"visage{idx}.bytes").read_bytes()
+    at = 12
+    for _ in range(8 if idx % 3 == 2 else 4):
+        key_id, n, tri = struct.unpack_from("<3I", src, at)
+        at += 12 + n * 48 + ((tri * 2 + 3) & ~3)
+        if key_id % 16 in ((14, 15) if air else (8, 4)):
+            old["far" if key_id >= 16 else "near"] += tri // 3 - parts[key_id]
+    assert at == len(src)
     for label, base in (("near", 0), ("far", 16)):
         count, n, core, core_indices = struct.unpack_from("<4I", data, off)
         off += 16

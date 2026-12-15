@@ -50,17 +50,24 @@ To compile existing art, use the tested standalone Blender module with Python 3.
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r tools/predators/atelier/requirements.txt
 .venv/bin/python tools/predators/atelier/forge.py --export-only
+.venv/bin/python tools/predators/atelier/pack_faces.py --export-only
 .venv/bin/python tools/predators/atelier/outcrop.py --export-only
 .venv/bin/python tools/predators/atelier/verify_faces.py
 .venv/bin/python tools/predators/atelier/verify_outcrops.py
 ```
 
-Each creature file has four head and jaw pairs. Ground and flight models sit side by side. The second row has lighter meshes. Edit the basis and the relative `Snarl` and `Blink` keys in object space. The exporter ignores display offsets, reads point attributes and evaluates subdivision at each pose. Keep vertex correspondence, the object properties for species and part, and the original jaw pivot. The motion field stores hinge or phase and a tip lag weight. The visible Blender pigment is a preview. Unity supplies the final skin, membranes, lighting and eye material.
+The three boss face files each contain four head and jaw pairs. Ground and flight models sit side by side. The second row has lighter meshes. Edit the basis and the relative `Snarl` and `Blink` keys in object space. The exporter ignores display offsets, reads point attributes and evaluates subdivision at each pose. Keep vertex correspondence, the object properties for species and part, and the original jaw pivot. The motion field stores hinge or phase and a tip lag weight. The visible Blender pigment is a preview. Unity supplies the final skin, membranes, lighting and eye material.
+
+The six [pack portraits](../../ArtSource/Predators/Pack) each have a head and jaw at two detail levels. `pack_faces.py` changes skull profiles in a common hinge space and adds lids, cheek structures, sensory hairs and throat tufts. Use `--export-only` after artist edits. The `--author` mode replaces the six pack files and exports their evaluated shape keys. `verify_faces.py` covers both sets.
 
 **Regeneration overwrites the corresponding Blender source.** Back up edited art before omitting `--export-only`. Run `forge.py 8` to recreate only the ice pair from the legacy WFB2 source. Run `outcrop.py` to regenerate all nine props. Each cut plane must match its neighbor at the same coordinates. Apply object transforms in edit space and keep the region, variant and index metadata. Validate both outputs after changes.
 
-* WFF1 starts with an ASCII magic, species ID and eight blocks. A block holds a part number, vertex count and index count as little-endian unsigned 32-bit words. Vertices extend the 32-byte WFB2 layout with half4 snarl and blink channels. The fourth components hold inertia and corneal lift. Indices are 16-bit with four-byte alignment.
+* WFF1 starts with an ASCII magic, species ID and part count. Boss packs hold eight blocks and small predators have four. A block holds a part number, vertex count and index count as little-endian unsigned 32-bit words. Vertices extend the 32-byte WFB2 layout with half4 snarl and blink channels. The fourth components hold inertia and corneal lift. Indices are 16-bit with four-byte alignment.
 * WFO1 stores the region, three variants and four fragments after its magic. Each section has vertex and index counts, float3 positions, float2 material and shade, then 32-bit triangle indices. The scene retains its original local anchors. Fracture geometry shares the existing transform palette and mesh.
+
+## The forest clearing
+
+`BasinForest.cs` builds the timber and crowns. `BasinMeadow.cs` samples the actual walkable triangles for ferns, blossoms and grasses. `BasinGrove.cs` partitions the vegetation in the landing frame. `BasinLight.cs` projects crown samples onto a shared 512² field and supplies the forest mist pass on supported tiers. `BasinBriar.cs` builds the twisting impact mesh once per arena. `RiftMineral.shader` deforms the coils in sync with the existing pooled eruptions. Only the ember willow is part of the breakable Blender kit. The large trees use generated geometry.
 
 ## Player verification
 
@@ -68,23 +75,23 @@ Set `BH_EVIDENCE` to a **fresh directory per run** and launch the built executab
 
 | Switch | Coverage |
 |---|---|
-| `--rift-check` | Original scripted fights and fleet HUD, input, save isolation, runtime exceptions |
+| `--rift-check` | Scripted fights, fleet HUD, input, save isolation, vegetation budgets and light restoration on reaching orbit |
 | `--realm-check` | Menu, pause, loss, retry, three controller clears, both pacts, exit |
 | `--realm-sweep` | Thirty planetary landings and two repeat stops, forced interruption, grounded recovery, escort detail swaps and campaign restoration |
 | `--rig-check` | Checks both mesh tiers and compares two control frames against a neutral joint palette in six live hunts, isolates the five torso controls, then isolates snarl and blink on a fixed face camera |
-| `--body-check` | Loads all twelve live forms, exercises both detail tiers and checks leg lengths, planted ankle targets and boss motion over 576 simulation ticks |
+| `--body-check` | Loads all twelve live forms, exercises both detail tiers and checks leg lengths, planted ankle targets and boss motion over 576 simulation ticks, then evaluates the six pack portraits in frozen poses |
 | `--hunt-profile --hunt-counters` | Runs the three dragon openings and records optional frame timing and profiler counters |
 | `--ecology-qa` | Species, finite meshes, native surface contacts and saves |
 | `--cinematic-art-qa` | Connected sculpts, face orientation, actual texture binding and rendered pixel response |
 
-Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.31.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
+Use `python3 tools/record_rift.py --game "Build/Wayfarer 0.32.0/Event Horizon.app" --volume 6 --work evidence/new-roosts --out archive/new-roosts` to generate the 34.5-second reel. Each chapter retains the first 276 gameplay frames. The game finishes each fight off camera before advancing. Music is disabled. Use a separate output folder to preserve a previous video.
 
 ## Six Hunts
 
 Use a fresh directory for each run. Replace the app path if needed. This exports the six encounters from the QA player, checks the outcomes, and interleaves six seconds per creature in a 1080p video. Requires Python 3, FFmpeg and ffprobe.
 
 ```sh
-app="$PWD/Build/Wayfarer 0.31.0/Event Horizon.app/Contents/MacOS/Event Horizon"
+app="$PWD/Build/Wayfarer 0.32.0/Event Horizon.app/Contents/MacOS/Event Horizon"
 out="$PWD/evidence/new-six-hunts"
 mkdir -p "$out/air" "$out/earth"
 BH_EVIDENCE="$out/air" "$app" --voyager-qa --realm-check --realm-film -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$out/air/player.log"

@@ -1,5 +1,11 @@
 # Architecture
 
+## Wild Canopy · v0.32
+
+`RiftBasin` owns the local light, depth-based mist pass and static vegetation sectors. The basin projects the generated tree crowns onto a 512² map along its sun direction. Leaves, stone, soil and the mist pass share that map. Only the forest uses the extra pass, beginning at display preset 2. The previous light orientation, color and shadow distance are restored on basin disposal. Vegetation uses a private random stream for new details. Ground contact uses the surface triangle cache.
+
+`PredatorSkin` now uses WFF1 for all animal faces. Pack faces have four parts. Boss packs include four more for their flying forms. Both use Blender shape keys and per-actor animation weights. [Art pipeline](tools/predators/README.md) · [In-game comparison](docs/WILD_CANOPY.md). No save format change.
+
 ## Full body rigs · v0.31
 
 [Blender body sources](ArtSource/Predators/Bodies) contain two skin tiers and one action per form. [The exporter](tools/predators/README.md#blender-body-sculpts) packs rest landmarks, weights and five animation channels into WFS2. The runtime accepts the previous WFS1 format. Cached body meshes retain the existing resource paths and GUIDs.

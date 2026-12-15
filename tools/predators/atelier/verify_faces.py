@@ -7,11 +7,12 @@ from portrait import RES, TITLES, PARTS, RUNTIME, normalize
 
 
 def check(idx):
+    parts = PARTS if idx in TITLES else (8, 4, 24, 20)
     data = (RES / f"visage{idx}.bytes").read_bytes()
-    assert unpack_from("<4sII", data) == (b"WFF1", idx, 8)
+    assert unpack_from("<4sII", data) == (b"WFF1", idx, len(parts))
     at = 12
     report = {}
-    for part in PARTS:
+    for part in parts:
         key, n, count = unpack_from("<III", data, at)
         assert part == key and 3 < n <= 65535 and 0 < count <= 1000000 and count % 3 == 0
         at += 12
@@ -56,10 +57,10 @@ def check(idx):
             "moving_lid_vertices": int(np.sum(m["blink"][:, 3] > 0.001)),
         }
     assert at == len(data)
-    for key in PARTS[:4]:
+    for key in parts[: len(parts) // 2]:
         assert report[key + 16]["triangles"] < report[key]["triangles"] * 0.46
     return report
 
 
 if __name__ == "__main__":
-    print(json.dumps({i: check(i) for i in sorted(TITLES)}, indent=2))
+    print(json.dumps({i: check(i) for i in range(9)}, indent=2))

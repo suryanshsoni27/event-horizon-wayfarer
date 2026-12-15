@@ -30,21 +30,7 @@ internal sealed partial class RiftBasin
             Vector3 basePoint = axis * Range(.36f, .58f) - Vector3.up * .24f;
             if (region == 0)
             {
-                // Hooked, climbing roots with an outer line of thorns.
-                var prev = basePoint;
-                for (int k = 1; k <= 10; k++)
-                {
-                    float t = k * .1f;
-                    var d = Ray(angle + t * 1.24f);
-                    var point =
-                        d * (.52f + .27f * Mathf.Sin(t * 3.96f))
-                        + Vector3.up * (height * t * 1.56f - .24f);
-                    float width = .112f * (1.14f - t);
-                    Limb(prev, point, width + .023f, width, 8);
-                    if (k % 2 == 1)
-                        Limb(point, point + d * .113f + Vector3.up * .226f, width * .71f, .002f, 9);
-                    prev = point;
-                }
+                Briar(basePoint, height, angle);
             }
             else if (region == 1)
             {

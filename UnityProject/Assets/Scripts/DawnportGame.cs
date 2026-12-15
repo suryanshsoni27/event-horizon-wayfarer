@@ -23,6 +23,7 @@ public sealed partial class DefenseGame
     void OnDestroy()
     {
         EndRiftArt();
+        ClearInstruments();
         ClearSunward();
         ClearViaduct();
         ClearFirstLight();

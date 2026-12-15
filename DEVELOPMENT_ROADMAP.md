@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Wild Canopy · v0.32
+
+The first forest arena, six small creature faces, three regional ground treatments and hunt instruments are integrated. Next, profile encounter entry and sustained combat. Separate the forest into reusable terrain patches and author a recognizable setting outside the circular arena. Record a player-controlled approach and exit as part of the next acceptance run.
+
 ## Creature Atlas · v0.31
 
 Twelve legged forms now run from Blender sources. Next, record prolonged mixed encounters across slopes. Use those recordings to correct claw penetration at the individual toe tips and test leg silhouettes at the LOD switch. Then give the smaller packs a dedicated facial and asymmetry pass.

@@ -184,7 +184,13 @@ public sealed partial class DefenseGame
             storyStation.Root.gameObject.SetActive(false);
             foreach (var buddy in expedition.Companions)
                 buddy.gameObject.SetActive(false);
-            basin = new RiftBasin(site, surface.Planet.body.P, t.round, t.realm);
+            basin = new RiftBasin(
+                site,
+                surface.Planet.body.P,
+                t.round,
+                t.realm,
+                preferences.DisplayPreset
+            );
             // The closed sky is 154 metres from the basin origin. Allow room
             // for bounds, the longest camera boom and a moving pilot.
             terrainBelowBasin = surface.Planet.lod;
@@ -585,6 +591,20 @@ public sealed partial class DefenseGame
                 boom += near * ((t.round == 0 ? 6.45f : 4.37f) + .34f * size);
                 target += up * near * (t.round == 1 ? .46f : 1.48f);
             }
+            else
+            {
+                // Keep the pilot and snout on screen together on a steep overflight.
+                // The rig may turn before the target's navigation point does.
+                Vector3 snout = t.mark.view.Mouth;
+                float overhead =
+                    lift
+                    * (
+                        1
+                        - Mathf.InverseLerp(6, 20, Vector3.ProjectOnPlane(snout - a, up).magnitude)
+                    );
+                boom += overhead * (2.6f + .44f * size);
+                target = Vector3.Lerp(target, snout + up * .35f, .28f * overhead);
+            }
             eye =
                 a
                 - t.look * (boom + kick * .55f)
@@ -696,8 +716,26 @@ public sealed partial class DefenseGame
             float feet =
                 Mathf.Asin(Mathf.Clamp(Vector3.Dot(boots.normalized, up), -1, 1)) * Mathf.Rad2Deg;
             float limit = feet + cam.fieldOfView * .445f;
-            if (inclination > limit)
-                cam.transform.rotation *= Quaternion.Euler(inclination - limit, 0, 0);
+            float framed = Mathf.Min(inclination, limit);
+            if (t.mark.dragon != null)
+            {
+                var crown =
+                    t.mark.view.Mouth
+                    + up * (surface.HuntSize(t.mark) * .71f)
+                    - cam.transform.position;
+                if (Vector3.Dot(crown, forward) > 0)
+                {
+                    float top =
+                        Mathf.Asin(Mathf.Clamp(Vector3.Dot(crown.normalized, up), -1, 1))
+                        * Mathf.Rad2Deg;
+                    framed = Mathf.Clamp(
+                        inclination,
+                        Mathf.Min(top - cam.fieldOfView * .427f, limit),
+                        limit
+                    );
+                }
+            }
+            cam.transform.rotation *= Quaternion.Euler(inclination - framed, 0, 0);
         }
         ResizeRayPlane();
         if (atlasCard && civilFilmCamera)

@@ -1,5 +1,11 @@
 # Implementation status
 
+## Wild Canopy · v0.32.0
+
+The standalone Apple Silicon player uses the revised forest, regional lighting, six new facial rigs, airborne framing and hunt HUD. A controlled ground fight counted 171,275 foliage elements and 794,027 foliage triangles. [Visual comparisons](docs/WILD_CANOPY.md) · [M4 timings](PERFORMANCE_BUDGET.md).
+
+The player passed 343 scripted checks in eight suites, including portrait response, geometry limits and lighting restoration. The editor passed 14 Edit Mode tests and 1 Play Mode test. [Recorded results](docs/validation/grove/report.json). Hardware gamepad testing and long runs remain open.
+
 ## Creature Atlas · v0.31.0
 
 All 12 legged forms now use [Blender body sculpts](docs/CREATURE_ATLAS.md), articulated paws and joint lengths fitted to the species. Both mesh tiers and the authored torso curves load in the Apple Silicon standalone. The build passed 315 scripted checks across eight player suites, 14 Edit Mode tests and 1 Play Mode test. [Results](docs/validation/bodies/report.json) · [M4 timings](PERFORMANCE_BUDGET.md). Operator input was simulated. Endurance, physical controller and toe contact tests on extreme slopes are outstanding.

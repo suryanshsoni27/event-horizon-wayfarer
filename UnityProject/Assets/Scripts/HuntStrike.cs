@@ -146,7 +146,7 @@ public sealed partial class SurfaceOperations
         }
         if (cast.Windup > .57f)
             game.Plasma.Emit(
-                Shape.Corona,
+                Shape.Intake,
                 f.view.Mouth,
                 Planet.body.P + f.mark,
                 up,

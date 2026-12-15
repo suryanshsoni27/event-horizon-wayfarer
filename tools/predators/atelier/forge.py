@@ -69,19 +69,29 @@ def create(collection, mat, s, label, p, snarl, blink, color, uv, follow, faces,
     return obj
 
 
-def author(idx, target):
+def author(idx, target, design=Portrait, features=Cages, titles=TITLES):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.name = " / ".join(TITLES[idx])
+    scene.name = " / ".join(titles[idx])
     scene.tool_settings.use_keyframe_insert_auto = False
     mat = pigment()
     for k, v, f in source(idx):
-        s = Portrait(idx, k)
+        s = design(idx, k)
+        if idx not in TITLES:
+            # Some legacy noses include two opposite copies of an isolated face.
+            # Their vertex normals cancel exactly. Discard the pair and orphan points.
+            _, group, counts = np.unique(
+                np.sort(f, axis=1), axis=0, return_inverse=True, return_counts=True
+            )
+            if np.any(counts > 1):
+                live = f[counts[group.ravel()] == 1]
+                used, remap = np.unique(live.ravel(), return_inverse=True)
+                v, f = v[used], remap.reshape(-1, 3)
         name = s.title + (" • jaw" if s.lower else " • skull") + (" / far" if s.small else "")
         coll = bpy.data.collections.new(name)
         scene.collection.children.link(coll)
         create(coll, mat, s, name, *s.carve(v), np.zeros(len(v)), f, False)
-        for label, g, q in Cages(s).build():
+        for label, g, q in features(s).build():
             create(
                 coll,
                 mat,
@@ -153,10 +163,10 @@ def evaluate(obj):
     return m, f
 
 
-def export(idx, target):
+def export(idx, target, parts=PARTS):
     bpy.ops.wm.open_mainfile(filepath=str(target), load_ui=False, use_scripts=False)
-    payload = bytearray(struct.pack("<4sII", b"WFF1", idx, len(PARTS)))
-    for part in PARTS:
+    payload = bytearray(struct.pack("<4sII", b"WFF1", idx, len(parts)))
+    for part in parts:
         meshes, triangles = [], []
         count = 0
         for obj in sorted(bpy.context.scene.objects, key=lambda o: o.name):

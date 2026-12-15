@@ -653,7 +653,7 @@ public sealed partial class SurfaceOperations : MonoBehaviour
         {
             var site = Planet.storySite;
             f.view.SetHabitat(
-                (site.Up * .63f - site.Right * .81f + site.Forward * .34f).normalized,
+                site.Rotation * RiftBasin.LocalSun((int)Species(f).biome),
                 (int)Species(f).biome
             );
         }

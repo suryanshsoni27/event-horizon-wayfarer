@@ -156,6 +156,14 @@ public sealed partial class DefenseGame
                 $"BODY_INSPECT {label} motion={maxMotion} contact_error={maxSlide} skeleton={rig.pivot.Length} valid={valid}"
             );
 
+            if (kind < 2)
+            {
+                var saved = Time.timeScale;
+                Time.timeScale = 0;
+                yield return StudyPortrait(view, 6 + 2 * region + kind, checks);
+                Time.timeScale = saved;
+            }
+
             void CheckFit()
             {
                 var mesh = view.skin.surface.GetComponent<MeshFilter>();

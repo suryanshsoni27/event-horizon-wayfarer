@@ -164,7 +164,7 @@ public sealed partial class SurfaceOperations
         {
             game.Plasma.Emit(Kind.Ring, point, point, up, color, radius, .35f);
             game.Plasma.Emit(
-                Kind.Corona,
+                Kind.Intake,
                 f.view != null ? f.view.Mouth : p,
                 p,
                 up,

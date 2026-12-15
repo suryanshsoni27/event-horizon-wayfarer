@@ -1,5 +1,7 @@
 # Next session
 
+Open `Build/Wayfarer 0.32.0/Event Horizon.app` and start **Dragon Realms**. Review [Wild Canopy](docs/WILD_CANOPY.md), [check results](docs/validation/grove/report.json) and [frame timings](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/atlas-931ceb8`. Next, profile the synchronous cost of forest entry and a ten-minute mixed-pack run. Measure camera framing and claw clearance on sloped terrain. Use `pack_faces.py --export-only` after any manual facial edits.
+
 Start with `Build/Wayfarer 0.31.0/Event Horizon.app`, the [Creature Atlas](docs/CREATURE_ATLAS.md) and [timings](PERFORMANCE_BUDGET.md). The local recovery branch is `checkpoint/visages-119d0c6`. Run `bodies.py --check` before editing the sources. Export changes with `--export-only`. Recheck the two creature inspections and compare close shots with the [saved player results](docs/validation/bodies/report.json). Next, measure individual claw clearance during mixed fights on steep terrain.
 
 Start with `Build/Wayfarer 0.30.0/Event Horizon.app`, [Primal Visages](docs/PRIMAL_VISAGES.md), [the validation report](docs/validation/visages/report.json) and [timing notes](PERFORMANCE_BUDGET.md). The recovery branch is `checkpoint/motion-b04914f`. Test the pilot sightline at multiple FOVs and capture a long mixed fight. The next art pass should separate the three shoulder and chest anatomies. Use `--export-only` when compiling artist edits from the Blender sources.

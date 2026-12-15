@@ -19,6 +19,7 @@ internal sealed class RiftEffects : System.IDisposable
         Spiral,
         Shield,
         Bolt,
+        Intake,
     }
 
     public static readonly Color Cyan = new Color(.03f, .8f, 1.65f),
@@ -290,6 +291,35 @@ internal sealed class RiftEffects : System.IDisposable
             {
                 Orbit(p, view, r * expansion * .7f, r * .092f, col, fade);
                 Star(p, r * .81f, col, fade * fade);
+            }
+            return;
+        }
+        if (e.shape == Shape.Intake)
+        {
+            // Trace the inhalation around the jaw edges so the face stays readable.
+            // Ground telegraphs retain the authoritative timing and blast radius.
+            var side = Vector3.Cross(view, n).normalized;
+            if (side.sqrMagnitude < .01f)
+                side = right;
+            var rise = Vector3.Cross(side, view).normalized;
+            float phase = motion ? t : .63f;
+            int motes = tier == 0 ? 9 : 18;
+            for (int j = 0; j < motes; j++)
+            {
+                float turn = j * 2.399963f + e.seed * 1.337f;
+                float w = Mathf.Repeat(j * .39f + e.seed * .219f, 1);
+                float reach = (.32f + w * .71f) * (1.46f - .71f * phase);
+                var edge = side * (Mathf.Cos(turn) < 0 ? -1 : 1);
+                var q =
+                    p
+                    + r * (edge * (.57f + reach * .81f) + rise * (Mathf.Sin(turn) * reach - .18f));
+                var tangent =
+                    (p - q) * (.059f + .13f * w)
+                    + rise * (Mathf.Cos(3 * turn + phase * 4) * r * .156f);
+                var mid = q + tangent * .54f + rise * .047f * r;
+                float stroke = r * (.018f + .029f * w);
+                Stroke(q, mid, .003f, stroke, col, fade * .43f);
+                Stroke(mid, q + tangent, stroke, .002f, col, fade * .92f);
             }
             return;
         }

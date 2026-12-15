@@ -113,10 +113,8 @@ public sealed partial class SurfaceArt
 
     Material portrait;
 
-    Material FaceMaterial(int kind)
+    Material FaceMaterial()
     {
-        if (kind != 2)
-            return Hide();
         if (!portrait)
         {
             portrait = Own(new Material(Hide()));
@@ -132,7 +130,7 @@ public sealed partial class SurfaceArt
         int key = 32 * species.Id + part;
         if (faunaMeshes.TryGetValue(key, out var cached))
             return cached;
-        bool useFace = species.role == 2 && FacePart(part);
+        bool useFace = FacePart(part);
         int stride = useFace ? 48 : 32;
         var asset = Resources.Load<TextAsset>(
             (useFace ? "Predators/visage" : "Predators/brood") + species.Id
@@ -145,7 +143,7 @@ public sealed partial class SurfaceArt
             words.Length < 3
             || words[0] != (useFace ? 0x31464657 : 0x32424657)
             || words[1] != species.Id
-            || (useFace ? words[2] != 8 : words[2] < 14)
+            || (useFace ? words[2] != (species.role == 2 ? 8 : 4) : words[2] < 14)
             || words[2] > 30
         )
             throw new InvalidDataException("Invalid predator header " + species.name);
@@ -181,8 +179,8 @@ public sealed partial class SurfaceArt
             if (
                 bone is 0 or 1 or 2 or 3
                 || (
-                    species.role == 2
-                    && (bone == 13 || (useFace ? (bone >= 14) != (part >= 14) : FacePart(bone)))
+                    (species.role == 2 && bone == 13)
+                    || (useFace ? (bone >= 14) != (part >= 14) : FacePart(bone))
                 )
             )
             {

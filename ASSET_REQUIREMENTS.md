@@ -1,5 +1,9 @@
 # Asset requirements
 
+## Wild Canopy · v0.32
+
+Six [pack portraits](ArtSource/Predators/Pack) and a rebuilt [ember willow](ArtSource/Predators/RiftBotany.blend) are editable in Blender. Branches, roots, ground cover and impact coils are generated as meshes in the player. Further production work needs individual creature retopology, distinct bark and botanical scans or hand-painted equivalents, authored cliff assemblies and performance animation. The forest kit currently belongs to the two hunt modes.
+
 ## Creature assets · v0.31
 
 The [12 body files](ArtSource/Predators/Bodies) contain armatures, painted weights, a torso performance, shell parts and two mesh tiers. The head and flight references are for fitting only. Artist work still needed includes hand-shaped facial variants for the smaller species, individual claw contacts, production retopology around compressed shoulders and regional wear maps. The gliding sentries retain their fin meshes.

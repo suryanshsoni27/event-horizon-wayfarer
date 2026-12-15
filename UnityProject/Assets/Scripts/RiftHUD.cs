@@ -8,6 +8,9 @@ public sealed partial class DefenseGame
         bool cover = paused || t.finished;
         if (t.clean && !cover)
             return;
+        if (Event.current.type != EventType.Repaint)
+            return;
+        PrepareInstruments();
         GUI.depth = -3;
         GUI.matrix = Matrix4x4.TRS(
             Vector3.zero,
@@ -20,8 +23,8 @@ public sealed partial class DefenseGame
         bool introductory = t.age < 3.25f || cover;
         if (introductory)
         {
-            VBox(new Rect(40, 31, 395, 99), bg);
-            VBox(new Rect(40, 31, 4, 99), fieldAmber);
+            ShadeFlight(new Rect(-48, 4, 546, 146));
+            VBox(new Rect(43, 47, 3, 63), fieldAmber);
             FlightText(
                 new Rect(61, 41, 358, 32),
                 t.realm > 0
@@ -48,64 +51,69 @@ public sealed partial class DefenseGame
             var echo = t.Orbit ? null : foe.echo;
             bool tell = !t.Orbit && (foe.omen > 0 || foe.attacking);
             // Keep the crown clear in the middle third of the shot.
-            VBox(new Rect(1013, 31, 545, 80), new Color(.016f, .023f, .041f, .72f));
-            FlightText(new Rect(1033, 44, 320, 37), enemy, 25, fieldIvory, true);
+            ShadeFlight(new Rect(897, 4, 758, 136));
+            HuntMark(new Vector2(1522, 70), 71, false, tell ? fieldAmber : fieldIvory);
             FlightText(
-                new Rect(1361, 44, 174, 37),
+                new Rect(1016, 33, 282, 40),
+                enemy,
+                27,
+                fieldIvory,
+                true,
+                TextAnchor.MiddleLeft
+            );
+            FlightText(
+                new Rect(1295, 35, 178, 38),
                 tell ? (foe.omen > 0 && foe.cast != null ? foe.cast.title : "DODGE")
                     : echo != null && echo.Active ? echo.Name
                     : dragon != null ? (dragon.height > .9f ? "AIRBORNE" : "GROUNDED")
                     : t.foeCount + "    IN RANGE",
                 20,
-                tell ? hot : fieldIce,
+                tell ? fieldAmber : fieldIce,
                 true,
                 TextAnchor.MiddleRight
             );
             if (voyagerQA && t.Orbit && Event.current.type == EventType.Repaint)
                 orbitalHudPainted = true;
-            VBox(new Rect(1033, 86, 501, 8), new Color(.27f, .18f, .19f));
-            VBox(new Rect(1033, 86, 501 * Mathf.Clamp01(fraction), 8), tell ? fieldAmber : hot);
-            for (int pip = 1; pip < 5; pip++)
-                VBox(new Rect(1033 + 100.2f * pip, 85, 2, 10), bg);
+            EnergyTrack(1016, 81, 456, 7, fraction, tell ? fieldAmber : hot, 5);
             if (tell)
             {
                 var timing = foe.omen > 0 ? foe.omen : foe.windup;
                 VBox(
                     new Rect(
-                        1033,
-                        101,
-                        501 * Mathf.Clamp01(timing / (foe.cast?.duration ?? 1.48f)),
+                        1016,
+                        95,
+                        456 * Mathf.Clamp01(timing / (foe.cast?.duration ?? 1.48f)),
                         3
                     ),
                     fieldAmber
                 );
             }
         }
-        VBox(new Rect(40, 761, 389, 100), bg);
+        ShadeFlight(new Rect(-58, 731, 583, 179));
+        Color charge = t.flux >= 99.99f ? fieldAmber : mint;
+        HuntMark(new Vector2(89, 819), 101, true, health < 30 ? hot : charge);
         FlightText(
-            new Rect(61, 775, 163, 27),
-            "VITALS    " + Mathf.CeilToInt(health),
-            19,
+            new Rect(150, 771, 127, 34),
+            "VITALS   " + Mathf.CeilToInt(health),
+            21,
             fieldIvory,
-            true
+            true,
+            TextAnchor.MiddleLeft
         );
         FlightText(
-            new Rect(216, 775, 190, 27),
-            "FLUX    " + Mathf.FloorToInt(t.flux) + "%",
-            19,
-            mint,
+            new Rect(271, 771, 147, 34),
+            "FLUX   " + Mathf.FloorToInt(t.flux) + "%",
+            21,
+            charge,
             true,
             TextAnchor.MiddleRight
         );
-        VBox(
-            new Rect(61, 812, 345 * Mathf.Clamp01(health / HullMaximum), 7),
-            health < 30 ? hot : fieldIvory
-        );
-        VBox(new Rect(61, 830, 345 * t.flux * .01f, 10), t.flux >= 99.99f ? fieldAmber : mint);
+        EnergyTrack(150, 814, 268, 8, health / HullMaximum, health < 30 ? hot : fieldIvory, 4);
+        EnergyTrack(150, 833, 268, 5, t.flux * .01f, charge, 10);
         // Full mappings remain available on pause.
         if (introductory)
         {
-            VBox(new Rect(643, 762, 915, 99), bg);
+            ShadeFlight(new Rect(461, 733, 1280, 164));
             FlightText(
                 new Rect(653, 771, 895, 39),
                 PadMode
@@ -127,9 +135,9 @@ public sealed partial class DefenseGame
                 TextAnchor.MiddleCenter
             );
         }
-        if (t.talk > 0 || t.charge > 0)
+        if (t.talk > 0 || t.charge > .015f)
         {
-            VBox(new Rect(52, 649, 347, 59), bg);
+            ShadeFlight(new Rect(-24, 639, 495, 102));
             FlightText(
                 new Rect(70, 658, 317, 43),
                 t.charge > 0 ? "AURORA    " + Mathf.RoundToInt(t.charge * 100) + "%" : t.last,
@@ -138,11 +146,11 @@ public sealed partial class DefenseGame
                 true,
                 TextAnchor.MiddleLeft
             );
-            VBox(new Rect(52, 705, 347 * (t.charge > 0 ? t.charge : t.talk / 1.2f), 3), fieldAmber);
+            VBox(new Rect(68, 705, 320 * (t.charge > 0 ? t.charge : t.talk / 1.2f), 3), fieldAmber);
         }
         if (t.omen > 0)
         {
-            VBox(new Rect(40, 142, 388, 60), bg);
+            ShadeFlight(new Rect(-32, 120, 550, 100));
             FlightText(
                 new Rect(46, 146, 374, 51),
                 OmenNames[t.round] + "    /    " + t.omen.ToString("0.0") + " s",

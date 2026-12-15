@@ -1,5 +1,11 @@
 # Event Horizon / Wayfarer
 
+**[Compare the fights in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Compare.mp4)** · [Mobile gameplay](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Mobile.mp4) · [1080p combat](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy.mp4) · [All 12 creatures](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.32.0/Wayfarer-v0.32-Wild-Canopy-Bodies-Mobile.mp4)
+
+[![Briarwing over the new forest](docs/media/grove/briarwing.jpg)](docs/WILD_CANOPY.md)
+
+**v0.32** rebuilds the forest in Rift Trials and Dragon Realms, changes the lighting across all three arenas and brings six more [Blender heads](ArtSource/Predators/Pack) into the game. [Matched gameplay and facial close-ups](docs/WILD_CANOPY.md) · [M4 timings](PERFORMANCE_BUDGET.md)
+
 **[Meet all 12 creatures in 24 seconds](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Bodies-Mobile.mp4)** · [1080p tour](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Bodies.mp4) · [Six battles](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Mobile.mp4) · [Compare v0.30 and v0.31](https://github.com/suryanshsoni27/event-horizon-wayfarer/releases/download/gameplay-v0.31.0/Wayfarer-v0.31-Creature-Atlas-Compare.mp4)
 
 [![Glacier Titan in the ice basin](docs/media/bodies/form-8-58.jpg)](docs/CREATURE_ATLAS.md)

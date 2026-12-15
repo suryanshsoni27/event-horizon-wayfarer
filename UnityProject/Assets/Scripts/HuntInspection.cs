@@ -164,6 +164,19 @@ public sealed partial class DefenseGame
         face.GetPropertyBlock(natural);
         var form = natural.GetVector("_Expression");
         var eye = natural.GetVector("_Pupil");
+        // Pack actors are not in a committed attack here. Measure the full range
+        // of both keys in a separate, frozen pose after the live tracking pass.
+        bool pack = level >= 6;
+        var savedBlock = new MaterialPropertyBlock();
+        face.GetPropertyBlock(savedBlock);
+        if (pack)
+        {
+            tests["pack_live_" + level] = form.w > 0 && VoyagerState.Finite(form.w);
+            form.w = 1;
+            eye.z = 0;
+            natural.SetVector("_Expression", form);
+            natural.SetVector("_Pupil", eye);
+        }
         var mesh = skull.GetComponent<MeshFilter>();
         bool Morphs(Mesh m) =>
             m.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord1) == 4
@@ -178,7 +191,7 @@ public sealed partial class DefenseGame
             && face.sharedMaterial == jaw.sharedMaterial
             && form.w > .2f;
         view.SelectDetail(view.root.position, 1);
-        var focus = skull.TransformPoint(0, .093f, level >= 3 ? 1.63f : 1.45f);
+        var focus = skull.TransformPoint(0, .093f, level >= 3 && !pack ? 1.63f : 1.45f);
         var camera = focus + skull.TransformVector(.65f, .27f, 1.89f);
         var look = Quaternion.LookRotation(focus - camera, skull.up);
         var wait = new WaitForEndOfFrame();
@@ -207,7 +220,7 @@ public sealed partial class DefenseGame
             if (j >= 0)
                 capture[j] = ScreenCapture.CaptureScreenshotAsTexture();
         }
-        face.SetPropertyBlock(natural);
+        face.SetPropertyBlock(savedBlock);
         int baseline = ChangedPixels(capture[0], capture[1]);
         int snarl = ChangedPixels(capture[1], capture[2]);
         int shut = ChangedPixels(capture[2], capture[3]);

@@ -150,28 +150,51 @@ class Rock:
             self.stem([fork, spur - u * 0.133, spur], [0.082, 0.056, 0.017], sides=4)
             for tip in (bud, spur):
                 for k in range(6):
-                    # Folded blades with a central rib. Separate tip and edge values
-                    # let the wind bend the leaf without sliding its attachment.
+                    # The blade twists about its own spine. Keep its attachment fixed to
+                    # its fracture section, even at the strongest point of a gust.
                     axis = ray(k * 2.4 + a)
                     side = axis.cross(Y)
                     length = lo(0.463, 0.942) * (1 + 0.09 * self.cut)
-                    vein = tip + (axis * 0.45 + Y * 0.224) * length
-                    mid = self.add(vein, 12, 0.64)
-                    left = self.add(
-                        vein - axis * 0.023 + side * length * 0.24 - Y * 0.073, 12, 0.415
-                    )
-                    right = self.add(
-                        vein + axis * 0.037 - side * length * 0.22 - Y * 0.064, 12, 0.867
-                    )
-                    root = self.add(tip, 12, 0.069)
-                    end = self.add(tip + (axis + Y * lo(-0.47, 0.31)) * length, 12, 1.139)
-                    self.bm.faces.new([root, left, end, mid])
-                    self.bm.faces.new([root, mid, end, right])
+                    angle = lo(-0.47, 0.31)
+                    tilt = sin(self.seed + 3.07 * k + i)
+                    bow = 0.24 + 0.078 * tilt
+                    width = (0.125 + 0.027 * cos(k + i)) * length
+                    last = None
+                    for row in range(8):
+                        t = row / 7
+                        blade = 0.054 + 0.946 * max(0, sin(pi * t**0.925)) ** 0.83
+                        mid = tip + length * (
+                            axis * t
+                            + Y * (bow * sin(pi * t) + angle * t)
+                            + side * (0.112 * tilt * t * t)
+                        )
+                        shade = 0.049 + 0.97 * t
+                        rib = [self.add(mid, 12, shade * 1.14)]
+                        for sign in (1, -1):
+                            span = width * blade * (1 + 0.069 * sin(24 * t + k + sign))
+                            edge = mid + span * (
+                                side * sign
+                                + Y * (-0.31 + sign * tilt * (t - 0.12))
+                                + axis * (0.109 * sign - 0.09)
+                            )
+                            rib.append(self.add(edge, 12, shade * (0.79 + 0.071 * sign)))
+                        if row:
+                            self.bm.faces.new([last[0], last[1], rib[1], rib[0]])
+                            self.bm.faces.new([last[2], last[0], rib[0], rib[2]])
+                        last = rib
                 if self.cut > 0 and (self.cut + i + self.v) % 2:
                     down = Y * lo(0.29, 0.68)
                     self.stem(
-                        [tip, tip - down * 0.67, tip - down, tip - down * 1.17],
-                        [0.009, 0.021, 0.103, 0.016],
+                        [
+                            tip,
+                            tip - down * 0.52,
+                            tip - down * 0.63,
+                            tip - down * 0.80,
+                            tip - down,
+                            tip - down * 1.14,
+                            tip - down * 1.22,
+                        ],
+                        [0.012, 0.012, 0.033, 0.068, 0.097, 0.067, 0.009],
                         13,
                     )
 
